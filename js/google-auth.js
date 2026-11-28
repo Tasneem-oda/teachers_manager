@@ -6,8 +6,8 @@
  *   هناك بنظهر "افتح في Chrome" بدل الزرار عشان المدرس مايشوفش رسالة خطأ من جوجل.
  * • بعد الرجوع من جوجل: لو المدرس جديد بنعمله ملف تلقائي ونوديه للرئيسية يكمّل بياناته.
  */
-import { Auth } from './auth.js?v=60';
-import { ErrorHandler } from './utils.js?v=60';
+import { Auth } from './auth.js?v=61';
+import { ErrorHandler } from './utils.js?v=61';
 
 const ua = navigator.userAgent || '';
 const isIOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -61,7 +61,7 @@ export function mountGoogleButton(root, { mode = 'login' } = {}) {
         </div>`;
         root.querySelector('.g-copy').addEventListener('click', async () => {
             try { await navigator.clipboard.writeText(location.href); ErrorHandler.showSuccess('اتنسخ الرابط: الصقه في Chrome'); }
-            catch (e) { prompt('انسخ الرابط ده وافتحه في المتصفح:', location.href); }
+            catch (e) { window.tmPrompt ? window.tmPrompt('انسخ الرابط ده وافتحه في المتصفح', location.href, { readOnly: true }) : null; }
         });
         return;
     }

@@ -3,11 +3,11 @@
  * جميع الاتصالات بالخادم تمر من هنا
  */
 
-import { CONFIG } from './config.js?v=60';
-import { notePlanError, APIUtils, Storage } from './utils.js?v=60';
-import { getFreshSession } from './session.js?v=60';
-import { Resume, affectedBySleep, waitAfterResume } from './resume.js?v=60';
-import { currentSyncVersion, syncTrusted } from './realtime-sync.js?v=60';
+import { CONFIG } from './config.js?v=61';
+import { notePlanError, APIUtils, Storage } from './utils.js?v=61';
+import { getFreshSession } from './session.js?v=61';
+import { Resume, affectedBySleep, waitAfterResume } from './resume.js?v=61';
+import { currentSyncVersion, syncTrusted } from './realtime-sync.js?v=61';
 
 /**
  * دالة أساسية لكل الطلبات
@@ -166,7 +166,7 @@ async function apiCallOnce(endpoint, method = 'GET', body = null, options = {}) 
         const quiet = isQuiet(body);   // v32/v33: مش تغيير بيانات
         if (method !== 'GET' && !isRead && !quiet && !/track-events|notifications|ai-chat|assistant|ask-sources|prepare-lesson|owner-/i.test(endpoint)) {
             ReadCache.clear();
-            import('./auto-refresh.js?v=60').then((m) => m.announceChange(endpoint)).catch(() => { /* تجاهل */ });
+            import('./auto-refresh.js?v=61').then((m) => m.announceChange(endpoint)).catch(() => { /* تجاهل */ });
         }
         return data;
 
@@ -343,7 +343,7 @@ export const Outbox = (() => {
     const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
     const write = (list) => { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* تجاهل */ } emit(); };
     const emit = () => { try { window.dispatchEvent(new CustomEvent('tm:outbox', { detail: { count: read().length } })); } catch (e) { /* تجاهل */ } };
-    const toast = (msg, ok = true) => import('./utils.js?v=60').then(({ ErrorHandler }) => (ok ? ErrorHandler.showSuccess(msg) : ErrorHandler.showError(msg, 7000))).catch(() => { /* تجاهل */ });
+    const toast = (msg, ok = true) => import('./utils.js?v=61').then(({ ErrorHandler }) => (ok ? ErrorHandler.showSuccess(msg) : ErrorHandler.showError(msg, 7000))).catch(() => { /* تجاهل */ });
     return {
         list: read,
         count: () => read().length,
@@ -397,7 +397,7 @@ let billingDueCache = null;
 let conflictAsk = null;   // سؤال واحد لكل الأيام اللي بتتحفظ مع بعض
 async function askAllowConflict(message) {
     if (conflictAsk) return conflictAsk;
-    conflictAsk = import('./utils.js?v=60').then(({ askChoice }) => askChoice({
+    conflictAsk = import('./utils.js?v=61').then(({ askChoice }) => askChoice({
         title: '⚠️ الميعاد ده فيه حصة تانية',
         message: message || 'الميعاد ده بيتعارض مع حصة تانية متسجلة. لو ده مقصود احفظ الحصتين في نفس الميعاد، وهيظهروا في الجدول بعلامة تعارض.',
         choices: [{ label: 'احفظ الحصتين في نفس الميعاد', value: 'force' }],
@@ -412,7 +412,7 @@ async function saveScheduleWithConflict(send, data) {
         const code = err && err.error && err.error.code;
         if (code !== 'SCHEDULE_CONFLICT') throw err;
         if (data && data.allow_conflict) {
-            throw { error: { code: 'SCHEDULE_CONFLICT', message: 'الخادم لسه بيمنع حصتين في نفس الميعاد. شغّل ملف الإصلاح (TM Maintenance) في n8n مرة واحدة وجرّب تاني.' }, status: err.status };
+            throw { error: { code: 'SCHEDULE_CONFLICT', message: 'فيه حصة تانية في نفس الميعاد. غيّر الميعاد أو جرّب تاني بعد شوية.' }, status: err.status };
         }
         if (!(await askAllowConflict())) throw { error: { code: 'CANCELLED', message: 'ماتحفظش: غيّر الميعاد.' }, cancelled: true };
         return await saveScheduleWithConflict(send, { ...data, allow_conflict: true });
@@ -478,7 +478,7 @@ function httpFail(res) {
     try { const j = JSON.parse(res.text || '{}'); msg = j.message || j.error || ''; } catch (e) { /* تجاهل */ }
     if (res.status === 413 || /too large|exceeded|maximum allowed size/i.test(msg)) return upErr('TOO_LARGE', 'الملف أكبر من المسموح في تخزين البرنامج.', { status: res.status });
     if (res.status === 409 || /exists|duplicate/i.test(msg)) return upErr('EXISTS', 'exists', { status: res.status });
-    return upErr('UPLOAD_FAILED', `الرفع ماكملش (${res.status})${msg && /[؀-ۿ]/.test(msg) ? `: ${msg}` : ''}`, { status: res.status, kind: 'http' });
+    return upErr('UPLOAD_FAILED', 'الرفع ماكملش. جرّب تاني بعد شوية.', { status: res.status, kind: 'http' });
 }
 const retryable = (e) => e && !e.aborted && (e.error?.code === 'NETWORK' || e.error?.code === 'TIMEOUT' || (e.status >= 500) || e.status === 429);
 
@@ -769,7 +769,7 @@ async function lessonTools(body) {
     try {
         return await apiCall(CONFIG.API_ENDPOINTS.LESSON_TOOLS, 'POST', body);
     } catch (error) {
-        if (isMissingWebhook(error)) throw { error: { code: 'NOT_READY', message: 'أدوات الحصة لسه ماتفعّلتش على الخادم (lesson-tools).' }, status: 404 };
+        if (isMissingWebhook(error)) throw { error: { code: 'NOT_READY', message: 'الحفظ على حسابك مش متاح دلوقتي، فالرسم بيتحفظ على الجهاز ده.' }, status: 404 };
         throw error;
     }
 }
@@ -1413,7 +1413,7 @@ export const api = {
     // download: true أو اسم ملف → الرابط بيفرض تنزيل الملف بدل فتحه في المتصفح
     async getBookFileUrl(storagePath, { expiresIn = 3600, download = false } = {}) {
         // v35: كتاب على جوجل درايف المدرس
-        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=60'); return g.driveFileUrl(storagePath, { download: false }); }
+        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=61'); return g.driveFileUrl(storagePath, { download: false }); }
         // v30: الرابط الموقّع بيتحفظ لحد ما يقرب يخلص (فتح نفس الكتاب تاني بيبقى فوري)
         const ck = `${storagePath}|${download ? String(download) : ''}`;
         const hit = signedUrlCache.get(ck);
@@ -1430,7 +1430,7 @@ export const api = {
 
     // تحميل بايتات الملف الأصلي للعرض/إعادة الفهرسة، مع تقدّم التحميل
     async fetchBookFile(storagePath, { onProgress, signal } = {}) {
-        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=60'); return g.fetchFromDrive(storagePath, { onProgress, signal }); }
+        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=61'); return g.fetchFromDrive(storagePath, { onProgress, signal }); }
         const url = await this.getBookFileUrl(storagePath, { expiresIn: 3600 });
         let res;
         try {
@@ -1440,7 +1440,7 @@ export const api = {
             throw { error: { code: 'NETWORK', message: 'تعذّر تحميل الملف. تأكد من اتصالك بالإنترنت.' } };
         }
         if (!res.ok) {
-            throw { error: { code: 'DOWNLOAD_FAILED', message: `تعذّر تحميل الملف من التخزين (${res.status}).` } };
+            throw { error: { code: 'DOWNLOAD_FAILED', message: 'الملف ماتحمّلش. اتأكد من النت وجرّب تاني.' } };
         }
         const total = parseInt(res.headers.get('content-length') || '0', 10) || 0;
         const contentType = res.headers.get('content-type') || '';
@@ -1472,7 +1472,7 @@ export const api = {
     },
 
     async deleteBookFile(storagePath) {
-        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=60'); return g.deleteFromDrive(storagePath); }
+        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=61'); return g.deleteFromDrive(storagePath); }
         try { await getFreshSession(); } catch (e) { /* تجاهل */ }
         try {
             await window.supabaseClient.storage.from(CONFIG.BOOKS_SETTINGS.BUCKET).remove([storagePath]);

@@ -5,11 +5,11 @@
  * الحضور والغياب، مستوى الحفظ/التلاوة/المراجعة، الواجبات، اللي خلصناه، والخطة الجاية.
  */
 
-import { ErrorHandler } from './utils.js?v=60';
-import { icon } from './icons.js?v=60';
-import { lessonDay, ratingFieldLabels, ratingLabel, normalizeLesson } from './lesson-utils.js?v=60';
-import { whatsappUrl, recipientChooser, lessonsText, hoursText, money } from './billing.js?v=60';
-import { CONFIG } from './config.js?v=60';
+import { ErrorHandler } from './utils.js?v=61';
+import { icon } from './icons.js?v=61';
+import { lessonDay, ratingFieldLabels, ratingLabel, normalizeLesson } from './lesson-utils.js?v=61';
+import { whatsappUrl, recipientChooser, lessonsText, hoursText, money } from './billing.js?v=61';
+import { CONFIG } from './config.js?v=61';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -206,8 +206,8 @@ export function openMonthlyReport({ student, loadLessons, completedTotal = 0 }) 
         }
     };
 
-    modal.querySelectorAll('[data-month]').forEach((b) => b.addEventListener('click', () => {
-        if (edited && !confirm('هيتم استبدال التعديلات اللي عملتها في النص. تكمل؟')) return;
+    modal.querySelectorAll('[data-month]').forEach((b) => b.addEventListener('click', async () => {
+        if (edited && !(await window.tmConfirm('التعديلات اللي عملتها في النص هتتبدّل بتقرير الشهر ده.', { title: 'تكمل؟', ok: 'كمّل', danger: false }))) return;
         modal.querySelectorAll('[data-month]').forEach((x) => x.classList.toggle('active', x === b));
         offset = Number(b.dataset.month);
         load();
@@ -453,8 +453,8 @@ export function openGroupMonthlyReport({ group, title, sessions, complete = true
         edited = false;
         refresh();
     };
-    modal.querySelectorAll('[data-month]').forEach((b) => b.addEventListener('click', () => {
-        if (edited && !confirm('هيتم استبدال التعديلات اللي عملتها في النص. تكمل؟')) return;
+    modal.querySelectorAll('[data-month]').forEach((b) => b.addEventListener('click', async () => {
+        if (edited && !(await window.tmConfirm('التعديلات اللي عملتها في النص هتتبدّل بتقرير الشهر ده.', { title: 'تكمل؟', ok: 'كمّل', danger: false }))) return;
         modal.querySelectorAll('[data-month]').forEach((x) => x.classList.toggle('active', x === b));
         offset = Number(b.dataset.month);
         rebuild();

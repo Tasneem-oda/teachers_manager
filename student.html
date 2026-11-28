@@ -16,7 +16,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=60">
+    <link rel="stylesheet" href="css/style.css?v=61">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -24,8 +24,8 @@
     <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#4B3A5A">
-    <link rel="stylesheet" href="css/lessons.css?v=60">
-    <link rel="stylesheet" href="css/groups.css?v=60">
+    <link rel="stylesheet" href="css/lessons.css?v=61">
+    <link rel="stylesheet" href="css/groups.css?v=61">
     <style>
         .loading { text-align: center; padding: 2rem; color: var(--primary); }
         .empty-state { text-align: center; padding: 2rem; color: var(--text-secondary); }
@@ -51,8 +51,8 @@
         .e-guard { background: #FAFAF7; border: 1px dashed #E2DCCB; border-radius: 12px; padding: 0.7rem 0.8rem 0.1rem; margin-bottom: 1rem; }
         .e-guard > p { margin: 0 0 0.5rem; font-size: 0.82rem; color: var(--text-secondary); }
     </style>
-    <link rel="stylesheet" href="css/v29.css?v=60">
-    <link rel="stylesheet" href="css/ui.css?v=60">
+    <link rel="stylesheet" href="css/v29.css?v=61">
+    <link rel="stylesheet" href="css/ui.css?v=61">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -248,23 +248,23 @@
     <div id="error-toast" style="display:none;"></div>
     <div id="success-toast" style="display:none;"></div>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=60"></script>
+    <script type="module" src="js/config.js?v=61"></script>
     <script type="module">
-        import { Auth } from './js/auth.js?v=60';
-        import { api } from './js/api.js?v=60';
-        import { ErrorHandler, Formatters } from './js/utils.js?v=60';
-        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=60';
-        import { icon } from './js/icons.js?v=60';
-        import { openStudentAppointments } from './js/student-appointments.js?v=60';
-        import { subjectLabel, relativeDay, formatLessonDate, lessonDetailsHtml, nextOccurrence, formatNextOccurrence, attendanceStats, isAbsenceRow, attendanceInfo, normalizeLesson } from './js/lesson-utils.js?v=60';
-        import { openAttendanceModal } from './js/attendance.js?v=60';
-        import { openMonthlyReport, openLessonReport } from './js/report.js?v=60';
-        import { isTrial, trialCardHtml, bindTrialActions } from './js/trial.js?v=60';
-        import { showTips } from './js/tips.js?v=60';
-        import { computeBilling, billingCardHtml, bindBillingActions, openBillingSetup, lessonsText, money, whatsappUrl, normalizePhone, hoursText, monthLabel } from './js/billing.js?v=60';
-        import { groupTitle, groupColorClass } from './js/groups-utils.js?v=60';
-        import { confirmDeleteStudent, confirmRemoveFromGroup, setStudentStatus } from './js/student-actions.js?v=60';
-        import { openRecordingLinkModal } from './js/recording.js?v=60';
+        import { Auth } from './js/auth.js?v=61';
+        import { api } from './js/api.js?v=61';
+        import { ErrorHandler, Formatters } from './js/utils.js?v=61';
+        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=61';
+        import { icon } from './js/icons.js?v=61';
+        import { openStudentAppointments } from './js/student-appointments.js?v=61';
+        import { subjectLabel, relativeDay, formatLessonDate, lessonDetailsHtml, nextOccurrence, formatNextOccurrence, attendanceStats, isAbsenceRow, attendanceInfo, normalizeLesson } from './js/lesson-utils.js?v=61';
+        import { openAttendanceModal } from './js/attendance.js?v=61';
+        import { openMonthlyReport, openLessonReport } from './js/report.js?v=61';
+        import { isTrial, trialCardHtml, bindTrialActions } from './js/trial.js?v=61';
+        import { showTips } from './js/tips.js?v=61';
+        import { computeBilling, billingCardHtml, bindBillingActions, openBillingSetup, lessonsText, money, whatsappUrl, normalizePhone, hoursText, monthLabel } from './js/billing.js?v=61';
+        import { groupTitle, groupColorClass } from './js/groups-utils.js?v=61';
+        import { confirmDeleteStudent, confirmRemoveFromGroup, setStudentStatus } from './js/student-actions.js?v=61';
+        import { openRecordingLinkModal } from './js/recording.js?v=61';
 
         renderSidebar('students');
         renderTopHeader({ title: 'ملف الطالب', subtitle: 'كل ما يخص الطالب في مكان واحد' });
@@ -302,7 +302,7 @@
                 if (['overview', 'lessons', 'billing', 'notes', 'info'].includes(hashTab)) switchTab(hashTab);
                 // v30: حصة/دفعة اتسجلت من جهاز تاني (أو المدرس رجع للبرنامج): الملف يتحدّث لوحده
                 // (مش وقت تعديل البيانات أو الملاحظات، ولا بعد "عرض المزيد" عشان مانرجّعش القايمة لأولها)
-                import('./js/auto-refresh.js?v=60').then((m) => m.onAppResume(async () => {
+                import('./js/auto-refresh.js?v=61').then((m) => m.onAppResume(async () => {
                     const tab = document.querySelector('.sp-tab.active');
                     if (tab && ['info', 'notes'].includes(tab.dataset.tab)) return;
                     if (lessons.length > PAGE) return;
@@ -490,7 +490,7 @@
                     <button type="button" class="pay-del" data-del-payment="${esc(p.id)}" title="حذف" aria-label="حذف">${icon('trash', { size: 16 })}</button></div>`;
             }).join('');
             hist.querySelectorAll('[data-del-payment]').forEach((b) => b.addEventListener('click', async () => {
-                if (!confirm('حذف هذا القيد من سجل الدفع؟')) return;
+                if (!(await window.tmConfirm('القيد ده هيتشال من سجل الدفع.', { title: 'تمسح القيد ده؟', ok: 'امسح' }))) return;
                 b.disabled = true;
                 try {
                     if (billView.money) await api.hub('pay_delete', { id: b.dataset.delPayment });
@@ -590,7 +590,7 @@
             const b = e.target.closest('[data-del-lesson]');
             if (!b || b.disabled) return;
             const absent = b.dataset.absent === '1';
-            if (!confirm(absent ? 'مسح الغياب ده؟ لو كان متخصوم من الباقة هيرجع.' : 'مسح الحصة دي نهائيًا؟ هتتشال من السجل ومن عدد الحصص والباقة.')) return;
+            if (!(await window.tmConfirm(absent ? 'مسح الغياب ده؟ لو كان متخصوم من الباقة هيرجع.' : 'مسح الحصة دي نهائيًا؟ هتتشال من السجل ومن عدد الحصص والباقة.', { ok: 'امسح' }))) return;
             b.disabled = true;
             try {
                 await api.saveLesson({ action: 'delete', student_id: studentId, lesson_id: b.dataset.delLesson });
@@ -867,6 +867,6 @@
 
         window.openBillingSetup = () => openBillingSetup({ student, view: billView }, billingCtx.onChange);
     </script>
-    <script src="js/pwa-install.js?v=60" defer></script>
+    <script src="js/pwa-install.js?v=61" defer></script>
 </body>
 </html>

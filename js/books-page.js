@@ -11,18 +11,18 @@
  *   - رفع كتاب جديد ومعالجته في المتصفح مع نسبة تقدّم حقيقية، إعادة المعالجة، إدارة الوصول، و"اسأل كتبك"
  */
 
-import { CONFIG } from './config.js?v=60';
-import { Auth } from './auth.js?v=60';
-import { renderSidebar, renderTopHeader } from './sidebar.js?v=60';
-import { icon } from './icons.js?v=60';
-import { api } from './api.js?v=60';
-import { ErrorHandler, Formatters } from './utils.js?v=60';
-import { detectFileType, processBook } from './book-processor.js?v=60';
-import { openBookViewer } from './book-viewer.js?v=60';
-import { renderMarkdown, extractCitationNumbers } from './md-lite.js?v=60';
-import { CATS, catOf, guessCategory, FOLDER_COLORS, folderColor, FOLDER_ICONS, FOLDER_SUGGESTIONS } from './lib-meta.js?v=60';
-import * as Drive from './gdrive.js?v=60';
-import { track } from './track.js?v=60';
+import { CONFIG } from './config.js?v=61';
+import { Auth } from './auth.js?v=61';
+import { renderSidebar, renderTopHeader } from './sidebar.js?v=61';
+import { icon } from './icons.js?v=61';
+import { api } from './api.js?v=61';
+import { ErrorHandler, Formatters } from './utils.js?v=61';
+import { detectFileType, processBook } from './book-processor.js?v=61';
+import { openBookViewer } from './book-viewer.js?v=61';
+import { renderMarkdown, extractCitationNumbers } from './md-lite.js?v=61';
+import { CATS, catOf, guessCategory, FOLDER_COLORS, folderColor, FOLDER_ICONS, FOLDER_SUGGESTIONS } from './lib-meta.js?v=61';
+import * as Drive from './gdrive.js?v=61';
+import { track } from './track.js?v=61';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => Formatters.escapeHtml(String(s == null ? '' : s));
@@ -595,13 +595,13 @@ export function initBooksPage() {
         }
     }
 
-    function renameItem(k) {
+    async function renameItem(k) {
         const it = itemOf(k);
         if (it.kind === 'f' && it.f) {
-            const t = prompt('الاسم الجديد للفولدر', it.f.name);
+            const t = await window.tmPrompt('الاسم الجديد للفولدر', it.f.name);
             if (t && t.trim() && t.trim() !== it.f.name) saveFolder(it.f, { name: t.trim().slice(0, 60) });
         } else if (it.b) {
-            const t = prompt('الاسم الجديد للكتاب', it.b.title);
+            const t = await window.tmPrompt('الاسم الجديد للكتاب', it.b.title);
             if (t && t.trim() && t.trim() !== it.b.title) setMeta(it.b, { title: t.trim() });
         }
     }
@@ -615,7 +615,7 @@ export function initBooksPage() {
         if (bs.length) parts.push(bs.length === 1 ? `"${bs[0].title}"` : `${bs.length} كتب`);
         const note = fs.length ? '\n(الكتب اللي جوه الفولدرات مش هتتمسح: هترجع للفولدر اللي فوق)' : '';
         const sharedNote = bs.some(isShared) ? '\n(الكتب المنشورة هتفضل في المكتبة العامة)' : '';
-        if (!confirm(`تمسح ${parts.join(' و')}؟${note}${sharedNote}`)) return;
+        if (!(await window.tmConfirm(`${note}${sharedNote}`.trim(), { title: `تمسح ${parts.join(' و')}؟`, ok: 'امسح' }))) return;
         let ok = 0;
         for (const b of bs) {
             try {
@@ -843,7 +843,7 @@ export function initBooksPage() {
 
     async function unpublish(book) {
         const pub = pubMap[book.id];
-        if (!confirm(pub && pub.status === 'approved' ? 'تشيل الكتاب من المكتبة العامة؟ المدرسين اللي ضافوه هيفضل عندهم.' : 'تلغي طلب النشر؟')) return;
+        if (!(await window.tmConfirm(pub && pub.status === 'approved' ? 'المدرسين اللي ضافوه هيفضل عندهم.' : '', { title: pub && pub.status === 'approved' ? 'تشيل الكتاب من المكتبة العامة؟' : 'تلغي طلب النشر؟', ok: 'أيوه' }))) return;
         try {
             await api.hub('public_cancel', { book_id: book.id });
             delete pubMap[book.id];
@@ -1006,7 +1006,7 @@ export function initBooksPage() {
             onMount(m, close) {
                 Drive.driveQuota().then((q) => { const el = m.querySelector('[data-quota]'); if (el && q.limit) el.textContent = `مساحة الدرايف: ${(q.used / 1073741824).toFixed(1)} من ${(q.limit / 1073741824).toFixed(0)} جيجا`; }).catch(() => {});
                 m.querySelector('[data-pref]').addEventListener('change', (e) => { Drive.setDrivePreferred(e.target.checked); renderSide(); });
-                m.querySelector('[data-off]').addEventListener('click', () => { if (!confirm('تفصل جوجل درايف؟')) return; Drive.disconnectDrive(); close(); renderSide(); });
+                m.querySelector('[data-off]').addEventListener('click', async () => { if (!(await window.tmConfirm('الكتب اللي عليه هتفضل في مكتبتك، بس هتحتاج توصّله تاني عشان تفتحها.', { title: 'تفصل جوجل درايف؟', ok: 'افصل' }))) return; Drive.disconnectDrive(); close(); renderSide(); });
                 const all = m.querySelector('[data-all]');
                 if (all) all.addEventListener('click', async () => { close(); for (const b of books.filter((x) => x.storage_path && !Drive.isGdrivePath(x.storage_path) && !x.public_book_id)) { if (!(await moveBookToDrive(b, { quiet: true }))) break; } ErrorHandler.showSuccess('خلصنا نقل الكتب ✓'); renderAll(); });
             }
@@ -1559,7 +1559,7 @@ export function initBooksPage() {
     })();
 
     // v36: «مكتبتي» في الاحترافية بس: في البداية الكتب القديمة بتفضل موجودة وتتفتح، بس الرفع والإضافة مقفولين
-    import('./plan.js?v=60').then(({ getTier }) => getTier()).then((tier) => {
+    import('./plan.js?v=61').then(({ getTier }) => getTier()).then((tier) => {
         if (tier !== 'starter') return;
         const sec = document.getElementById('books-section');
         if (!sec || document.getElementById('lib-plan-note')) return;

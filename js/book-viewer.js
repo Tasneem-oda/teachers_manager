@@ -10,12 +10,13 @@
  * + زر شات صغير بيفتح نافذة أسئلة عن الكتاب ده بالذات، والاستشهادات فيها بتفتح مكانها هنا.
  */
 
-import { icon } from './icons.js?v=60';
-import { CONFIG } from './config.js?v=60';
-import { loadPdfJs, pdfDocumentParams, loadDocxPreview, loadPptxPreview, loadJsZip, loadStyle, CDN, repairPdfBytes } from './book-libs.js?v=60';
-import { detectDir } from './book-chunker.js?v=60';
-import { BookChat } from './book-chat.js?v=60';
-import { PresentTools } from './present-tools.js?v=60';
+import { icon } from './icons.js?v=61';
+import { cleanMsg, ErrorHandler } from './utils.js?v=61';
+import { CONFIG } from './config.js?v=61';
+import { loadPdfJs, pdfDocumentParams, loadDocxPreview, loadPptxPreview, loadJsZip, loadStyle, CDN, repairPdfBytes } from './book-libs.js?v=61';
+import { detectDir } from './book-chunker.js?v=61';
+import { BookChat } from './book-chat.js?v=61';
+import { PresentTools } from './present-tools.js?v=61';
 
 const ZOOM_STEPS = [0.5, 0.67, 0.8, 1, 1.25, 1.5, 2, 2.5, 3];
 const TYPE_LABEL = { pdf: 'PDF', docx: 'Word', pptx: 'PowerPoint', txt: 'نص', image: 'صورة' };
@@ -24,9 +25,10 @@ const MAX_RENDERED_PAGES = 8;
 const reduceMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function errText(err) {
-    if (!err) return 'حدث خطأ غير متوقع';
-    if (err.error && err.error.message) return err.error.message;
-    return err.message || 'حدث خطأ غير متوقع';
+    // v42: رسايل نضيفة بس (أخطاء المتصفح/PDF.js/الخادم مابتوصلش للمدرس زي ما هي)
+    const GEN = 'الملف ماتفتحش. جرّب تاني، ولو فضل كده ارفعه تاني.';
+    if (!err) return GEN;
+    return cleanMsg((err.error && err.error.message) || err.message || '', GEN);
 }
 
 // ---------------------------------------------------------------------------
@@ -507,7 +509,7 @@ export class BookViewer {
             const a = document.createElement('a');
             a.href = url; a.download = name; a.rel = 'noopener';
             document.body.appendChild(a); a.click(); a.remove();
-        }).catch((err) => alert('تعذّر تحميل الملف: ' + errText(err)));
+        }).catch((err) => ErrorHandler.showError(errText(err)));
     }
 
     // ------------------------------------------------------------------ الاستشهادات

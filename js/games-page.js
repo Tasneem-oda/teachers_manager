@@ -1,12 +1,12 @@
 /**
  * games-page.js — v33: صفحة "ألعاب الحصة"
  */
-import { Auth } from './auth.js?v=60';
-import { renderSidebar, renderTopHeader } from './sidebar.js?v=60';
-import { api } from './api.js?v=60';
-import { ErrorHandler } from './utils.js?v=60';
-import { setupGamesUi, ensureUiCss, mountQuranBuilder, packsHtml, packGame, openEditor, shareGame, openGame, TEMPLATES, templateOf, modal } from './games/ui.js?v=60';
-import { gi } from './games/gicons.js?v=60';
+import { Auth } from './auth.js?v=61';
+import { renderSidebar, renderTopHeader } from './sidebar.js?v=61';
+import { api } from './api.js?v=61';
+import { ErrorHandler } from './utils.js?v=61';
+import { setupGamesUi, ensureUiCss, mountQuranBuilder, packsHtml, packGame, openEditor, shareGame, openGame, TEMPLATES, templateOf, modal } from './games/ui.js?v=61';
+import { gi } from './games/gicons.js?v=61';
 
 // v34: أيقونات الصفحة نفسها (بدل الإيموجي)
 document.querySelectorAll('[data-gi]').forEach((el) => { el.innerHTML = gi(el.dataset.gi, { tile: el.dataset.tile !== '0', size: Number(el.dataset.size) || 28 }); el.style.display = 'inline-flex'; el.style.verticalAlign = 'middle'; });
@@ -97,7 +97,7 @@ export function initGamesPage() {
         else if (b.dataset.ga === 'publish') openPublish(g);
         else if (b.dataset.ga === 'edit') openEditor(g, g.template, (saved) => { Object.assign(g, saved); renderMine(); });
         else if (b.dataset.ga === 'del') {
-            if (!confirm(`تمسح لعبة "${g.title}"؟`)) return;
+            if (!(await window.tmConfirm('', { title: `تمسح لعبة "${g.title}"؟`, ok: 'امسح' }))) return;
             try { await api.hub('game_delete', { id: g.id }); games = games.filter((x) => x.id !== g.id); renderMine(); } catch (err) { ErrorHandler.showError(ErrorHandler.getErrorMessage(err)); }
         }
     });
@@ -144,7 +144,7 @@ export function initGamesPage() {
             });
             const un = m.querySelector('[data-un]');
             if (un) un.addEventListener('click', async () => {
-                if (!confirm('تشيل اللعبة من ألعاب المدرسين؟')) return;
+                if (!(await window.tmConfirm('', { title: 'تشيل اللعبة من ألعاب المدرسين؟', ok: 'شيلها' }))) return;
                 try { await api.hub('game_unpublish', { id: g.id }); myPub.delete(g.id); close(); renderMine(); loadPublic(true); ErrorHandler.showSuccess('اتشالت من ألعاب المدرسين'); } catch (err) { ErrorHandler.showError(ErrorHandler.getErrorMessage(err)); }
             });
         });

@@ -5,10 +5,10 @@
  * • كل صفحة بتتحفظ تلقائيًا لكل طالب/مجموعة (lesson-tools)، وترجع زي ما هي الحصة الجاية.
  * • تقدر تصدّر الصفحة صورة وتبعتها للطالب.
  */
-import { api } from './api.js?v=60';
-import { ErrorHandler } from './utils.js?v=60';
-import { icon } from './icons.js?v=60';
-import { W, InkLayer, InkController, ToolDock, handleInkKey, BOARD_BGS, boardBgSvg, isDarkBg, renderItem, LaserPointer, confirmIn } from './annotate.js?v=60';
+import { api } from './api.js?v=61';
+import { ErrorHandler, cleanMsg } from './utils.js?v=61';
+import { icon } from './icons.js?v=61';
+import { W, InkLayer, InkController, ToolDock, handleInkKey, BOARD_BGS, boardBgSvg, isDarkBg, renderItem, LaserPointer, confirmIn } from './annotate.js?v=61';
 
 const RATIO = 0.625;   // 16:10
 const H = W * RATIO;
@@ -165,7 +165,7 @@ class Whiteboard {
             const code = e && e.error && e.error.code;
             this.local = true;
             try { pages = JSON.parse(localStorage.getItem(lsKey(this.owner)) || '[]'); } catch (er) { pages = []; }
-            this._status(code === 'NOT_READY' ? 'السبورة شغالة بس مش بتتحفظ على الخادم (lesson-tools لسه ماتفعّلش)'
+            this._status(code === 'NOT_READY' ? 'السبورة شغالة، والرسم بيتحفظ على الجهاز ده بس دلوقتي.'
                 : (typeof navigator !== 'undefined' && navigator.onLine === false) ? 'مفيش نت: الرسم بيتحفظ على الجهاز ده بس'
                 : 'الرسم بيتحفظ على الجهاز ده بس (سجّل الدخول عشان يتحفظ على حسابك)', 'warn');
         }
@@ -293,7 +293,7 @@ class Whiteboard {
         clearTimeout(this._tt); this._tt = setTimeout(() => { t.hidden = true; }, 3500);
     }
     _status(text, kind) {
-        this.saveEl.textContent = text;
+        this.saveEl.textContent = text ? cleanMsg(text, kind === 'ok' ? 'اتحفظ ✓' : 'حصلت مشكلة صغيرة في الحفظ. هنحاول تاني.') : '';
         this.saveEl.dataset.kind = kind || '';
         clearTimeout(this._st);
         if (kind === 'ok') this._st = setTimeout(() => { this.saveEl.textContent = ''; }, 2500);

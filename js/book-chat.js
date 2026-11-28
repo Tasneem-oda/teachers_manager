@@ -10,9 +10,10 @@
  *  - سؤال عن "الصفحة الحالية" اللي بتقرأها (PDF / PowerPoint / صورة)
  */
 
-import { CONFIG } from './config.js?v=60';
-import { icon } from './icons.js?v=60';
-import { renderMarkdown, safePrefix, extractCitationNumbers } from './md-lite.js?v=60';
+import { CONFIG } from './config.js?v=61';
+import { cleanMsg } from './utils.js?v=61';
+import { icon } from './icons.js?v=61';
+import { renderMarkdown, safePrefix, extractCitationNumbers } from './md-lite.js?v=61';
 
 const STORE_PREFIX = 'tm-bookchat:';
 const MAX_STORED = 30;
@@ -27,10 +28,9 @@ function uid() { return Date.now().toString(36) + Math.random().toString(36).sli
 
 function errCode(err) { return (err && err.error && err.error.code) || ''; }
 function errMsg(err) {
-    if (!err) return 'حدث خطأ غير متوقع';
-    if (err.error && err.error.message) return err.error.message;
-    if (err.message) return err.message;
-    return 'حدث خطأ غير متوقع';
+    const GEN = 'مقدرناش نجاوب دلوقتي. جرّب تاني بعد شوية.';
+    if (!err) return GEN;
+    return cleanMsg((err.error && err.error.message) || err.message || '', GEN);
 }
 
 function wait(ms, signal) {

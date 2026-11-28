@@ -7,7 +7,7 @@
  * • فتح الكتاب: المتصفح بيحمّله من الدرايف مباشرة (التوكن عند المدرس بس، مش بيروح للسيرفر).
  * • محتاج CONFIG.GOOGLE_DRIVE.CLIENT_ID (OAuth Client ID من Google Cloud). لو فاضي: الخاصية مخفية والكتب على تخزين البرنامج زي الأول.
  */
-import { CONFIG } from './config.js?v=60';
+import { CONFIG } from './config.js?v=61';
 
 const SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const LS = 'tm_gdrive_v1';
@@ -149,7 +149,7 @@ async function dfetch(url, opts = {}, { retry = true } = {}) {
         if (/rateLimit|userRateLimit|RATE_LIMIT/i.test(r) || res.status === 429) throw driveError('BUSY', 'جوجل درايف مشغول ثواني. جرّب تاني بعد دقيقة.', res.status);
         throw driveError('FORBIDDEN', 'جوجل درايف رفض الطلب. جرّب تفصل الدرايف وتوصّله تاني من الإعدادات.', 403);
     }
-    if (!res.ok) throw driveError('FAILED', `جوجل درايف رجّع خطأ (${res.status}).`, res.status);
+    if (!res.ok) { track('gdrive_error', { code: 'http', status: res.status }); throw driveError('FAILED', 'جوجل درايف مارضيش يكمّل دلوقتي. جرّب تاني بعد شوية.', res.status); }
     return res;
 }
 
@@ -226,9 +226,9 @@ export async function uploadToDrive(file, { name, onProgress, signal } = {}) {
         x.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
         x.upload.onprogress = (e) => { if (onProgress && e.lengthComputable) onProgress(e.loaded, e.total); };
         x.onload = () => {
-            if (x.status >= 200 && x.status < 300) { try { resolve(JSON.parse(x.responseText).id); } catch (e) { reject(driveError('FAILED', 'رد غريب من جوجل درايف.')); } }
+            if (x.status >= 200 && x.status < 300) { try { resolve(JSON.parse(x.responseText).id); } catch (e) { reject(driveError('FAILED', 'الرفع على جوجل درايف ماكملش. جرّب تاني.')); } }
             else if (x.status === 403) reject(driveError('FULL', 'مساحة جوجل درايف مش كفاية للملف ده.', 403));
-            else reject(driveError('FAILED', `الرفع على جوجل درايف فشل (${x.status}).`, x.status));
+            else { track('gdrive_error', { code: 'upload_http', status: x.status }); reject(driveError('FAILED', 'الرفع على جوجل درايف ماكملش. جرّب تاني.', x.status)); }
         };
         x.onerror = () => reject(driveError('NETWORK', 'النت قطع أثناء الرفع على جوجل درايف.'));
         if (signal) signal.addEventListener('abort', () => { x.abort(); reject({ error: { code: 'ABORTED', message: 'تم الإلغاء' }, aborted: true }); }, { once: true });
