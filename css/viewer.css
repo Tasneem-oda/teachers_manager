@@ -172,3 +172,15 @@
 .bv.bv-present .pt-toastmsg { top: 16px; }
 .bv.bv-present .pt-back { top: 16px; }
 .bv.bv-present .pt-focus { top: 60px; }
+/* v43: المصحف في قايمة "كتاب كمان" (بيفتح في تاب جديد) */
+.bv-pick-item.bv-pick-mushaf { background: linear-gradient(135deg, #EAF4EE, #F7F1DF); border: 1px solid #CFE3D6; margin-bottom: 6px; }
+.bv-pick-ms { width: 22px; text-align: center; color: #1F6B4F; font-size: 1.1rem; }
+.bv-pick-mushaf small { display: inline-flex; align-items: center; gap: 3px; color: #1F6B4F; }
+/* v43: كتاب للعرض بس (لسه ماتحللش) */
+.bv.bv-noai .bv-mode { display: none !important; }
+.bv-ana { position: absolute; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: rgba(20, 16, 26, .35); padding: 1rem; }
+.bv-ana-card { background: var(--card-bg, #fff); border-radius: 16px; padding: 1.1rem 1.2rem; max-width: 420px; width: 100%; box-shadow: 0 12px 40px rgba(0,0,0,.2); display: flex; flex-direction: column; gap: .6rem; }
+.bv-ana-card b { display: flex; align-items: center; gap: .4rem; color: var(--primary); font-size: 1rem; }
+.bv-ana-card p { margin: 0; color: var(--text-secondary); font-size: .88rem; line-height: 1.7; }
+.bv-ana-acts { display: flex; gap: .5rem; flex-wrap: wrap; }
+.bv-ana-acts .bv-action { flex: 1 1 auto; text-align: center; text-decoration: none; }

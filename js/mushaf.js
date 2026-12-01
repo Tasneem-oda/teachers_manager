@@ -8,8 +8,8 @@
  * v40: أدوات الشرح كلها (نفس أدوات الكتب): قلم/هايلايتر/أشكال/كتابة/علامات/ليزر/كشاف/مسطرة/زوم على جزء/قص آيات للسبورة/
  *      ملء الشاشة/إخفاء مؤقت/السبورة + تكبير الصفحات (أزرار، Ctrl+عجلة، قرص بصباعين، ضغطتين) + بحث في الآيات والذهاب لآية.
  */
-import { PresentTools } from './present-tools.js?v=59';
-import { isWhiteboardOpen } from './whiteboard.js?v=59';
+import { PresentTools } from './present-tools.js?v=62';
+import { isWhiteboardOpen } from './whiteboard.js?v=62';
 
 const QCF_BASES = ['https://cdn.jsdelivr.net/npm/quran-qcf4@1.1.0', 'https://cdn.jsdelivr.net/gh/MohamadHajjRabee/quran-qcf4@main'];
 const TEXT_API = 'https://api.alquran.cloud/v1/page';
@@ -246,7 +246,7 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
     root.classList.add('ms-root');
     root.innerHTML = `
         <header class="ms-bar">
-            <button type="button" class="ms-ib" data-a="back" aria-label="رجوع" title="رجوع">‹</button>
+            <button type="button" class="ms-ib" data-a="back" aria-label="${document.documentElement.classList.contains('ms-as-tab') ? 'اقفل تاب المصحف وارجع للحصة' : 'رجوع'}" title="${document.documentElement.classList.contains('ms-as-tab') ? 'اقفل التاب وارجع للحصة' : 'رجوع'}">${document.documentElement.classList.contains('ms-as-tab') ? '✕' : '‹'}</button>
             <button type="button" class="ms-title" data-a="index" aria-label="فهرس السور"><b data-t="surah">الفاتحة</b><small data-t="juz">الجزء ١</small></button>
             <span class="ms-sp"></span>
             <div class="bv-tools ms-tools"></div>

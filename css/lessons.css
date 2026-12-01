@@ -608,3 +608,17 @@ textarea[readonly]#f-homework { background: var(--bg-secondary, #F5F2F8); color:
 .ls-discard { min-height: 44px; padding: 0 1rem; display: inline-flex; align-items: center; justify-content: center; }
 .sp-ib-l { font-size: .75rem; }
 .sp-icon-btn.sp-ib { min-height: 54px; }
+/* v43: المصحف في تاب جديد من كتب الحصة */
+.lb-tile.lb-mushaf { background: linear-gradient(135deg, #EAF4EE, #F7F1DF); border-color: #CFE3D6; }
+.lb-tile.lb-mushaf:hover { border-color: #1F6B4F; }
+.lb-ic.lb-ic-mushaf { background: #1F6B4F; color: #F2D98D; font-size: 1.15rem; font-family: 'Amiri', serif; }
+.lb-mushaf .lb-meta { display: inline-flex; align-items: center; gap: 4px; color: #1F6B4F; }
+/* v43: التقرير كصورة */
+.rpi-modal { z-index: 1300; }
+.rpi-box { max-width: 560px; width: calc(100% - 1.5rem); max-height: calc(100dvh - 1.5rem); display: flex; flex-direction: column; }
+.rpi-prev { flex: 1 1 auto; min-height: 180px; overflow: auto; border-radius: 14px; background: #F3EEF7; border: 1px solid var(--border-color, #e7e2ee); display: flex; justify-content: center; align-items: flex-start; }
+.rpi-prev img { display: block; width: 100%; height: auto; }
+.rpi-wait { align-self: center; margin: auto; padding: 2rem 1rem; color: var(--text-secondary); font-weight: 600; text-align: center; }
+.rpi-acts { flex: none; }
+.rpi-acts .btn[hidden] { display: none; }
+@media (max-width: 420px) { .bm-buttons .btn.bm-img { flex-basis: 100%; } }

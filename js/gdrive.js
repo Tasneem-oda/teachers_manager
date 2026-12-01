@@ -7,7 +7,7 @@
  * • فتح الكتاب: المتصفح بيحمّله من الدرايف مباشرة (التوكن عند المدرس بس، مش بيروح للسيرفر).
  * • محتاج CONFIG.GOOGLE_DRIVE.CLIENT_ID (OAuth Client ID من Google Cloud). لو فاضي: الخاصية مخفية والكتب على تخزين البرنامج زي الأول.
  */
-import { CONFIG } from './config.js?v=59';
+import { CONFIG } from './config.js?v=62';
 
 const SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const LS = 'tm_gdrive_v1';
@@ -76,6 +76,16 @@ export async function getDriveToken({ interactive = false } = {}) {
                 prompt: interactive && !st.connected ? 'consent' : '',
                 callback: (r) => {
                     if (!r || r.error || !r.access_token) { reject(driveError('DENIED', 'جوجل مارجّعش صلاحية. حاول تاني ووافق على "الملفات اللي البرنامج بيعملها".')); return; }
+                    // v42: نافذة جوجل الجديدة فيها خانة لكل صلاحية، ولو المدرس ماعلّمش عليها التوكن بيرجع من غير صلاحية الدرايف
+                    //      (وبعدين كل طلب بيترفض 403). بنكتشف ده هنا ونقوله يعلّم على الخانة.
+                    let granted = true;
+                    try { const o = window.google.accounts.oauth2; if (o.hasGrantedAllScopes) granted = o.hasGrantedAllScopes(r, SCOPE); } catch (e) { granted = true; }
+                    if (!granted) {
+                        const s0 = readState(); s0.connected = false; writeState(s0);
+                        track('gdrive_error', { code: 'SCOPE_NOT_GRANTED', status: 0 });
+                        reject(driveError('SCOPE', 'لازم تعلّم على خانة "الملفات اللي البرنامج بيستخدمها في جوجل درايف" في نافذة جوجل. اضغط "وصّل" تاني وعلّم عليها.'));
+                        return;
+                    }
                     try { sessionStorage.setItem(TOKEN_SS, JSON.stringify({ access_token: r.access_token, until: Date.now() + (Number(r.expires_in) || 3600) * 1000 })); } catch (e) { /* تجاهل */ }
                     const s = readState(); s.connected = true; writeState(s);
                     resolve(r.access_token);
@@ -92,6 +102,17 @@ export async function getDriveToken({ interactive = false } = {}) {
 }
 
 function driveError(code, message, status) { return { error: { code: `GDRIVE_${code}`, message }, status }; }
+const track = (ev, props) => { try { window.tmTrack && window.tmTrack(ev, props); } catch (e) { /* تجاهل */ } };
+/** سبب الرفض من رد جوجل (reason/status/message) عشان نعرف المشكلة الحقيقية */
+async function readReason(res) {
+    try {
+        const j = await res.clone().json();
+        const e = (j && j.error) || {};
+        const first = (Array.isArray(e.errors) && e.errors[0]) || {};
+        const det = (Array.isArray(e.details) && e.details.find((d) => d && d.reason)) || {};
+        return { reason: String(first.reason || det.reason || e.status || ''), message: String(e.message || '') };
+    } catch (e) { return { reason: '', message: '' }; }
+}
 
 async function dfetch(url, opts = {}, { retry = true } = {}) {
     const token = await getDriveToken(opts.interactive ? { interactive: true } : {});
@@ -106,13 +127,29 @@ async function dfetch(url, opts = {}, { retry = true } = {}) {
         return dfetch(url, opts, { retry: false });
     }
     if (res.status === 404) throw driveError('NOT_FOUND', 'الملف مش موجود على جوجل درايف (ممكن يكون اتمسح من الدرايف).', 404);
-    if (res.status === 403) {
-        let reason = '';
-        try { reason = ((await res.clone().json()).error || {}).message || ''; } catch (e) { /* تجاهل */ }
-        if (/quota|storage/i.test(reason)) throw driveError('FULL', 'مساحة جوجل درايف بتاعك خلصت. فضّي مساحة أو ارفع على تخزين البرنامج.', 403);
+    if (res.status === 403 || res.status === 429) {
+        const { reason, message } = await readReason(res);
+        const r = `${reason} ${message}`;
+        track('gdrive_error', { code: reason || 'unknown', status: res.status, msg: message.slice(0, 160) });
+        // خدمة Drive API مش متفعّلة في مشروع جوجل بتاع البرنامج (مشكلة إعداد عندنا، مش عند المدرس)
+        if (/accessNotConfigured|SERVICE_DISABLED|has not been used|is disabled/i.test(r)) {
+            throw driveError('API_OFF', 'ربط جوجل درايف واقف دلوقتي من ناحية البرنامج (مش من عندك). ارفع كتبك على تخزين البرنامج لحد ما نصلّحه.', 403);
+        }
+        // التوكن من غير صلاحية الدرايف (الخانة ماتعلّمش عليها)
+        if (/insufficientPermissions|ACCESS_TOKEN_SCOPE_INSUFFICIENT|insufficient authentication scopes/i.test(r)) {
+            try { sessionStorage.removeItem(TOKEN_SS); } catch (e) { /* تجاهل */ }
+            const s = readState(); s.connected = false; writeState(s);
+            throw driveError('SCOPE', 'جوجل ماإداش البرنامج صلاحية الملفات. اضغط "وصّل جوجل درايف" تاني وعلّم على خانة "الملفات اللي البرنامج بيستخدمها".', 403);
+        }
+        // الملف/الفولدر اتعمل بربط قديم (قبل تغيير إعدادات جوجل) فالربط الجديد مش شايفه
+        if (/insufficientFilePermissions|appNotAuthorizedToFile|appNotAuthorizedToChild/i.test(r)) {
+            throw driveError('FILE_ACCESS', 'الملف ده اترفع بربط قديم لجوجل درايف والربط الحالي مش شايفه. افتحه من الدرايف وارفعه تاني.', 403);
+        }
+        if (/storageQuotaExceeded|quotaExceeded|storage/i.test(r)) throw driveError('FULL', 'مساحة جوجل درايف بتاعك خلصت. فضّي مساحة أو ارفع على تخزين البرنامج.', 403);
+        if (/rateLimit|userRateLimit|RATE_LIMIT/i.test(r) || res.status === 429) throw driveError('BUSY', 'جوجل درايف مشغول ثواني. جرّب تاني بعد دقيقة.', res.status);
         throw driveError('FORBIDDEN', 'جوجل درايف رفض الطلب. جرّب تفصل الدرايف وتوصّله تاني من الإعدادات.', 403);
     }
-    if (!res.ok) throw driveError('FAILED', `جوجل درايف رجّع خطأ (${res.status}).`, res.status);
+    if (!res.ok) { track('gdrive_error', { code: 'http', status: res.status }); throw driveError('FAILED', 'جوجل درايف مارضيش يكمّل دلوقتي. جرّب تاني بعد شوية.', res.status); }
     return res;
 }
 
@@ -124,7 +161,8 @@ export async function connectDrive() {
         const j = await r.json();
         const s = readState(); s.email = (j.user && j.user.emailAddress) || ''; s.prefer = true; writeState(s);
     } catch (e) { /* الإيميل للعرض بس */ }
-    await ensureFolder();
+    await ensureFolder({ verify: true });
+    track('gdrive_connected_ok', {});
     return { email: driveEmail() };
 }
 
@@ -135,9 +173,17 @@ export function disconnectDrive() {
     try { if (tok && window.google && window.google.accounts) window.google.accounts.oauth2.revoke(tok, () => {}); } catch (e) { /* تجاهل */ }
 }
 
-async function ensureFolder() {
+async function ensureFolder({ verify = false } = {}) {
     const st = readState();
-    if (st.folderId) return st.folderId;
+    if (st.folderId && !verify) return st.folderId;
+    if (st.folderId) {
+        // v42: الفولدر المتسجّل ممكن يكون اتعمل بربط قديم (Client ID تاني) أو اتمسح: نتأكد إن الربط الحالي شايفه
+        try { await dfetch(`${API}/files/${encodeURIComponent(st.folderId)}?fields=id,trashed`); return st.folderId; } catch (e) {
+            const c = e && e.error && e.error.code;
+            if (c !== 'GDRIVE_NOT_FOUND' && c !== 'GDRIVE_FILE_ACCESS') throw e;
+            const s2 = readState(); delete s2.folderId; writeState(s2);
+        }
+    }
     const name = cfg().FOLDER_NAME || 'Teachers Manager - كتبي';
     const q = encodeURIComponent(`name='${name.replace(/'/g, "\\'")}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
     const r = await dfetch(`${API}/files?q=${q}&fields=files(id,name)&spaces=drive&pageSize=5`);
@@ -156,7 +202,14 @@ async function ensureFolder() {
  * @returns {Promise<string>} storage_path = gdrive:<id>
  */
 export async function uploadToDrive(file, { name, onProgress, signal } = {}) {
-    const folderId = await ensureFolder();
+    let folderId = await ensureFolder();
+    // v42: لو الفولدر القديم مابقاش متاح للربط الحالي: نعمل واحد جديد بدل ما الرفع يفشل
+    try { await dfetch(`${API}/files/${encodeURIComponent(folderId)}?fields=id`, { signal }); } catch (e) {
+        const c = e && e.error && e.error.code;
+        if (c !== 'GDRIVE_NOT_FOUND' && c !== 'GDRIVE_FILE_ACCESS') throw e;
+        const s2 = readState(); delete s2.folderId; writeState(s2);
+        folderId = await ensureFolder();
+    }
     const meta = { name: name || file.name, parents: [folderId], appProperties: { tm: '1' } };
     const init = await dfetch(`${UPLOAD}/files?uploadType=resumable&fields=id`, {
         method: 'POST',
@@ -173,9 +226,9 @@ export async function uploadToDrive(file, { name, onProgress, signal } = {}) {
         x.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
         x.upload.onprogress = (e) => { if (onProgress && e.lengthComputable) onProgress(e.loaded, e.total); };
         x.onload = () => {
-            if (x.status >= 200 && x.status < 300) { try { resolve(JSON.parse(x.responseText).id); } catch (e) { reject(driveError('FAILED', 'رد غريب من جوجل درايف.')); } }
+            if (x.status >= 200 && x.status < 300) { try { resolve(JSON.parse(x.responseText).id); } catch (e) { reject(driveError('FAILED', 'الرفع على جوجل درايف ماكملش. جرّب تاني.')); } }
             else if (x.status === 403) reject(driveError('FULL', 'مساحة جوجل درايف مش كفاية للملف ده.', 403));
-            else reject(driveError('FAILED', `الرفع على جوجل درايف فشل (${x.status}).`, x.status));
+            else { track('gdrive_error', { code: 'upload_http', status: x.status }); reject(driveError('FAILED', 'الرفع على جوجل درايف ماكملش. جرّب تاني.', x.status)); }
         };
         x.onerror = () => reject(driveError('NETWORK', 'النت قطع أثناء الرفع على جوجل درايف.'));
         if (signal) signal.addEventListener('abort', () => { x.abort(); reject({ error: { code: 'ABORTED', message: 'تم الإلغاء' }, aborted: true }); }, { once: true });

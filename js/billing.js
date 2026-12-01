@@ -10,9 +10,9 @@
  *   postpaid : الدفع بعد عدد حصص (مثلًا كل 4 حصص) → التذكير لما المستحق يوصل للعدد ده
  */
 
-import { api } from './api.js?v=59';
-import { Formatters, ErrorHandler, toLatinDigits } from './utils.js?v=59';
-import { icon } from './icons.js?v=59';
+import { api } from './api.js?v=62';
+import { Formatters, ErrorHandler, toLatinDigits } from './utils.js?v=62';
+import { icon } from './icons.js?v=62';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 
@@ -481,7 +481,7 @@ async function submitMoney(m, btn, action, data, onChange, successMsg) {
         if (onChange) onChange();
     } catch (e) {
         const code = e && e.error && e.error.code;
-        err.textContent = code === 'INVALID' && /معروف/.test((e.error && e.error.message) || '') ? 'الأنظمة الجديدة (شهري/بالساعة/بالحصة) محتاجة تحديث app-hub وقاعدة البيانات (v34).' : ErrorHandler.getErrorMessage(e);
+        err.textContent = code === 'INVALID' && /معروف/.test((e.error && e.error.message) || '') ? 'نظام الدفع ده مش متاح دلوقتي. اختار نظام تاني أو جرّب بعد شوية.' : ErrorHandler.getErrorMessage(e);
         err.style.display = 'block';
         btn.disabled = false;
         btn.textContent = label;
@@ -637,9 +637,10 @@ export function openBillingSetup(state, onChange) {
         applyToAll(m, e.currentTarget, student.id, data, others, onChange);
     });
     const dis = m.$('#bm-disable');
-    if (dis) dis.addEventListener('click', (e) => {
-        if (!confirm('إيقاف متابعة الدفع لهذا الطالب؟ سجل الدفعات هيفضل محفوظ.')) return;
-        submitBilling(m, e.currentTarget, student.id, 'disable', {}, onChange, 'تم إيقاف متابعة الدفع');
+    if (dis) dis.addEventListener('click', async (e) => {
+        const btnEl = e.currentTarget;
+        if (!(await window.tmConfirm('سجل الدفعات هيفضل محفوظ.', { title: 'توقف متابعة الدفع للطالب ده؟', ok: 'أوقف' }))) return;
+        submitBilling(m, btnEl, student.id, 'disable', {}, onChange, 'تم إيقاف متابعة الدفع');
     });
 }
 

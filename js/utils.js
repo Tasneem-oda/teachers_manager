@@ -2,7 +2,7 @@
  * utils.js - دوال مساعدة موحدة للتطبيق
  */
 
-import { CONFIG } from './config.js?v=59';
+import { CONFIG } from './config.js?v=62';
 
 /** أرقام عربية/فارسية (٠١٢ / ۰۱۲) ← أرقام إنجليزية. كيبوردات كتير في مصر بتكتب الأرقام العربي افتراضيًا */
 export function toLatinDigits(value) {
@@ -202,13 +202,7 @@ export const ErrorHandler = {
         else if (error.error?.message) msg = error.error.message;
         else if (error.message) msg = error.message;
         if (!msg) return GENERIC;
-        // رسائل تقنية بالإنجليزي جاية من n8n أو المتصفح (مثلًا "Error in workflow") مانعرضهاش للمدرس
-        if (!/[\u0600-\u06FF]/.test(msg)) {
-            if (/failed to fetch|network|load failed/i.test(msg)) return 'تعذّر الاتصال بالخادم. اتأكد من النت وجرّب تاني.';
-            console.warn('[error]', msg);
-            return GENERIC;
-        }
-        return msg;
+        return cleanMsg(msg, GENERIC);
     },
     
     getErrorCode: (error) => {
@@ -221,6 +215,7 @@ export const ErrorHandler = {
         // v36: رسالة الباقة ظهرت في نافذة الترقية خلاص: مانكررهاش كإشعار
         try { if (window.__tmPlanMsg && window.__tmPlanMsg.text === String(message) && Date.now() - window.__tmPlanMsg.at < 5000) return; } catch (e) { /* تجاهل */ }
         const errorDiv = document.getElementById('error-toast') || createErrorToast();
+        message = cleanMsg(message);   // v42: أي كلام تقني مايوصلش للمدرس أبدًا
         errorDiv.textContent = message;
         errorDiv.style.display = 'flex';
         clearTimeout(errorDiv._tmTimer);
@@ -232,7 +227,7 @@ export const ErrorHandler = {
     
     showSuccess: (message, duration = 3000) => {
         const successDiv = document.getElementById('success-toast') || createSuccessToast();
-        successDiv.textContent = message;
+        successDiv.textContent = cleanMsg(message, 'تمام ✓');
         successDiv.style.display = 'flex';
         clearTimeout(successDiv._tmTimer);
         successDiv._tmTimer = setTimeout(() => {
@@ -345,6 +340,58 @@ export function notePlanError(err) {
     } catch (e) { /* تجاهل */ }
 }
 
+// ------------------------------------------------------------------ v42: رسايل نضيفة بس
+// أي رسالة فيها كلام تقني (أكواد أخطاء، أسماء خدمات، رسايل المتصفح أو الخادم بالإنجليزي، أرقام زي 403/500)
+// مابتتعرضش للمدرس: بتتبدّل برسالة عربي مفهومة، والأصل بيتسجّل للمطوّر بس.
+const GENERIC_MSG = 'حصلت مشكلة. جرّب تاني، ولو فضلت كلّمنا على واتساب.';
+const NET_MSG = 'تعذّر الاتصال. اتأكد من النت وجرّب تاني.';
+const TECH_RE = /(\b(error|exception|undefined|null|nan|typeerror|referenceerror|syntaxerror|failed to fetch|load failed|networkerror|fetch|json|api|n8n|supabase|postgres|sql|webhook|token|jwt|client[\s_-]?id|oauth|scope|lesson-tools|workflow|status|stack|cors|http|server|database|timeout|abort|forbidden|unauthorized|quota|rate limit)\b|[{}<>\[\]]|\(\s*\d{3}\s*\)|(خطأ|كود)\s*:?\s*\(?\d{3}|=>|\bat\s+\S+\.js)/i;
+export function cleanMsg(msg, fallback = GENERIC_MSG) {
+    const m = String(msg == null ? '' : msg).trim();
+    if (!m) return fallback;
+    const report = (why) => { try { console.warn('[tm-msg]', why, m); window.tmTrack && window.tmTrack('msg_cleaned', { why, raw: m.slice(0, 160) }); } catch (e) { /* تجاهل */ } };
+    // من غير ولا حرف عربي: رسالة متصفح/خادم
+    if (!/[\u0600-\u06FF]/.test(m)) { report('latin'); return /failed to fetch|network|load failed|timeout|offline/i.test(m) ? NET_MSG : fallback; }
+    // نسيب الإيميلات واللينكات (بتظهر في رسايل زي "متوصّل بـ ...") ونفحص الباقي
+    // وأسماء الكتب/الطلاب اللي بين علامات تنصيص (ممكن تكون إنجليزي عادي)
+    const body = m.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, ' ').replace(/https?:\/\/\S+/g, ' ').replace(/"[^"]*"|«[^»]*»|“[^”]*”/g, ' ');
+    if (TECH_RE.test(body)) { report('tech'); return /failed to fetch|network|load failed|timeout/i.test(body) ? NET_MSG : fallback; }
+    return m;
+}
+
+/** v42: نافذة تأكيد بشكل البرنامج (بدل confirm() اللي فوقها "يعرض موقع ...") — بترجّع true/false */
+export function tmConfirm(message, { title = '', ok = 'أيوه', cancel = 'لأ', danger = true } = {}) {
+    return askChoice({ title, message: String(message || ''), choices: [{ label: ok, value: true, danger }], cancelLabel: cancel }).then((v) => v === true);
+}
+
+/** v42: نافذة كتابة بشكل البرنامج (بدل prompt()) — بترجّع النص أو null */
+export function tmPrompt(label, value = '', { ok = 'حفظ', cancel = 'رجوع', readOnly = false } = {}) {
+    return new Promise((resolve) => {
+        const esc = Formatters.escapeHtml;
+        const wrap = document.createElement('div');
+        wrap.className = 'modal active tm-choice';
+        wrap.setAttribute('role', 'dialog');
+        wrap.setAttribute('aria-modal', 'true');
+        wrap.innerHTML = `<div class="modal-content tm-choice-box">
+            <h3 class="tm-choice-title">${esc(label)}</h3>
+            <input type="text" class="tm-prompt-in" value="${esc(value)}" ${readOnly ? 'readonly' : ''} style="width:100%;margin:.4rem 0 .9rem" aria-label="${esc(label)}">
+            <div class="tm-choice-actions">
+                ${readOnly ? '' : `<button type="button" class="btn" data-ok>${esc(ok)}</button>`}
+                <button type="button" class="btn btn-outline" data-cancel>${esc(readOnly ? 'تمام' : cancel)}</button>
+            </div></div>`;
+        const inp = wrap.querySelector('input');
+        const done = (v) => { document.removeEventListener('keydown', onKey, true); wrap.remove(); resolve(v); };
+        const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(null); } else if (e.key === 'Enter' && document.activeElement === inp && !readOnly) { e.preventDefault(); done(inp.value); } };
+        wrap.addEventListener('click', (e) => {
+            if (e.target === wrap || e.target.closest('[data-cancel]')) return done(null);
+            if (e.target.closest('[data-ok]')) done(inp.value);
+        });
+        document.addEventListener('keydown', onKey, true);
+        document.body.appendChild(wrap);
+        inp.focus(); inp.select();
+    });
+}
+
 /**
  * v25: نافذة اختيار بأزرار بأسماء الفعل نفسه (بدل confirm() اللي "موافق/إلغاء" فيه معناها مش واضح)
  * askChoice({ title, message, choices: [{ label, value, danger? }], cancelLabel })
@@ -403,6 +450,16 @@ function createSuccessToast() {
     document.body.appendChild(div);
     return div;
 }
+
+// v42: شبكة أمان: أي alert() متنسية بتطلع كإشعار البرنامج النضيف (مش نافذة المتصفح "يعرض موقع ...")
+try {
+    if (typeof window !== 'undefined' && !window.__tmAlertPatched) {
+        window.__tmAlertPatched = true;
+        window.alert = (m) => ErrorHandler.showError(m);
+        window.tmConfirm = tmConfirm;
+        window.tmPrompt = tmPrompt;
+    }
+} catch (e) { /* تجاهل */ }
 
 // Export all utilities
 export default {

@@ -6,9 +6,10 @@
  * • "صفحة بيضا" (السبورة) في أي وقت، وقص جزء من الكتاب للسبورة
  * • أزرار الكيبورد لكل ده (بتشتغل والكيبورد عربي برضه)
  */
-import { icon } from './icons.js?v=59';
-import { W, InkLayer, InkController, ToolDock, handleInkKey, LaserPointer, confirmIn } from './annotate.js?v=59';
-import { openWhiteboard, isWhiteboardOpen } from './whiteboard.js?v=59';
+import { icon } from './icons.js?v=62';
+import { cleanMsg } from './utils.js?v=62';
+import { W, InkLayer, InkController, ToolDock, handleInkKey, LaserPointer, confirmIn } from './annotate.js?v=62';
+import { openWhiteboard, isWhiteboardOpen } from './whiteboard.js?v=62';
 
 const DRAW_TYPES = ['pdf', 'docx', 'pptx', 'image'];
 const BOOK_TOOLS = ['hand', 'pen', 'hl', 'temp', 'eraser', 'line', 'arrow', 'rect', 'ellipse', 'text', 'stamp', 'move', 'laser', 'magnifier', 'zoomarea', 'spotlight', 'ruler', 'snip'];
@@ -23,7 +24,7 @@ const SHORTCUTS = [
 ];
 
 export class PresentTools {
-    /** @param {import('./book-viewer.js?v=59').BookViewer} viewer */
+    /** @param {import('./book-viewer.js?v=62').BookViewer} viewer */
     constructor(viewer) {
         this.v = viewer;
         this.layers = new Map();       // page → InkLayer
@@ -177,7 +178,7 @@ export class PresentTools {
             const code = e && e.error && e.error.code;
             this.local = true;
             try { const loc = JSON.parse(localStorage.getItem(this._lsKey()) || '{}'); Object.entries(loc).forEach(([p, items]) => this.saved.set(Number(p), items)); } catch (er) { /* تجاهل */ }
-            if (code === 'NOT_READY') this._status('الرسم شغال بس بيتحفظ على الجهاز ده بس (lesson-tools لسه ماتفعّلش)', 'warn', 6000);
+            if (code === 'NOT_READY') this._status('الرسم شغال، وبيتحفظ على الجهاز ده بس دلوقتي.', 'warn', 6000);
         }
         if (this.v.closed) return;
         this.onRender();
@@ -253,7 +254,7 @@ export class PresentTools {
     }
     _status(text, kind, ms = 2500) {
         this._placeFloating();
-        this.statusEl.textContent = text;
+        this.statusEl.textContent = cleanMsg(text, kind === 'ok' ? 'تمام ✓' : 'حصلت مشكلة صغيرة. جرّب تاني.');
         this.statusEl.dataset.kind = kind || '';
         this.statusEl.hidden = !text;
         clearTimeout(this._st);

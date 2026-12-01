@@ -11,23 +11,43 @@
  *   - رفع كتاب جديد ومعالجته في المتصفح مع نسبة تقدّم حقيقية، إعادة المعالجة، إدارة الوصول، و"اسأل كتبك"
  */
 
-import { CONFIG } from './config.js?v=59';
-import { Auth } from './auth.js?v=59';
-import { renderSidebar, renderTopHeader } from './sidebar.js?v=59';
-import { icon } from './icons.js?v=59';
-import { api } from './api.js?v=59';
-import { ErrorHandler, Formatters } from './utils.js?v=59';
-import { detectFileType, processBook } from './book-processor.js?v=59';
-import { openBookViewer } from './book-viewer.js?v=59';
-import { renderMarkdown, extractCitationNumbers } from './md-lite.js?v=59';
-import { CATS, catOf, guessCategory, FOLDER_COLORS, folderColor, FOLDER_ICONS, FOLDER_SUGGESTIONS } from './lib-meta.js?v=59';
-import * as Drive from './gdrive.js?v=59';
-import { track } from './track.js?v=59';
+import { CONFIG } from './config.js?v=62';
+import { Auth } from './auth.js?v=62';
+import { renderSidebar, renderTopHeader } from './sidebar.js?v=62';
+import { icon } from './icons.js?v=62';
+import { openMushafTab } from './mushaf-link.js?v=62';
+import { api } from './api.js?v=62';
+import { ErrorHandler, Formatters } from './utils.js?v=62';
+import { detectFileType, processBook } from './book-processor.js?v=62';
+import { openBookViewer, needsAnalysis } from './book-viewer.js?v=62';
+import { renderMarkdown, extractCitationNumbers } from './md-lite.js?v=62';
+import { CATS, catOf, guessCategory, FOLDER_COLORS, folderColor, FOLDER_ICONS, FOLDER_SUGGESTIONS } from './lib-meta.js?v=62';
+import * as Drive from './gdrive.js?v=62';
+import { track } from './track.js?v=62';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => Formatters.escapeHtml(String(s == null ? '' : s));
 
 const TYPE_LABEL = { pdf: 'PDF', docx: 'Word', pptx: 'PowerPoint', txt: 'نص', image: 'صورة' };
+
+/** v43: تصغير الصور التقيلة قبل الرفع (أطول ضلع ٢٢٠٠ بكسل، JPEG) — بيرجّع null لو الأصل أصغر أو مش هيفرق */
+async function shrinkImage(file, maxSide = 2200) {
+    if (!file || !/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type || '') || file.size < 600 * 1024) return null;
+    let bmp;
+    try { bmp = await createImageBitmap(file); } catch (e) { return null; }
+    const big = Math.max(bmp.width, bmp.height);
+    const k = Math.min(1, maxSide / big);
+    const w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(bmp, 0, 0, w, h);
+    try { bmp.close && bmp.close(); } catch (e) { /* تجاهل */ }
+    const blob = await new Promise((res) => cv.toBlob(res, 'image/jpeg', 0.85));
+    if (!blob || blob.size >= file.size * 0.9) return null;
+    const name = file.name.replace(/\.[^.]+$/, '') + '.jpg';
+    return new File([blob], name, { type: 'image/jpeg', lastModified: Date.now() });
+}
 const STATUS_LABELS = {
     uploading: 'جاري الرفع...',
     processing: 'جارِ التحليل...',
@@ -252,6 +272,7 @@ export function initBooksPage() {
         else if (uploadBroken) foot = '<span class="fx-fs bad">الرفع ماكملش — امسحه وارفعه تاني</span>';
         else if (st === 'stalled') foot = `<span class="fx-fs bad">المعالجة وقفت</span><button type="button" class="fx-mini" data-action="reprocess" title="كمّل المعالجة" aria-label="كمّل معالجة ${esc(b.title)}">${icon('refresh', { size: 14 })}</button>`;
         else if (st !== 'ready') foot = `<span class="fx-fs">${STATUS_LABELS[st] || esc(st)}</span>`;
+        else if (needsAnalysis(b)) foot = `<span class="fx-fs soft" title="الكتاب جاهز للعرض والشرح. حلّله لو عايز تسأله">جاهز للعرض</span><button type="button" class="fx-mini" data-action="reprocess" title="حلّل الكتاب عشان تسأله" aria-label="حلّل ${esc(b.title)}">${icon('sparkles', { size: 14 })}</button>`;
         else if (pub && pub.status === 'rejected') foot = `<span class="fx-fs bad" title="${esc(pub.note || '')}">ماتنشرش${pub.note ? `: ${esc(pub.note)}` : ''}</span>`;
         const size = st === 'ready' && b.page_count ? `${b.page_count} ${unit}` : '';
         const meta = [typeLabel(b), size, b.is_scanned ? 'مصوّر' : ''].filter(Boolean);
@@ -281,6 +302,7 @@ export function initBooksPage() {
             <div class="fx-txt"><div class="fx-name">المصحف الشريف</div><div class="fx-meta">مصحف المدينة · حفص</div></div>
             <div class="fx-col c-type">مصحف</div><div class="fx-col c-size">604 صفحة</div><div class="fx-col c-date">—</div>
             <div class="fx-foot"></div>
+            <button type="button" class="fx-more fx-newtab" data-mushaf-tab aria-label="افتح المصحف في تاب جديد" title="افتح المصحف في تاب جديد">${icon('externalLink', { size: 15 })}</button>
         </a>`;
     }
     const listHead = () => `<div class="fx-lhead" aria-hidden="true"><span class="h-name">الاسم</span><span class="c-type">النوع</span><span class="c-size">الحجم</span><span class="c-date">اتضاف</span><span class="h-act"></span></div>`;
@@ -351,16 +373,25 @@ export function initBooksPage() {
     $('sel-move').addEventListener('click', () => { if (selected.size) openMovePicker([...selected]); });
     $('sel-del').addEventListener('click', () => { if (selected.size) deleteItems([...selected]); });
 
+    // v43: زرار "تاب جديد" على كارت المصحف (من غير ما اللينك نفسه يفتح هنا)
+    document.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-mushaf-tab]');
+        if (!b || b.closest('.bv')) return;
+        e.preventDefault(); e.stopPropagation();
+        openMushafTab();
+    }, true);
+
     // ------------------------------------------------------------------ زرار "جديد"
     $('btn-new').addEventListener('click', (e) => {
         const items = [['upload', 'upload', 'ارفع كتاب أو ملف']];
         if (hubOk) items.push(['folder', 'folderPlus', curFolder() && nesting() ? 'فولدر جديد هنا' : 'فولدر جديد']);
-        items.push(['-'], ['public', 'globe', 'خد كتاب من المكتبة العامة'], ['mushaf', 'bookOpen', 'افتح المصحف الشريف']);
+        items.push(['-'], ['public', 'globe', 'خد كتاب من المكتبة العامة'], ['mushaf', 'bookOpen', 'افتح المصحف الشريف'], ['mushaf-tab', 'externalLink', 'المصحف في تاب جديد']);
         showMenu(items, e.currentTarget, (m) => {
             if (m === 'upload') openUpload();
             else if (m === 'folder') openFolderModal(null, curFolder());
             else if (m === 'public') switchTab('public');
             else if (m === 'mushaf') location.href = 'mushaf.html';
+            else if (m === 'mushaf-tab') openMushafTab();
         });
     });
     $('btn-add-source').addEventListener('click', () => openUpload());
@@ -551,7 +582,8 @@ export function initBooksPage() {
         const pub = pubMap[book.id];
         const items = [];
         if (book.storage_path && st !== 'uploading' && !active.has(book.id)) items.push(['open', 'bookOpen', 'افتح']);
-        if (st === 'ready') items.push(['ask', 'messageSquare', 'اسأل الكتاب']);
+        if (st === 'ready' && !needsAnalysis(book)) items.push(['ask', 'messageSquare', 'اسأل الكتاب']);
+        else if (st === 'ready' && !active.has(book.id)) items.push(['reprocess', 'sparkles', 'حلّل الكتاب (عشان تسأله)']);
         if (hubOk) {
             items.push(['move', 'folder', 'نقل لفولدر']);
             items.push(['rename', 'edit', 'تغيير الاسم']);
@@ -564,7 +596,7 @@ export function initBooksPage() {
         if (hubOk && !book.public_book_id) {
             items.push(['-']);
             if (pub && (pub.status === 'pending' || pub.status === 'approved')) items.push(['unpublish', 'globe', pub.status === 'pending' ? 'إلغاء طلب النشر' : 'شيله من المكتبة العامة']);
-            else if (st === 'ready') items.push(['publish', 'globe', pub && pub.status === 'rejected' ? 'اطلب النشر تاني' : 'انشره للمدرسين (المكتبة العامة)']);
+            else if (st === 'ready' && !needsAnalysis(book)) items.push(['publish', 'globe', pub && pub.status === 'rejected' ? 'اطلب النشر تاني' : 'انشره للمدرسين (المكتبة العامة)']);
         }
         items.push(['-'], ['delete', 'trash', 'حذف', 'danger']);
         showMenu(items, anchor, (m) => {
@@ -595,13 +627,13 @@ export function initBooksPage() {
         }
     }
 
-    function renameItem(k) {
+    async function renameItem(k) {
         const it = itemOf(k);
         if (it.kind === 'f' && it.f) {
-            const t = prompt('الاسم الجديد للفولدر', it.f.name);
+            const t = await window.tmPrompt('الاسم الجديد للفولدر', it.f.name);
             if (t && t.trim() && t.trim() !== it.f.name) saveFolder(it.f, { name: t.trim().slice(0, 60) });
         } else if (it.b) {
-            const t = prompt('الاسم الجديد للكتاب', it.b.title);
+            const t = await window.tmPrompt('الاسم الجديد للكتاب', it.b.title);
             if (t && t.trim() && t.trim() !== it.b.title) setMeta(it.b, { title: t.trim() });
         }
     }
@@ -615,7 +647,7 @@ export function initBooksPage() {
         if (bs.length) parts.push(bs.length === 1 ? `"${bs[0].title}"` : `${bs.length} كتب`);
         const note = fs.length ? '\n(الكتب اللي جوه الفولدرات مش هتتمسح: هترجع للفولدر اللي فوق)' : '';
         const sharedNote = bs.some(isShared) ? '\n(الكتب المنشورة هتفضل في المكتبة العامة)' : '';
-        if (!confirm(`تمسح ${parts.join(' و')}؟${note}${sharedNote}`)) return;
+        if (!(await window.tmConfirm(`${note}${sharedNote}`.trim(), { title: `تمسح ${parts.join(' و')}؟`, ok: 'امسح' }))) return;
         let ok = 0;
         for (const b of bs) {
             try {
@@ -843,7 +875,7 @@ export function initBooksPage() {
 
     async function unpublish(book) {
         const pub = pubMap[book.id];
-        if (!confirm(pub && pub.status === 'approved' ? 'تشيل الكتاب من المكتبة العامة؟ المدرسين اللي ضافوه هيفضل عندهم.' : 'تلغي طلب النشر؟')) return;
+        if (!(await window.tmConfirm(pub && pub.status === 'approved' ? 'المدرسين اللي ضافوه هيفضل عندهم.' : '', { title: pub && pub.status === 'approved' ? 'تشيل الكتاب من المكتبة العامة؟' : 'تلغي طلب النشر؟', ok: 'أيوه' }))) return;
         try {
             await api.hub('public_cancel', { book_id: book.id });
             delete pubMap[book.id];
@@ -938,7 +970,7 @@ export function initBooksPage() {
             api, book, opener: opener || document.activeElement,
             onClose: () => { viewer = null; }
         });
-        if (chat) viewer.chat.open();
+        if (chat) { if (needsAnalysis(book)) viewer._askAnalyze(); else viewer.chat.open(); }
         if (source) viewer.ready.then(() => { if (viewer) viewer.goToSource(source); });
         if (hubOk) {
             book.last_opened_at = new Date().toISOString();
@@ -1006,7 +1038,7 @@ export function initBooksPage() {
             onMount(m, close) {
                 Drive.driveQuota().then((q) => { const el = m.querySelector('[data-quota]'); if (el && q.limit) el.textContent = `مساحة الدرايف: ${(q.used / 1073741824).toFixed(1)} من ${(q.limit / 1073741824).toFixed(0)} جيجا`; }).catch(() => {});
                 m.querySelector('[data-pref]').addEventListener('change', (e) => { Drive.setDrivePreferred(e.target.checked); renderSide(); });
-                m.querySelector('[data-off]').addEventListener('click', () => { if (!confirm('تفصل جوجل درايف؟')) return; Drive.disconnectDrive(); close(); renderSide(); });
+                m.querySelector('[data-off]').addEventListener('click', async () => { if (!(await window.tmConfirm('الكتب اللي عليه هتفضل في مكتبتك، بس هتحتاج توصّله تاني عشان تفتحها.', { title: 'تفصل جوجل درايف؟', ok: 'افصل' }))) return; Drive.disconnectDrive(); close(); renderSide(); });
                 const all = m.querySelector('[data-all]');
                 if (all) all.addEventListener('click', async () => { close(); for (const b of books.filter((x) => x.storage_path && !Drive.isGdrivePath(x.storage_path) && !x.public_book_id)) { if (!(await moveBookToDrive(b, { quiet: true }))) break; } ErrorHandler.showSuccess('خلصنا نقل الكتب ✓'); renderAll(); });
             }
@@ -1099,6 +1131,7 @@ export function initBooksPage() {
         const ok = picked.filter((p) => !p.err);
         $('upload-modal').classList.toggle('has-files', picked.length > 0);
         $('up-opts').hidden = !picked.length || !hubOk;
+        $('up-ana').hidden = !ok.length || ok.every((p) => p.type === 'image' || p.type === 'txt');
         $('upload-cat').closest('.up-opt').hidden = ok.length > 1;   // لأكتر من ملف: التصنيف من كل ملف
         const total = ok.reduce((n, p) => n + p.file.size, 0);
         $('up-sum').textContent = picked.length ? `${ok.length} ملف · ${fmtSize(total)}${picked.length > ok.length ? ` · ${picked.length - ok.length} مش هيترفع` : ''}` : '';
@@ -1132,6 +1165,7 @@ export function initBooksPage() {
             $('upload-drive-email').textContent = Drive.driveEmail() ? `على ${Drive.driveEmail()} · لحد ٣٠٠ ميجا` : 'الملف ملكك وعلى مساحتك';
             $('upload-app-limit').textContent = `لحد ${CONFIG.BOOKS_SETTINGS.MAX_FILE_MB} ميجا للملف`;
         }
+        try { $('upload-analyze').checked = localStorage.getItem('tm_upload_analyze') === '1'; } catch (e) { /* تجاهل */ }
         const m = $('upload-modal');
         m.classList.add('active'); m.setAttribute('aria-hidden', 'false');
         if (files) addFiles(files instanceof File ? [files] : files); else renderPicked();
@@ -1157,7 +1191,9 @@ export function initBooksPage() {
         const folderId = $('upload-folder').value || '';
         const oneCat = ok.length === 1 ? ($('upload-cat').value || ok[0].cat) : '';
         const toDrive = useDriveUpload();
-        ok.forEach((p) => enqueue({ file: p.file, type: p.type, title: (p.title || p.file.name).trim().slice(0, 200) || p.file.name, category: (ok.length === 1 ? oneCat : p.cat) || guessCategory(p.title) || '', folderId, toDrive }));
+        const analyze = !!$('upload-analyze').checked;
+        try { localStorage.setItem('tm_upload_analyze', analyze ? '1' : '0'); } catch (e) { /* تجاهل */ }
+        ok.forEach((p) => enqueue({ file: p.file, type: p.type, title: (p.title || p.file.name).trim().slice(0, 200) || p.file.name, category: (ok.length === 1 ? oneCat : p.cat) || guessCategory(p.title) || '', folderId, toDrive, analyze }));
         closeUpload({ force: true });
     });
 
@@ -1203,12 +1239,14 @@ export function initBooksPage() {
         const done = queue.filter((q) => q.state === 'done').length;
         const fail = queue.filter((q) => q.state === 'fail').length;
         // النسبة الكلية: الرفع نص الشغل والتحليل النص التاني
-        const part = (q) => (q.state === 'done' || q.state === 'cancel' || q.state === 'fail' ? 100 : q.state === 'upload' ? q.pct / 2 : q.state === 'process' ? 50 + q.pct / 2 : 0);
+        // v43: من غير تحليل: الرفع هو الشغل كله
+        const part = (q) => (q.state === 'done' || q.state === 'cancel' || q.state === 'fail' ? 100 : q.state === 'upload' ? (q.analyze ? q.pct / 2 : q.pct) : q.state === 'process' ? 50 + q.pct / 2 : 0);
         const overall = Math.round(queue.reduce((n, q) => n + part(q), 0) / queue.length);
         $('uq-bar').style.width = `${act.length ? overall : 100}%`;
         if (act.length) {
             const cur = act.find((q) => q.state !== 'wait');
-            $('uq-title').textContent = `${cur && cur.state === 'process' ? 'بيتحلّل' : 'جاري الرفع'} · ${done + 1} من ${queue.length}`;
+            const going = act.filter((q) => q.state !== 'wait').length;
+            $('uq-title').textContent = `${cur && cur.state === 'process' ? 'بيتحلّل' : 'جاري الرفع'} · ${going > 1 ? `${going} مع بعض · ` : ''}${done + 1} من ${queue.length}`;
             $('uq-sub').textContent = `${overall}% · خلّي الصفحة مفتوحة لحد ما يخلص`;
         } else {
             $('uq-title').textContent = fail ? `خلص · ${fail} ماكملش` : `خلص رفع ${done} ${done === 1 ? 'ملف' : 'ملفات'} ✓`;
@@ -1276,19 +1314,31 @@ export function initBooksPage() {
         if (q.state === 'process') { const live = q.bookId && active.get(q.bookId); if (live) live.ctl.abort(); }
     }
 
+    // v43: أكتر من ملف بيترفع في نفس الوقت (الملفات الصغيرة ٣ مع بعض، والكبيرة ٢) بدل ملف ورا التاني
+    let workers = 0;
+    const maxWorkers = () => {
+        const waiting = queue.filter((x) => x.state === 'wait');
+        const c = navigator.connection || {};
+        if (c.saveData || /(^|-)2g$/.test(c.effectiveType || '')) return 1;
+        return waiting.length && waiting.every((x) => x.file.size < 8 * 1048576) ? 3 : 2;
+    };
     async function runQueue() {
-        if (running) return;
-        running = true;
-        try {
-            for (;;) {
-                const q = queue.find((x) => x.state === 'wait');
-                if (!q) break;
-                await uploadOne(q);
-            }
-        } finally {
-            running = false;
-            if (!qBusy()) keepScreenOn(false);
-            renderQueue();
+        while (workers < maxWorkers() && queue.some((x) => x.state === 'wait')) {
+            workers++;
+            running = true;
+            (async () => {
+                try {
+                    for (;;) {
+                        const q = queue.find((x) => x.state === 'wait');
+                        if (!q) break;
+                        q.state = 'create';   // محجوز للـ worker ده
+                        await uploadOne(q);
+                    }
+                } finally {
+                    workers--;
+                    if (!workers) { running = false; if (!qBusy()) keepScreenOn(false); renderQueue(); }
+                }
+            })();
         }
     }
 
@@ -1303,6 +1353,11 @@ export function initBooksPage() {
         };
         try {
             q.state = 'create'; q.pct = 0; updateItem(q);
+            // v43: الصور التقيلة (صور الموبايل) بتتصغّر قبل الرفع: نفس الوضوح للشرح وحجم أصغر بكتير = رفع أسرع
+            if (q.type === 'image' && !q.shrunk) {
+                q.shrunk = true;
+                try { const small = await shrinkImage(q.file); if (small) q.file = small; } catch (e) { /* نرفع الأصل */ }
+            }
             const createRes = await api.createBookSource(q.title, q.file.name, q.type);
             q.bookId = createRes.book_id;
             if (q.cancelled) throw { aborted: true };
@@ -1348,8 +1403,24 @@ export function initBooksPage() {
                 } catch (er) { /* الكتاب نفسه سليم */ }
             }
             renderAll();
+            // v43: من غير تحليل: الكتاب جاهز للعرض على طول (التحليل بعدين لو عايز تسأله)
+            if (!q.analyze) {
+                let marked = false;
+                try { await api.markBookUploaded(doneId); marked = true; } catch (e) { marked = false; }
+                if (marked) {
+                    Object.assign(book, { status: 'ready', progress: 0 });
+                    q.state = 'done'; q.pct = 100; q.msg = 'جاهز ✓ تقدر تفتحه دلوقتي'; q.bookId = null;
+                    updateItem(q); renderAll();
+                    track('book_uploaded_fast', { size_mb: Math.round((q.file.size / 1048576) * 10) / 10, type: q.type, secs: Math.round((Date.now() - t0) / 1000) }, { gtm: false });
+                    return;
+                }
+                // الخادم مش جاهز للخطوة الجديدة: نكمّل بالطريقة القديمة (تحليل) عشان الكتاب مايفضلش معلّق
+            }
             // ---- التحليل
             q.state = 'process'; q.pct = 0; q.msg = 'بيبدأ...'; q.bookId = doneId; updateItem(q);
+            // التحليل كتاب واحد في المرة: لو في كتاب تاني بيتحلّل نستنى دوره (الرفع نفسه بيكمّل بالتوازي)
+            while (active.size > 0 && !q.cancelled) { q.msg = 'مستني دوره في التحليل...'; updateItem(q); await new Promise((r) => setTimeout(r, 1500)); }
+            if (q.cancelled) { q.state = 'cancel'; q.msg = 'الكتاب في مكتبتك وجاهز للعرض (تقدر تحلّله بعدين)'; q.bookId = null; updateItem(q); try { await api.markBookUploaded(doneId); } catch (e) { /* تجاهل */ } renderAll(); return; }
             const r = await startProcessing(book, q.file, { onProgress: (i) => { q.pct = Math.max(0, Math.min(100, Math.round(i.percent || 0))); q.msg = i.message || ''; updateItem(q); }, quiet: true });
             if (r.aborted) { q.state = 'cancel'; q.msg = 'الكتاب في مكتبتك، والتحليل وقف (تقدر تكمّله من "إعادة المعالجة")'; }
             else if (r.error) { q.state = 'fail'; q.error = `اترفع بس التحليل ماكملش: ${r.error}`; q.retryProcessOnly = true; q.doneBookId = doneId; }
@@ -1405,6 +1476,13 @@ export function initBooksPage() {
      * تحليل الكتاب (استخراج النص + OCR للمصوّر + الفهرسة)
      * @returns {Promise<{ok?:boolean, aborted?:boolean, error?:string, failedPages?:number}>}
      */
+    // v43: زرار "حلّله دلوقتي" من جوه عارض الكتاب
+    window.__tmAnalyzeBook = (b) => {
+        const book = books.find((x) => x.id === (b && b.id)) || b;
+        if (!book) return;
+        track('book_analyze_later', { from: 'viewer' }, { gtm: false });
+        startProcessing(book, null);
+    };
     async function startProcessing(book, file, { onProgress = null, quiet = false } = {}) {
         if (active.size > 0) { if (!quiet) ErrorHandler.showError('في كتاب بيتعالج حاليًا. استنى لحد ما يخلص وبعدين كمّل.'); return { error: 'في كتاب تاني بيتحلّل' }; }
         const ctl = new AbortController();
@@ -1559,7 +1637,7 @@ export function initBooksPage() {
     })();
 
     // v36: «مكتبتي» في الاحترافية بس: في البداية الكتب القديمة بتفضل موجودة وتتفتح، بس الرفع والإضافة مقفولين
-    import('./plan.js?v=59').then(({ getTier }) => getTier()).then((tier) => {
+    import('./plan.js?v=62').then(({ getTier }) => getTier()).then((tier) => {
         if (tier !== 'starter') return;
         const sec = document.getElementById('books-section');
         if (!sec || document.getElementById('lib-plan-note')) return;

@@ -7,10 +7,10 @@
  * بعد الثلاثة: رسالة احتفال مرة واحدة + اقتراحات اختيارية.
  */
 
-import { api } from './api.js?v=59';
-import { Formatters } from './utils.js?v=59';
-import { openStudentAppointments } from './student-appointments.js?v=59';
-import { setLessonsCount } from './guide.js?v=59';
+import { api } from './api.js?v=62';
+import { Formatters } from './utils.js?v=62';
+import { openStudentAppointments } from './student-appointments.js?v=62';
+import { setLessonsCount } from './guide.js?v=62';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 const LS = {

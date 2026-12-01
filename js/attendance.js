@@ -6,14 +6,14 @@
  * لو فيه حصة جارية (lessonId) بتتحوّل هي نفسها لغياب بدل ما يتعمل صف جديد.
  */
 
-import { api } from './api.js?v=59';
-import { Formatters, ErrorHandler } from './utils.js?v=59';
-import { uuidv4 } from './utils.js?v=59';
-import { icon } from './icons.js?v=59';
-import { localDateISO, addDaysISO as addDaysFromToday } from './lesson-utils.js?v=59';
-import { whatsappUrl } from './billing.js?v=59';
-import { saveWithConflictCheck } from './groups-utils.js?v=59';
-import { DAY_NAMES, formatClock12, timeToMinutes } from './calendar-utils.js?v=59';
+import { api } from './api.js?v=62';
+import { Formatters, ErrorHandler } from './utils.js?v=62';
+import { uuidv4 } from './utils.js?v=62';
+import { icon } from './icons.js?v=62';
+import { localDateISO, addDaysISO as addDaysFromToday } from './lesson-utils.js?v=62';
+import { whatsappUrl } from './billing.js?v=62';
+import { saveWithConflictCheck } from './groups-utils.js?v=62';
+import { DAY_NAMES, formatClock12, timeToMinutes } from './calendar-utils.js?v=62';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 
@@ -234,7 +234,7 @@ export function openAttendanceModal(opts) {
         const err = $('.bm-error');
         err.style.display = 'none';
         // غياب بدون عذر بيتخصم من الباقة: تأكيد سريع عشان الضغطة الغلط
-        if (btn.dataset.value === 'absent_unexcused' && !confirm('تسجيل "غاب بدون عذر"؟ الحصة دي ممكن تتحسب من باقة الطالب.')) return;
+        if (btn.dataset.value === 'absent_unexcused' && !(await window.tmConfirm('الحصة دي ممكن تتحسب من باقة الطالب.', { title: 'تسجّل "غاب بدون عذر"؟', ok: 'سجّل', danger: false }))) return;
         busy = true;
         modal.querySelectorAll('.att-option').forEach((b) => { b.disabled = true; });
         btn.classList.add('is-busy');
