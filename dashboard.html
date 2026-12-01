@@ -16,9 +16,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=64">
-    <link rel="stylesheet" href="css/lessons.css?v=64">
-    <link rel="stylesheet" href="css/groups.css?v=64">
+    <link rel="stylesheet" href="css/style.css?v=65">
+    <link rel="stylesheet" href="css/lessons.css?v=65">
+    <link rel="stylesheet" href="css/groups.css?v=65">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -71,8 +71,8 @@
         }
         @media (prefers-reduced-motion: reduce) { .wa-cta { transition: none; } .wa-cta:hover { transform: none; } }
     </style>
-    <link rel="stylesheet" href="css/v29.css?v=64">
-    <link rel="stylesheet" href="css/ui.css?v=64">
+    <link rel="stylesheet" href="css/v29.css?v=65">
+    <link rel="stylesheet" href="css/ui.css?v=65">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -201,28 +201,28 @@
     <div id="success-toast" style="display:none;"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=64"></script>
+    <script type="module" src="js/config.js?v=65"></script>
     <script type="module">
-        import { Auth } from './js/auth.js?v=64';
-        import { api } from './js/api.js?v=64';
-        import { isTrial, trialState, trialDate, bindTrialActions } from './js/trial.js?v=64';
-        import { ErrorHandler, Formatters, TimeUtils } from './js/utils.js?v=64';
-        import { renderSidebar, renderTopHeader, renderTrialBanner } from './js/sidebar.js?v=64';
-        import { icon } from './js/icons.js?v=64';
-        import { renderOnboarding } from './js/onboarding.js?v=64';
-        import { openAttendanceModal } from './js/attendance.js?v=64';
-        import { ATTENDANCE } from './js/lesson-utils.js?v=64';
-        import { computeBilling, openReminder, lessonsText, buildReminder, parentPhone, openBulkReminders } from './js/billing.js?v=64';
-        import { showTips } from './js/tips.js?v=64';
-        import { renderIncomeCard, openIncomeModal } from './js/income.js?v=64';
-        import { eventItem, itemsOn, formatRange, EVENT_COLORS } from './js/calendar-utils.js?v=64';
-        import { LiveLesson, notifyLiveLessonChanged } from './js/live-lesson.js?v=64';
-        import { mountReminderSetupCard } from './js/reminder-settings.js?v=64';
-        import { requestPermission } from './js/notifications.js?v=64';
-        import { groupTitle, groupColorClass, membersText, monthLabel } from './js/groups-utils.js?v=64';
-        import { searchFeatures, featureHtml, runFeatureAction, ensureSearchCss, normAr } from './js/feature-search.js?v=64';
-        import { whatsappUrl } from './js/billing.js?v=64';
-        import { once, dayAfterFirstLesson, ensureLessonFlag } from './js/guide.js?v=64';
+        import { Auth } from './js/auth.js?v=65';
+        import { api } from './js/api.js?v=65';
+        import { isTrial, trialState, trialDate, bindTrialActions } from './js/trial.js?v=65';
+        import { ErrorHandler, Formatters, TimeUtils } from './js/utils.js?v=65';
+        import { renderSidebar, renderTopHeader, renderTrialBanner } from './js/sidebar.js?v=65';
+        import { icon } from './js/icons.js?v=65';
+        import { renderOnboarding } from './js/onboarding.js?v=65';
+        import { openAttendanceModal } from './js/attendance.js?v=65';
+        import { ATTENDANCE } from './js/lesson-utils.js?v=65';
+        import { computeBilling, openReminder, lessonsText, buildReminder, parentPhone, openBulkReminders } from './js/billing.js?v=65';
+        import { showTips } from './js/tips.js?v=65';
+        import { renderIncomeCard, openIncomeModal } from './js/income.js?v=65';
+        import { eventItem, itemsOn, formatRange, EVENT_COLORS } from './js/calendar-utils.js?v=65';
+        import { LiveLesson, notifyLiveLessonChanged } from './js/live-lesson.js?v=65';
+        import { mountReminderSetupCard } from './js/reminder-settings.js?v=65';
+        import { requestPermission } from './js/notifications.js?v=65';
+        import { groupTitle, groupColorClass, membersText, monthLabel } from './js/groups-utils.js?v=65';
+        import { searchFeatures, featureHtml, runFeatureAction, ensureSearchCss, normAr } from './js/feature-search.js?v=65';
+        import { whatsappUrl } from './js/billing.js?v=65';
+        import { once, dayAfterFirstLesson, ensureLessonFlag } from './js/guide.js?v=65';
 
         renderSidebar('dashboard');
 
@@ -848,16 +848,16 @@
         }
         window.addEventListener('tm:schedules-changed', () => { loadDashboard(); });
         // v29.8: لو اتسجّلت حصة من جهاز تاني (أو المدرس رجع للبرنامج) الرئيسية تتحدّث لوحدها
-        import('./js/auto-refresh.js?v=64').then((m) => m.onAppResume(() => loadDashboard())).catch(() => { /* تجاهل */ });
+        import('./js/auto-refresh.js?v=65').then((m) => m.onAppResume(() => loadDashboard())).catch(() => { /* تجاهل */ });
 
         (async () => {
             const authInfo = await Auth.requireAuth();
             if (!authInfo) return;
             // v29: أول دخول بحساب جوجل: سؤال المادة + الموبايل
-            try { const { maybeCompleteProfile } = await import('./js/complete-profile.js?v=64'); maybeCompleteProfile(authInfo.profile, authInfo.session); } catch (e) { /* تجاهل */ }
+            try { const { maybeCompleteProfile } = await import('./js/complete-profile.js?v=65'); maybeCompleteProfile(authInfo.profile, authInfo.session); } catch (e) { /* تجاهل */ }
             await loadDashboard();
         })();
     </script>
-    <script src="js/pwa-install.js?v=64" defer></script>
+    <script src="js/pwa-install.js?v=65" defer></script>
 </body>
 </html>

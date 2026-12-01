@@ -48,6 +48,20 @@ export const CONFIG = {
         }
     },
     SUPPORT_WHATSAPP: '201037728764',
+    // v46: «أبرز الكتب» في المكتبة العامة (بالترتيب) + أي كتاب منشور عنوانه فيه كلمة من FEATURED_TITLES بيظهر فيها لوحده
+    LIBRARY: {
+        FEATURED_TITLES: ['نور البيان'],
+        FEATURED_IDS: [
+            'd7f69209-9701-463b-8f2d-65e288189f97',   // القاعدة البغدادية
+            '1ecc9ba0-333e-4023-a3d5-72c64bb71ce6',   // تحفة الأطفال
+            'd7d9ffab-167d-457d-b5ab-6f0b26935031',   // أحكام التجويد للمبتدئين
+            '3d55a39a-f1de-4ba4-bb64-fb681e9f1152',   // الأربعون النووية
+            '8d303f9e-9d1c-4f55-bee4-5247c0bbe1cf',   // قصص الأنبياء
+            '8f28b6e4-4828-4375-a6da-5515cb9e459c'    // المقدمة الجزرية
+        ]
+    },
+    // v46: ألعاب مميزة في ألعاب المدرسين (بتظهر الأول وعليها ⭐)
+    GAMES: { FEATURED_TITLES: ['نور البيان'] },
     // v35: كتب المدرس على جوجل درايف بتاعه. حطّي هنا OAuth Client ID (نوع Web) من Google Cloud Console
     // (مع تفعيل Google Drive API وإضافة دومين البرنامج في Authorized JavaScript origins). فاضي = الخاصية مخفية.
     GOOGLE_DRIVE: {

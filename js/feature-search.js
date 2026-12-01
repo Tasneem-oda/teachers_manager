@@ -4,8 +4,8 @@
  *  - searchFeatures(q): بحث في فهرس المزايا (عربي من غير تشكيل/همزات، وكلمات مرادفة)
  *  - openSearch(q): نافذة بحث سريعة (من زرار 🔍 في الهيدر، أو Ctrl+K، أو "/")
  */
-import { icon } from './icons.js?v=64';
-import { CONFIG } from './config.js?v=64';
+import { icon } from './icons.js?v=65';
+import { CONFIG } from './config.js?v=65';
 
 export const normAr = (t) => String(t || '').toLowerCase()
     .replace(/[ً-ْـٰ]/g, '')
@@ -48,6 +48,7 @@ export const FEATURES = [
     { t: 'المصحف في تاب منفصل', d: 'افتحه في تاب لوحده وانت شغال في الحصة', k: 'مصحف تاب جديد نافذه منفصله', h: 'mushaf.html?tab=1', ic: 'externalLink' },
     // الألعاب والذكاء
     { t: 'الألعاب التعليمية', d: 'ألعاب جاهزة للحصة (قرآن، عربي، أسئلة...)', k: 'العاب لعبه مسابقه تحفيز اطفال', h: 'games.html', ic: 'gamepad' },
+    { t: 'ألعاب «نور البيان» الجاهزة', d: 'حروف الهجاء والحركات والمدود والتنوين والسكون والشدة واللام الشمسية', k: 'نور البيان تاسيس حروف حركات مدود تنوين نورانيه بغداديه اطفال', h: 'games.html#public', ic: 'star' },
     { t: 'اعمل لعبة من تصميمك', d: 'لعبة بأسئلتك أو آياتك وشاركها مع طلابك', k: 'انشاء لعبه تصميم لعبه اسئله', h: 'games.html', ic: 'plus', pro: true },
     { t: 'المساعد الذكي', d: 'اسأله عن طلابك وحصصك وفلوسك', k: 'مساعد ذكي ذكاء اصطناعي شات اسال ai', h: 'dashboard.html#ask-input', ic: 'sparkles' },
     { t: '«حضّرلي الحصة»', d: 'خطة الحصة الجاية من آخر حصص الطالب', k: 'حضرلي تحضير خطه الحصه الجايه', h: 'students.html', ic: 'sparkles', pro: true, tip: 'من ملف الطالب ← "حضّرلي الحصة"' },
@@ -102,7 +103,7 @@ export function featureHtml(f, i, sel) {
 /** تنفيذ ضغطة على نتيجة ميزة ليها action (مش لينك) */
 export function runFeatureAction(act) {
     if (act === 'contact') {
-        import('./hub.js?v=64').then((m) => m.openContact()).catch(() => { window.open(`https://wa.me/${CONFIG.SUPPORT_WHATSAPP}`, '_blank', 'noopener'); });
+        import('./hub.js?v=65').then((m) => m.openContact()).catch(() => { window.open(`https://wa.me/${CONFIG.SUPPORT_WHATSAPP}`, '_blank', 'noopener'); });
     }
 }
 
@@ -143,7 +144,7 @@ export function ensureSearchCss() {
 let students = null; let studentsLoading = null;
 function loadStudents() {
     if (students || studentsLoading) return studentsLoading || Promise.resolve();
-    studentsLoading = import('./api.js?v=64').then(({ api }) => api.getStudents(1, 500))
+    studentsLoading = import('./api.js?v=65').then(({ api }) => api.getStudents(1, 500))
         .then((d) => { students = ((d && d.students) || []).map((s) => ({ ...s, _n: normAr(s.name) })); })
         .catch(() => { students = []; }).finally(() => { studentsLoading = null; });
     return studentsLoading;
@@ -151,7 +152,7 @@ function loadStudents() {
 let videos = null;
 function loadVideos() {
     if (videos) return Promise.resolve();
-    return import('./tutorials.js?v=64').then((m) => m.getVideos().then((items) => { videos = (items || []).filter((v) => m.fitsDevice(v)).map((v) => ({ ...v, _n: normAr(`${v.title} ${v.description || ''}`), _yt: m.youtubeId(v.youtube_id || v.url) })); }))
+    return import('./tutorials.js?v=65').then((m) => m.getVideos().then((items) => { videos = (items || []).filter((v) => m.fitsDevice(v)).map((v) => ({ ...v, _n: normAr(`${v.title} ${v.description || ''}`), _yt: m.youtubeId(v.youtube_id || v.url) })); }))
         .catch(() => { videos = []; });
 }
 
@@ -178,7 +179,7 @@ export function openSearch(initial = '') {
         const act = a.getAttribute('data-fs-act');
         try { window.tmTrack && window.tmTrack('feature_search_go', { q: inp.value.trim().slice(0, 40), to: act || a.getAttribute('href') }); } catch (e) { /* تجاهل */ }
         if (act) { close(); runFeatureAction(act); return; }
-        if (a.dataset.fsVideo) { close(); import('./tutorials.js?v=64').then((m) => m.openPlayer(videos.filter((v) => v.id === a.dataset.fsVideo || v._yt === a.dataset.fsVideo), a.dataset.fsVideo)).catch(() => { location.href = 'learn.html'; }); return; }
+        if (a.dataset.fsVideo) { close(); import('./tutorials.js?v=65').then((m) => m.openPlayer(videos.filter((v) => v.id === a.dataset.fsVideo || v._yt === a.dataset.fsVideo), a.dataset.fsVideo)).catch(() => { location.href = 'learn.html'; }); return; }
         if (a.target === '_blank') { window.open(a.href, '_blank', 'noopener'); close(); return; }
         location.href = a.href;
     };

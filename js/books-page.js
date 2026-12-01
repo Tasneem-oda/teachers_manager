@@ -11,19 +11,19 @@
  *   - رفع كتاب جديد ومعالجته في المتصفح مع نسبة تقدّم حقيقية، إعادة المعالجة، إدارة الوصول، و"اسأل كتبك"
  */
 
-import { CONFIG } from './config.js?v=64';
-import { Auth } from './auth.js?v=64';
-import { renderSidebar, renderTopHeader } from './sidebar.js?v=64';
-import { icon } from './icons.js?v=64';
-import { openMushafTab } from './mushaf-link.js?v=64';
-import { api } from './api.js?v=64';
-import { ErrorHandler, Formatters } from './utils.js?v=64';
-import { detectFileType, processBook } from './book-processor.js?v=64';
-import { openBookViewer, needsAnalysis } from './book-viewer.js?v=64';
-import { renderMarkdown, extractCitationNumbers } from './md-lite.js?v=64';
-import { CATS, catOf, guessCategory, FOLDER_COLORS, folderColor, FOLDER_ICONS, FOLDER_SUGGESTIONS } from './lib-meta.js?v=64';
-import * as Drive from './gdrive.js?v=64';
-import { track } from './track.js?v=64';
+import { CONFIG } from './config.js?v=65';
+import { Auth } from './auth.js?v=65';
+import { renderSidebar, renderTopHeader } from './sidebar.js?v=65';
+import { icon } from './icons.js?v=65';
+import { openMushafTab } from './mushaf-link.js?v=65';
+import { api } from './api.js?v=65';
+import { ErrorHandler, Formatters } from './utils.js?v=65';
+import { detectFileType, processBook } from './book-processor.js?v=65';
+import { openBookViewer, needsAnalysis } from './book-viewer.js?v=65';
+import { renderMarkdown, extractCitationNumbers } from './md-lite.js?v=65';
+import { CATS, catOf, guessCategory, FOLDER_COLORS, folderColor, FOLDER_ICONS, FOLDER_SUGGESTIONS } from './lib-meta.js?v=65';
+import * as Drive from './gdrive.js?v=65';
+import { track } from './track.js?v=65';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => Formatters.escapeHtml(String(s == null ? '' : s));
@@ -921,11 +921,17 @@ export function initBooksPage() {
         if (query) { const q = query.toLowerCase(); list = list.filter((b) => `${b.title} ${b.description || ''}`.toLowerCase().includes(q)); }
         if (!pubBooks.length) { $('pub-section').innerHTML = '<div class="lib2-empty"><span class="em">🌱</span>لسه مفيش كتب منشورة. كن أول مدرس يشارك كتاب مفيد: من ⋮ على الكتاب ← "انشره للمدرسين".</div>'; return; }
         if (!list.length) { $('pub-section').innerHTML = '<div class="lib2-empty"><span class="em">🔍</span>مفيش نتايج.</div>'; return; }
-        $('pub-section').innerHTML = `<div class="lib2-grid">${list.map((b) => {
+        // v46: «أبرز الكتب» فوق (لما مفيش بحث أو تصنيف)
+        const LIB = CONFIG.LIBRARY || {};
+        const fIds = LIB.FEATURED_IDS || [];
+        const fTitles = LIB.FEATURED_TITLES || [];
+        const isFeat = (b) => fIds.includes(b.id) || fTitles.some((t) => String(b.title || '').includes(t));
+        const featRank = (b) => { const ti = fTitles.findIndex((t) => String(b.title || '').includes(t)); return ti >= 0 ? ti : 100 + fIds.indexOf(b.id); };
+        const card = (b) => {
             const c = catOf(b.category) || catOf('other');
-            return `<article class="bk pubcard" data-pub="${b.id}" style="--cv:${c.cv}">
+            return `<article class="bk pubcard ${isFeat(b) ? 'is-feat' : ''}" data-pub="${b.id}" style="--cv:${c.cv}">
                 <div class="bk-cover"><span class="em" aria-hidden="true">${c.em}</span><span class="ttl" aria-hidden="true">${esc(b.title)}</span>
-                    <div class="bk-flags">${b.downloads ? `<span class="bk-flag">⬇ ${b.downloads}</span>` : ''}</div></div>
+                    <div class="bk-flags">${isFeat(b) ? '<span class="bk-flag feat">⭐ مميز</span>' : ''}${b.downloads ? `<span class="bk-flag">⬇ ${b.downloads}</span>` : ''}</div></div>
                 <div class="bk-body">
                     <p class="bk-title" title="${esc(b.title)}">${esc(b.title)}</p>
                     ${b.description ? `<p class="bk-meta" style="display:block; line-height:1.6">${esc(b.description)}</p>` : ''}
@@ -935,7 +941,12 @@ export function initBooksPage() {
                         <button type="button" class="btn btn-ghost bk-more" data-pa="download" title="تحميل الملف" aria-label="تحميل الملف">${icon('download', { size: 16 })}</button>
                     </div>
                 </div></article>`;
-        }).join('')}</div>`;
+        };
+        const feat = !pubCat && !query ? pubBooks.filter(isFeat).sort((a, b) => featRank(a) - featRank(b)) : [];
+        $('pub-section').innerHTML = feat.length
+            ? `<section class="pub-feat"><h3 class="pub-h">⭐ أبرز الكتب</h3><div class="lib2-grid">${feat.map(card).join('')}</div></section>
+               <h3 class="pub-h">📚 كل الكتب</h3><div class="lib2-grid">${list.filter((b) => !isFeat(b)).map(card).join('')}</div>`
+            : `<div class="lib2-grid">${list.map(card).join('')}</div>`;
     }
     $('pub-cats').addEventListener('click', (e) => { const c = e.target.closest('[data-pc]'); if (!c) return; pubCat = c.dataset.pc; renderPublic(); });
     $('pub-section').addEventListener('click', async (e) => {
@@ -1643,7 +1654,7 @@ export function initBooksPage() {
     })();
 
     // v36: «مكتبتي» في الاحترافية بس: في البداية الكتب القديمة بتفضل موجودة وتتفتح، بس الرفع والإضافة مقفولين
-    import('./plan.js?v=64').then(({ getTier }) => getTier()).then((tier) => {
+    import('./plan.js?v=65').then(({ getTier }) => getTier()).then((tier) => {
         if (tier !== 'starter') return;
         const sec = document.getElementById('books-section');
         if (!sec || document.getElementById('lib-plan-note')) return;
