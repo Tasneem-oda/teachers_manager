@@ -2,8 +2,9 @@
  * games/picker.js — v33: زرار "🎮 لعبة" جوه الحصة (حصة الطالب وحصة المجموعة)
  * بيتحمّل بس لما المدرس يدوس الزرار (مايأثرش على سرعة الحصة).
  */
-import { setupGamesUi, ensureUiCss, modal, mountQuranBuilder, packsHtml, packGame, openGame, templateOf } from './ui.js?v=62';
-import { gi } from './gicons.js?v=62';
+import { setupGamesUi, ensureUiCss, modal, mountQuranBuilder, packsHtml, packGame, openGame, templateOf } from './ui.js?v=66';
+import { gi } from './gicons.js?v=66';
+import { catVisible, isQuranTeacher } from '../subjects.js?v=66';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -19,8 +20,9 @@ export function openGamePicker(o) {
         try { window.tmTrack && window.tmTrack('game_played', { template: g.template, where: teams ? 'group_lesson' : 'lesson' }); } catch (e) { /* تجاهل */ }
         openGame(g, { teams, onFinish: () => { if (g.id) o.api.hub('game_played', { id: g.id }).catch(() => {}); } });
     };
-    const quranFirst = !o.subject || /quran|قرآن|قران/i.test(o.subject);
-    const tabs = [['mine', `${gi('star', { tile: false, size: 16 })} ألعابي`], ['quran', `${gi('quran', { tile: false, size: 16 })} من القرآن`], ['packs', `${gi('gift', { tile: false, size: 16 })} جاهزة`], ['teachers', `${gi('globe', { tile: false, size: 16 })} ألعاب المدرسين`]];
+    // v47: "من القرآن" لحصص القرآن (أو لو المادة مش متحددة ومدرس قرآن)
+    const quranFirst = o.subject ? /quran|tajweed|قرآن|قران|تجويد/i.test(o.subject) : isQuranTeacher();
+    const tabs = [['mine', `${gi('star', { tile: false, size: 16 })} ألعابي`], ...(quranFirst ? [['quran', `${gi('quran', { tile: false, size: 16 })} من القرآن`]] : []), ['packs', `${gi('gift', { tile: false, size: 16 })} جاهزة`], ['teachers', `${gi('globe', { tile: false, size: 16 })} ألعاب المدرسين`]];
     if (names.length >= 2) tabs.push(['wheel', `${gi('wheel', { tile: false, size: 16 })} عجلة الأسماء`]);
     const first = quranFirst ? 'quran' : 'packs';
     modal('لعبة في الحصة', `
@@ -38,7 +40,7 @@ export function openGamePicker(o) {
         async function loadPub() {
             loadedPub = true;
             try {
-                const list = (await o.api.hub('games_public_list', {})).games || [];
+                const list = ((await o.api.hub('games_public_list', {})).games || []).filter((g) => catVisible(g.category || 'other'));
                 pane('teachers').innerHTML = list.length ? `<div class="gx-cards">${list.map((g) => `<div class="gx-card"><div class="hd"><span class="em">${gi(templateOf(g.template).id, { size: 42 })}</span><div><b>${esc(g.title)}</b><br><small>${esc(templateOf(g.template).name)}${g.teacher_name ? ` · أ. ${esc(g.teacher_name)}` : ''}</small></div></div><div class="ac"><button type="button" class="btn btn-primary" data-pub="${g.id}">${gi('play', { tile: false, size: 15 })} العب</button></div></div>`).join('')}</div>`
                     : '<div class="lib2-empty">لسه مفيش ألعاب منشورة من المدرسين.</div>';
                 pane('teachers').addEventListener('click', (e) => {
@@ -55,9 +57,9 @@ export function openGamePicker(o) {
             if (id === 'teachers' && !loadedPub) loadPub();
         };
         m.querySelectorAll('[data-pt]').forEach((b) => b.addEventListener('click', () => show(b.dataset.pt)));
-        mountQuranBuilder(pane('quran'), { onPlay: play });
+        if (pane('quran')) mountQuranBuilder(pane('quran'), { onPlay: play });
         let cat = '';
-        const renderPacks = () => { pane('packs').innerHTML = packsHtml(cat).replace(/<button type="button" class="btn btn-ghost" data-pack-copy="[^"]+"[^>]*>[^<]*<\/button>/g, ''); };
+        const renderPacks = () => { pane('packs').innerHTML = packsHtml(cat, catVisible).replace(/<button type="button" class="btn btn-ghost" data-pack-copy="[^"]+"[^>]*>[^<]*<\/button>/g, ''); };
         renderPacks();
         pane('packs').addEventListener('click', (e) => {
             const c = e.target.closest('[data-pcat]'); if (c) { cat = c.dataset.pcat; renderPacks(); return; }

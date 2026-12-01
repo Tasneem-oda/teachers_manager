@@ -1,12 +1,18 @@
 /**
  * games-page.js — v33: صفحة "ألعاب الحصة"
  */
-import { Auth } from './auth.js?v=62';
-import { renderSidebar, renderTopHeader } from './sidebar.js?v=62';
-import { api } from './api.js?v=62';
-import { ErrorHandler } from './utils.js?v=62';
-import { setupGamesUi, ensureUiCss, mountQuranBuilder, packsHtml, packGame, openEditor, shareGame, openGame, TEMPLATES, templateOf, modal } from './games/ui.js?v=62';
-import { gi } from './games/gicons.js?v=62';
+import { Auth } from './auth.js?v=66';
+import { renderSidebar, renderTopHeader } from './sidebar.js?v=66';
+import { api } from './api.js?v=66';
+import { ErrorHandler } from './utils.js?v=66';
+import { setupGamesUi, ensureUiCss, mountQuranBuilder, packsHtml, packGame, openEditor, shareGame, openGame, TEMPLATES, templateOf, modal } from './games/ui.js?v=66';
+import { gi } from './games/gicons.js?v=66';
+import { CONFIG } from './config.js?v=66';
+import { catVisible, subjectsLine, isQuranTeacher } from './subjects.js?v=66';
+
+// v46: ألعاب مميزة (زي ألعاب «نور البيان») بتظهر الأول
+const FEAT_TITLES = (CONFIG.GAMES && CONFIG.GAMES.FEATURED_TITLES) || [];
+const isFeatGame = (g) => FEAT_TITLES.some((t) => String(g.title || '').includes(t));
 
 // v34: أيقونات الصفحة نفسها (بدل الإيموجي)
 document.querySelectorAll('[data-gi]').forEach((el) => { el.innerHTML = gi(el.dataset.gi, { tile: el.dataset.tile !== '0', size: Number(el.dataset.size) || 28 }); el.style.display = 'inline-flex'; el.style.verticalAlign = 'middle'; });
@@ -19,13 +25,14 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 
 export function initGamesPage() {
     renderSidebar('games');
-    renderTopHeader({ title: 'ألعاب الحصة', subtitle: 'ألعاب تفاعلية للقرآن واللغة العربية', showSearch: false });
+    renderTopHeader({ title: 'ألعاب الحصة', subtitle: subjectsLine() ? `ألعاب تفاعلية لـ ${subjectsLine()}` : 'ألعاب تفاعلية للقرآن واللغة العربية', showSearch: false });
     setupGamesUi({ api, toast: { ok: (m) => ErrorHandler.showSuccess(m), err: (e) => ErrorHandler.showError(typeof e === 'string' ? e : ErrorHandler.getErrorMessage(e)) } });
     ensureUiCss();
 
     let games = [];
     let hubOk = true;
     let pubGames = [];
+    let pubAll = [];   // v47: قبل فلترة المواد
     let pubOk = true;
     let pubCat = '';
     let pubQ = '';
@@ -49,7 +56,7 @@ export function initGamesPage() {
 
     mountQuranBuilder($('quran-builder'), { onPlay: play, onSave: saveGame });
 
-    const renderPacks = () => { $('packs').innerHTML = packsHtml(packCat); };
+    const renderPacks = () => { $('packs').innerHTML = packsHtml(packCat, catVisible); };
     renderPacks();
     $('packs').addEventListener('click', (e) => {
         const c = e.target.closest('[data-pcat]');
@@ -151,7 +158,12 @@ export function initGamesPage() {
     }
 
     // ------------------------------------------------------------ v34: ألعاب المدرسين
-    $('pub-cats').innerHTML = [['', 'الكل'], ...GAME_CATS].map(([v, l]) => `<button type="button" class="lib2-chip ${v === '' ? 'is-on' : ''}" data-pc="${v}">${l}</button>`).join('');
+    // v47: تصنيفات وألعاب مواد المدرس بس (القرآن: قرآن/تجويد/تأسيس… العربي: عربي/تأسيس…)
+    const renderPubCats = () => {
+        if (pubCat && !catVisible(pubCat)) pubCat = '';
+        $('pub-cats').innerHTML = [['', 'الكل'], ...GAME_CATS.filter(([v]) => catVisible(v))].map(([v, l]) => `<button type="button" class="lib2-chip ${v === pubCat ? 'is-on' : ''}" data-pc="${v}">${l}</button>`).join('');
+    };
+    renderPubCats();
     $('pub-cats').addEventListener('click', (e) => {
         const c = e.target.closest('[data-pc]'); if (!c) return;
         pubCat = c.dataset.pc;
@@ -168,11 +180,13 @@ export function initGamesPage() {
             box.innerHTML = `<div class="lib2-empty"><span class="em">${gi('globe', { size: 56 })}</span>${pubQ || pubCat ? 'مفيش ألعاب بالبحث ده.' : 'لسه مفيش ألعاب منشورة. كن أول واحد: اضغط على علامة الكرة الأرضية جنب أي لعبة من ألعابك.'}</div>`;
             return;
         }
-        box.innerHTML = `<div class="gx-cards">${pubGames.map((g) => {
+        const ordered = pubGames.map((g, i) => [g, i]).sort((a, b) => (isFeatGame(b[0]) - isFeatGame(a[0])) || (a[1] - b[1])).map((x) => x[0]);
+        box.innerHTML = `<div class="gx-cards">${ordered.map((g) => {
             const t = templateOf(g.template);
-            return `<div class="gx-card" data-pid="${g.id}"><div class="hd"><span class="em">${gi(t.id, { size: 42 })}</span><div><b>${esc(g.title)}</b><br><small>${esc(catName(g.category))} · ${esc(t.name)}</small></div></div>
+            const feat = isFeatGame(g);
+            return `<div class="gx-card ${feat ? 'is-feat' : ''}" data-pid="${g.id}"><div class="hd"><span class="em">${gi(t.id, { size: 42 })}</span><div><b>${esc(g.title)}</b><br><small>${feat ? '<span class="gx-feat">⭐ مميزة</span> ' : ''}${esc(catName(g.category))} · ${esc(t.name)}</small></div></div>
                 ${g.description ? `<p class="gx-desc">${esc(g.description)}</p>` : ''}
-                <small class="gx-by">${g.mine ? 'لعبتك ✓' : g.teacher_name ? `من أ. ${esc(g.teacher_name)}` : 'من مدرس في البرنامج'}${g.uses ? ` · اتحفظت ${g.uses} مرة` : ''}</small>
+                <small class="gx-by">${g.mine ? 'لعبتك ✓' : feat && !g.teacher_name ? 'من فريق Teachers Manager' : g.teacher_name ? `من أ. ${esc(g.teacher_name)}` : 'من مدرس في البرنامج'}${g.uses ? ` · اتحفظت ${g.uses} مرة` : ''}</small>
                 <div class="ac"><button type="button" class="btn btn-primary" data-pa="play">${gi('play', { tile: false, size: 15 })} العب</button>
                 ${g.mine ? '' : `<button type="button" class="btn btn-ghost" data-pa="copy">${gi('star', { tile: false, size: 15 })} احفظها في ألعابي</button>`}</div></div>`;
         }).join('')}</div>`;
@@ -195,10 +209,17 @@ export function initGamesPage() {
             } catch (err) { b.disabled = false; ErrorHandler.showError(ErrorHandler.getErrorMessage(err)); }
         }
     });
+    // v47: المدرس غيّر مواده (أو وصلت من الخادم) ← نعيد العرض
+    window.addEventListener('tm:prefs', () => {
+        renderPubCats(); renderPacks();
+        pubGames = pubAll.filter((g) => g.mine || catVisible(g.category || 'other'));
+        if (pubOk && pubAll.length) renderPublic();
+    });
     async function loadPublic(fresh = false) {
         try {
             const r = await api.hub('games_public_list', { category: pubCat, q: pubQ }, fresh ? { fresh: true } : {});
-            pubGames = (r && r.games) || [];
+            pubAll = (r && r.games) || [];
+            pubGames = pubAll.filter((g) => g.mine || catVisible(g.category || 'other'));
             myPub.clear();
             ((r && r.mine) || []).forEach((x) => myPub.set(x.source_game_id, x));
             pubOk = true;

@@ -16,9 +16,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=62">
-    <link rel="stylesheet" href="css/lessons.css?v=62">
-    <link rel="stylesheet" href="css/groups.css?v=62">
+    <link rel="stylesheet" href="css/style.css?v=66">
+    <link rel="stylesheet" href="css/lessons.css?v=66">
+    <link rel="stylesheet" href="css/groups.css?v=66">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -71,8 +71,8 @@
         }
         @media (prefers-reduced-motion: reduce) { .wa-cta { transition: none; } .wa-cta:hover { transform: none; } }
     </style>
-    <link rel="stylesheet" href="css/v29.css?v=62">
-    <link rel="stylesheet" href="css/ui.css?v=62">
+    <link rel="stylesheet" href="css/v29.css?v=66">
+    <link rel="stylesheet" href="css/ui.css?v=66">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -92,9 +92,9 @@
                 <div id="content" style="display:none;">
                     <div id="trial-banner-root"></div>
                     <!-- v36: بحث سريع عن طالب (الرئيسية بس) -->
-                    <div class="dash-search" id="dash-search" role="search" hidden>
+                    <div class="dash-search" id="dash-search" role="search">
                         <span class="ds-ic" aria-hidden="true" id="ic-dash-search"></span>
-                        <input type="search" id="dash-search-input" placeholder="ابحث عن طالب..." autocomplete="off" aria-label="ابحث عن طالب" aria-controls="dash-search-list" aria-autocomplete="list">
+                        <input type="search" id="dash-search-input" placeholder="ابحث عن طالب أو أي حاجة في البرنامج..." autocomplete="off" aria-label="ابحث عن طالب أو ميزة في البرنامج" aria-controls="dash-search-list" aria-autocomplete="list">
                         <div class="ds-list" id="dash-search-list" role="listbox" hidden></div>
                     </div>
                     <div id="onboarding-root"></div>
@@ -104,6 +104,8 @@
                     <div id="reminder-setup"></div>
                     <!-- v31: الحصص التجريبية (النهارده / محتاجة قرار) -->
                     <div id="trial-dash"></div>
+                    <!-- v47: تذكير اختبار الشهر (في الأيام اللي المدرس اختارها) -->
+                    <div id="test-card"></div>
                     <!-- v25: حصص النهارده أول حاجة بعد البانر، والفلوس والإحصائيات تحتها، وواتساب في الآخر -->
                     <div class="dashboard-grid">
                         <!-- حصص اليوم -->
@@ -159,7 +161,7 @@
                             <a href="schedule.html?add=event" class="quick-link-btn"><span class="icon" id="ic-ql-event"></span> موعد شخصي</a>
                             <a href="books.html" class="quick-link-btn"><span class="icon" id="ic-ql-books"></span> مكتبتي</a>
                             <a href="games.html" class="quick-link-btn"><span class="icon" id="ic-ql-games"></span> ألعاب الحصة</a>
-                            <a href="mushaf.html" class="quick-link-btn"><span class="icon" id="ic-ql-mushaf"></span> المصحف</a>
+                            <a href="mushaf.html" class="quick-link-btn" data-subj="quran"><span class="icon" id="ic-ql-mushaf"></span> المصحف</a>
                             <a href="learn.html" class="quick-link-btn"><span class="icon" id="ic-ql-learn"></span> الشروحات</a>
                             <a href="#" class="quick-link-btn" id="ql-income"><span class="icon" id="ic-ql-income"></span> فلوس الشهر</a>
                             <a href="students.html" class="quick-link-btn"><span class="icon" id="ic-ql-notes"></span> ملاحظات الطلاب</a>
@@ -201,29 +203,32 @@
     <div id="success-toast" style="display:none;"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=62"></script>
+    <script type="module" src="js/config.js?v=66"></script>
     <script type="module">
-        import { Auth } from './js/auth.js?v=62';
-        import { api } from './js/api.js?v=62';
-        import { isTrial, trialState, trialDate, bindTrialActions } from './js/trial.js?v=62';
-        import { ErrorHandler, Formatters, TimeUtils } from './js/utils.js?v=62';
-        import { renderSidebar, renderTopHeader, renderTrialBanner } from './js/sidebar.js?v=62';
-        import { icon } from './js/icons.js?v=62';
-        import { renderOnboarding } from './js/onboarding.js?v=62';
-        import { openAttendanceModal } from './js/attendance.js?v=62';
-        import { ATTENDANCE } from './js/lesson-utils.js?v=62';
-        import { computeBilling, openReminder, lessonsText, buildReminder, parentPhone, openBulkReminders } from './js/billing.js?v=62';
-        import { showTips } from './js/tips.js?v=62';
-        import { renderIncomeCard, openIncomeModal } from './js/income.js?v=62';
-        import { eventItem, itemsOn, formatRange, EVENT_COLORS } from './js/calendar-utils.js?v=62';
-        import { LiveLesson, notifyLiveLessonChanged } from './js/live-lesson.js?v=62';
-        import { mountReminderSetupCard } from './js/reminder-settings.js?v=62';
-        import { requestPermission } from './js/notifications.js?v=62';
-        import { groupTitle, groupColorClass, membersText, monthLabel } from './js/groups-utils.js?v=62';
-        import { whatsappUrl } from './js/billing.js?v=62';
-        import { once, dayAfterFirstLesson, ensureLessonFlag } from './js/guide.js?v=62';
+        import { Auth } from './js/auth.js?v=66';
+        import { api } from './js/api.js?v=66';
+        import { isTrial, trialState, trialDate, bindTrialActions } from './js/trial.js?v=66';
+        import { ErrorHandler, Formatters, TimeUtils } from './js/utils.js?v=66';
+        import { renderSidebar, renderTopHeader, renderTrialBanner } from './js/sidebar.js?v=66';
+        import { icon } from './js/icons.js?v=66';
+        import { renderOnboarding } from './js/onboarding.js?v=66';
+        import { openAttendanceModal } from './js/attendance.js?v=66';
+        import { ATTENDANCE } from './js/lesson-utils.js?v=66';
+        import { computeBilling, openReminder, lessonsText, buildReminder, parentPhone, openBulkReminders } from './js/billing.js?v=66';
+        import { showTips } from './js/tips.js?v=66';
+        import { renderIncomeCard, openIncomeModal } from './js/income.js?v=66';
+        import { eventItem, itemsOn, formatRange, EVENT_COLORS } from './js/calendar-utils.js?v=66';
+        import { LiveLesson, notifyLiveLessonChanged } from './js/live-lesson.js?v=66';
+        import { mountReminderSetupCard } from './js/reminder-settings.js?v=66';
+        import { requestPermission } from './js/notifications.js?v=66';
+        import { groupTitle, groupColorClass, membersText, monthLabel } from './js/groups-utils.js?v=66';
+        import { searchFeatures, featureHtml, runFeatureAction, ensureSearchCss, normAr } from './js/feature-search.js?v=66';
+        import { whatsappUrl } from './js/billing.js?v=66';
+        import { once, dayAfterFirstLesson, ensureLessonFlag } from './js/guide.js?v=66';
 
         renderSidebar('dashboard');
+        // v47: كارت اختبار الشهر + مزامنة التفضيلات (المواد/المواعيد/التذكير)
+        import('./js/monthly-test.js?v=66').then((mt) => { mt.mountTestCard(document.getElementById('test-card')); if (new URLSearchParams(location.search).get('test') === '1') setTimeout(() => mt.openMonthlyTest(), 500); import('./js/prefs.js?v=66').then((p) => p.getPrefs()).catch(() => {}); }).catch(() => {});
 
         // بيانات آخر تحميل للوحة التحكم - نحتفظ بيها هنا عشان زرار
         // "فتح المساعد الذكي" يقدر يقرر يوديك على شات حصة النهاردة مباشرة
@@ -248,21 +253,27 @@
         document.getElementById('ql-income').addEventListener('click', (e) => { e.preventDefault(); openIncomeModal(new Date().getDate() <= 5 ? -1 : 0); });
 
         // v36: بحث سريع عن طالب: بيفتح ملفه على طول
+        // v45: + البحث عن مزايا البرنامج نفسه (تقرير، المصحف، الغياب...) في نفس الخانة
         (function setupDashSearch() {
+            ensureSearchCss();
             const wrap = document.getElementById('dash-search');
             const inp = document.getElementById('dash-search-input');
             const list = document.getElementById('dash-search-list');
             document.getElementById('ic-dash-search').innerHTML = icon('search', { size: 18 });
             let students = null; let loading = null; let hits = []; let sel = -1;
-            const norm = (t) => String(t || '').toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').trim();
+            const norm = normAr;
             const load = () => loading || (loading = api.getStudents(1, 500).then((d) => { students = (d && d.students) || []; }).catch(() => { students = []; loading = null; }));
             const render = () => {
                 const q = norm(inp.value);
                 if (!q || !students) { list.hidden = true; inp.setAttribute('aria-expanded', 'false'); return; }
-                hits = students.filter((x) => norm(x.name).includes(q)).slice(0, 6);
+                const studs = students.filter((x) => norm(x.name).includes(q)).slice(0, 5);
+                const feats = searchFeatures(inp.value, 5);
+                hits = [...studs.map((x) => ({ href: `student.html?id=${encodeURIComponent(x.id)}` })), ...feats.map((f) => ({ href: f.h || '#', act: f.a, ext: f.ext }))];
                 sel = hits.length ? 0 : -1;
-                list.innerHTML = hits.length ? hits.map((x, i) => `<a role="option" id="ds-o${i}" href="student.html?id=${encodeURIComponent(x.id)}" class="${i === sel ? 'is-sel' : ''}"><span class="av">${Formatters.escapeHtml((x.name || '؟').trim().charAt(0))}</span><span class="nm">${Formatters.escapeHtml(x.name || '')}</span>${x.status && x.status !== 'active' ? `<small>${x.status === 'paused' ? 'متوقف' : 'أرشيف'}</small>` : ''}</a>`).join('')
-                    : `<div class="ds-empty">مفيش طالب بالاسم ده. <a href="students.html?search=${encodeURIComponent(inp.value.trim())}">دوّر في صفحة الطلاب</a></div>`;
+                let html = '';
+                if (studs.length) html += `${feats.length ? '<div class="fs-h">الطلاب</div>' : ''}${studs.map((x, i) => `<a role="option" id="ds-o${i}" href="student.html?id=${encodeURIComponent(x.id)}" class="${i === sel ? 'is-sel' : ''}"><span class="av">${Formatters.escapeHtml((x.name || '؟').trim().charAt(0))}</span><span class="nm">${Formatters.escapeHtml(x.name || '')}</span>${x.status && x.status !== 'active' ? `<small>${x.status === 'paused' ? 'متوقف' : 'أرشيف'}</small>` : ''}</a>`).join('')}`;
+                if (feats.length) html += `<div class="fs-h">في البرنامج</div>${feats.map((f, k) => featureHtml(f, studs.length + k, sel).replace('id="fs-o', 'id="ds-o')).join('')}`;
+                list.innerHTML = html || `<div class="ds-empty">مالقيناش "${Formatters.escapeHtml(inp.value.trim())}" في طلابك ولا في البرنامج. <a href="students.html?search=${encodeURIComponent(inp.value.trim())}">دوّر في صفحة الطلاب</a> أو <a href="learn.html">شوف الشروحات</a></div>`;
                 list.hidden = false; inp.setAttribute('aria-expanded', 'true');
             };
             inp.addEventListener('focus', () => { load().then(render); });
@@ -272,15 +283,21 @@
                     if (!hits.length) return; e.preventDefault();
                     sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % hits.length;
                     list.querySelectorAll('a[role=option]').forEach((a, i) => a.classList.toggle('is-sel', i === sel));
+                    const cur = list.querySelectorAll('a[role=option]')[sel]; if (cur) cur.scrollIntoView({ block: 'nearest' });
                     inp.setAttribute('aria-activedescendant', `ds-o${sel}`);
                 } else if (e.key === 'Enter') {
                     e.preventDefault();
-                    if (hits[sel]) location.href = `student.html?id=${encodeURIComponent(hits[sel].id)}`;
+                    const h = hits[sel];
+                    if (h && h.act) { list.hidden = true; runFeatureAction(h.act); }
+                    else if (h && h.ext) window.open(h.href, '_blank', 'noopener');
+                    else if (h) location.href = h.href;
                     else if (inp.value.trim()) location.href = `students.html?search=${encodeURIComponent(inp.value.trim())}`;
                 } else if (e.key === 'Escape') { list.hidden = true; }
             });
             document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) list.hidden = true; });
-            window.__tmDashSearch = (count) => { wrap.hidden = !(count > 0); };
+            list.addEventListener('click', (e) => { const a = e.target.closest('[data-fs-act]'); if (a) { e.preventDefault(); list.hidden = true; runFeatureAction(a.dataset.fsAct); } });
+            // v45: الخانة بقت للبحث في البرنامج كمان، فبتفضل ظاهرة حتى لو لسه مفيش طلاب
+            window.__tmDashSearch = () => { wrap.hidden = false; };
         })();
 
         function greeting() {
@@ -649,6 +666,8 @@
                 await Promise.all([refreshOnboarding(), ...sideLoads]);
                 // v28: لو المدرس لسه ماختارش مواعيد التذكير (مرة واحدة)
                 // جاي من إشعار "فاضل حصص متسجلتش": نوديه على حصص النهارده على طول
+                // v45: جاي من البحث ← "ملخص فلوس الشهر"
+                if (new URLSearchParams(location.search).get('income') === '1') { try { document.getElementById('ql-income').click(); } catch (e) { /* تجاهل */ } }
                 if (new URLSearchParams(location.search).get('pending') === '1') {
                     const list = document.getElementById('today-lessons-list');
                     if (list) {
@@ -833,16 +852,16 @@
         }
         window.addEventListener('tm:schedules-changed', () => { loadDashboard(); });
         // v29.8: لو اتسجّلت حصة من جهاز تاني (أو المدرس رجع للبرنامج) الرئيسية تتحدّث لوحدها
-        import('./js/auto-refresh.js?v=62').then((m) => m.onAppResume(() => loadDashboard())).catch(() => { /* تجاهل */ });
+        import('./js/auto-refresh.js?v=66').then((m) => m.onAppResume(() => loadDashboard())).catch(() => { /* تجاهل */ });
 
         (async () => {
             const authInfo = await Auth.requireAuth();
             if (!authInfo) return;
             // v29: أول دخول بحساب جوجل: سؤال المادة + الموبايل
-            try { const { maybeCompleteProfile } = await import('./js/complete-profile.js?v=62'); maybeCompleteProfile(authInfo.profile, authInfo.session); } catch (e) { /* تجاهل */ }
+            try { const { maybeCompleteProfile } = await import('./js/complete-profile.js?v=66'); maybeCompleteProfile(authInfo.profile, authInfo.session); } catch (e) { /* تجاهل */ }
             await loadDashboard();
         })();
     </script>
-    <script src="js/pwa-install.js?v=62" defer></script>
+    <script src="js/pwa-install.js?v=66" defer></script>
 </body>
 </html>

@@ -4,6 +4,8 @@
  * • لو المصحف مفتوح في تاب قبل كده بنرجعله نفس التاب (مش كل ضغطة تاب جديد)
  * • بيتبعت معاه اسم الطالب/المجموعة: الرسم على المصحف والسبورة بيتحفظوا ليهم
  */
+import { isQuranTeacher } from './subjects.js?v=66';
+
 const TAB_NAME = 'tm_mushaf';
 
 /** لينك المصحف (للطالب أو المجموعة لو موجودين) */
@@ -30,11 +32,14 @@ export function openMushafTab(opts = {}) {
     return !!w;
 }
 
-/** المصحف بيظهر في الحصة لمدرسين القرآن/العربي/الدين (أو لو المادة مش متحددة) */
-export function wantsMushaf(...subjects) {
-    const list = subjects.map((s) => String(s || '').toLowerCase().trim()).filter(Boolean);
-    if (!list.length) return true;
-    return list.some((s) => /quran|arabic|islam|tajweed|قرآن|قران|عرب|إسلام|اسلام|دين|تجويد|تحفيظ/.test(s));
+/**
+ * v47: المصحف لمدرسين القرآن بس.
+ * أول مادة = مادة الطالب/المجموعة (لو متحددة هي اللي بتحكم)، وإلا مواد المدرس
+ */
+export function wantsMushaf(subjectOfLesson) {
+    const s = String(subjectOfLesson || '').toLowerCase().trim();
+    if (s) return /quran|tajweed|قرآن|قران|تجويد|تحفيظ/.test(s);
+    return isQuranTeacher();
 }
 
 /** كارت صغير في "كتب الحصة" بيفتح المصحف في تاب جديد */

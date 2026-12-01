@@ -6,10 +6,14 @@
  * • "صفحة بيضا" (السبورة) في أي وقت، وقص جزء من الكتاب للسبورة
  * • أزرار الكيبورد لكل ده (بتشتغل والكيبورد عربي برضه)
  */
-import { icon } from './icons.js?v=62';
-import { cleanMsg } from './utils.js?v=62';
-import { W, InkLayer, InkController, ToolDock, handleInkKey, LaserPointer, confirmIn } from './annotate.js?v=62';
-import { openWhiteboard, isWhiteboardOpen } from './whiteboard.js?v=62';
+import { icon } from './icons.js?v=66';
+import { cleanMsg } from './utils.js?v=66';
+import { W, InkLayer, InkController, ToolDock, handleInkKey, LaserPointer, confirmIn } from './annotate.js?v=66';
+import { openWhiteboard, isWhiteboardOpen } from './whiteboard.js?v=66';
+import { isStarterCached, proOnly } from './plan.js?v=66';
+
+// v44: أدوات الشرح والسبورة = الباقة الاحترافية (العرض والتكبير وملء الشاشة والوضع الليلي للكل)
+const PRO_TOOLS_NAME = 'أدوات الشرح والسبورة';
 
 const DRAW_TYPES = ['pdf', 'docx', 'pptx', 'image'];
 const BOOK_TOOLS = ['hand', 'pen', 'hl', 'temp', 'eraser', 'line', 'arrow', 'rect', 'ellipse', 'text', 'stamp', 'move', 'laser', 'magnifier', 'zoomarea', 'spotlight', 'ruler', 'snip'];
@@ -24,7 +28,7 @@ const SHORTCUTS = [
 ];
 
 export class PresentTools {
-    /** @param {import('./book-viewer.js?v=62').BookViewer} viewer */
+    /** @param {import('./book-viewer.js?v=66').BookViewer} viewer */
     constructor(viewer) {
         this.v = viewer;
         this.layers = new Map();       // page → InkLayer
@@ -106,7 +110,7 @@ export class PresentTools {
         let open = !window.matchMedia('(max-width: 640px)').matches;
         this._dockKey = this.cfg.dockKey || DOCK_KEY;
         try { const v = localStorage.getItem(this._dockKey); if (v !== null) open = v !== '0'; } catch (e) { /* تجاهل */ }
-        this.setDock(open);
+        this.setDock(open, true);
         let night = false;
         if (typeof v.onNight === 'function') { this.night = !!v.initialNight; this.dock.refresh(); }
         else {
@@ -115,7 +119,8 @@ export class PresentTools {
         }
     }
 
-    setDock(open) {
+    setDock(open, fromInit = false) {
+        if (open && isStarterCached()) { if (!fromInit) proOnly(PRO_TOOLS_NAME); open = false; }
         this.dockOpen = open;
         this.wrap.hidden = !open;
         this.toggleBtn.classList.toggle('is-active', open);
@@ -271,6 +276,7 @@ export class PresentTools {
     // ------------------------------------------------------------------ الأدوات
     _onTool(tool) {
         const v = this.v;
+        if (tool && isStarterCached()) { this.ctrl.tool = null; try { this.dock.refresh(); } catch (e) { /* تجاهل */ } proOnly(PRO_TOOLS_NAME); return; }
         if (tool && !VIEW_TOOLS.includes(tool) && tool !== 'hand') {
             if (!this.canDraw) {
                 this._msg(this.v.mode === 'text' ? 'الكتابة على الكتاب بتشتغل على الملف الأصلي مش النص المستخرج.' : 'الكتابة على الصفحة مش متاحة لملفات النص. استخدم "صفحة بيضا".');
@@ -551,6 +557,7 @@ export class PresentTools {
     // ------------------------------------------------------------------ السبورة / ملء الشاشة / شاشة سودا / المساعدة
     openBoard({ image = null } = {}) {
         const v = this.v;
+        if (isStarterCached()) { proOnly(PRO_TOOLS_NAME); return; }
         const title = this.ownerName ? `سبورة ${this.ownerName}` : 'السبورة';
         if (this.cfg.beforeBoard) { try { this.cfg.beforeBoard(); } catch (e) { /* تجاهل */ } }
         openWhiteboard({ owner: v.owner || {}, title, blank: !image, image, onClose: () => { if (!v.closed) v.stage.focus({ preventScroll: true }); } });

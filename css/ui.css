@@ -227,7 +227,8 @@ html.tm-no-ai .ai-card, html.tm-no-ai #btn-ai-ready, html.tm-no-ai #btn-open-ai-
 #ask-input { border-radius: 12px; }
 
 /* ==================== v36: الباقات ==================== */
-html.tm-starter #btn-prepare-lesson::after, html.tm-starter #ql-income::after, html.tm-starter #btn-ask-submit::after {
+html.tm-starter #btn-prepare-lesson::after, html.tm-starter #ql-income::after, html.tm-starter #btn-ask-submit::after,
+html.tm-starter #btn-new-group::after, html.tm-starter #btn-new-game::after, html.tm-starter .bm-img::after {
     content: 'الاحترافية'; margin-inline-start: .35rem; padding: .05rem .45rem; border-radius: 999px; background: #F5E7C6; color: #7A5413; font-size: .68rem; font-weight: 800; line-height: 1.6; }
 html.tm-starter #ql-income { position: relative; }
 .inc-locked, .lib-plan-note { display: flex; align-items: center; gap: .7rem; width: 100%; padding: .8rem 1rem; border: 1px dashed #E2C27E; background: #FFFAEE; border-radius: 14px; text-align: start; font: inherit; color: var(--text-primary); cursor: pointer; box-sizing: border-box; margin-bottom: 1rem; }
@@ -250,3 +251,14 @@ html.tm-starter #ql-income { position: relative; }
 .tm-up-go:hover { background: var(--whatsapp-hover, #1EBE5A); color: #fff; }
 .tm-up-more { display: inline-block; margin: .7rem 0 .2rem; font-size: .86rem; color: var(--primary); }
 @media (min-width: 600px) { #tm-upgrade { align-items: center; } #tm-upgrade .tm-sheet-panel { border-radius: 20px; max-width: 460px; padding: 1rem 1.4rem 1.4rem; } #tm-upgrade .tm-sheet-grip { display: none; } }
+/* v46: أبرز الكتب + الألعاب المميزة */
+.pub-h { font-size: 1rem; color: var(--primary); margin: .4rem 0 .7rem; display: flex; align-items: center; gap: .4rem; }
+.pub-feat { margin-bottom: 1.4rem; padding: .9rem; border-radius: 18px; background: linear-gradient(180deg, #FFF9EC, rgba(255, 249, 236, 0)); border: 1px solid #F1DFB0; }
+.pub-feat .pub-h { color: #7A5413; margin-top: 0; }
+.bk-flag.feat { background: #F5E7C6; color: #7A5413; }
+.gx-card.is-feat { border-color: #E9CF8E; background: linear-gradient(180deg, #FFFBF1, var(--card-bg)); }
+.gx-card .hd > div { flex: 1; min-width: 0; }
+.gx-feat { display: inline-block; font-size: .68rem; font-weight: 800; background: #F5E7C6; color: #7A5413; border-radius: 999px; padding: 0 .45rem; white-space: nowrap; vertical-align: middle; }
+/* v47: سطر المواد */
+.subj-note { margin: 0 0 .8rem; font-size: .84rem; color: var(--text-secondary); }
+.subj-note a { color: var(--primary); font-weight: 700; }

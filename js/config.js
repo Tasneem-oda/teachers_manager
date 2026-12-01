@@ -28,6 +28,8 @@ export const CONFIG = {
     PRICING: {
         FREE_UNTIL: '2026-12-31',
         FREE_UNTIL_LABEL: '31 ديسمبر 2026',
+        // v44: كل مدرس جديد بياخد شهر مجاني على الأقل من يوم التسجيل (لازم يطابق apply_free_period في قاعدة البيانات)
+        FREE_DAYS: 30,
         PLANS: [
             { id: 'starter', name: 'البداية', price: 99, students: 10, desc: 'لحد 10 طلاب' },
             { id: 'pro', name: 'الاحترافية', price: 150, students: null, desc: 'طلاب بلا حد وكل المزايا' }
@@ -39,13 +41,27 @@ export const CONFIG = {
         OFFER: {
             UNTIL: '2026-12-31',
             UNTIL_LABEL: '31 ديسمبر 2026',
-            TITLE: 'عرض نوفمبر وديسمبر',
+            TITLE: 'عرض ديسمبر',
             PRO_MONTHLY: 99,          // الاحترافية بسعر البداية…
             PRO_MONTHLY_MONTHS: 12,   // …لمدة 12 شهر
             PRO_ANNUAL: 799           // أو سنة كاملة مرة واحدة
         }
     },
     SUPPORT_WHATSAPP: '201037728764',
+    // v46: «أبرز الكتب» في المكتبة العامة (بالترتيب) + أي كتاب منشور عنوانه فيه كلمة من FEATURED_TITLES بيظهر فيها لوحده
+    LIBRARY: {
+        FEATURED_TITLES: ['نور البيان'],
+        FEATURED_IDS: [
+            'd7f69209-9701-463b-8f2d-65e288189f97',   // القاعدة البغدادية
+            '1ecc9ba0-333e-4023-a3d5-72c64bb71ce6',   // تحفة الأطفال
+            'd7d9ffab-167d-457d-b5ab-6f0b26935031',   // أحكام التجويد للمبتدئين
+            '3d55a39a-f1de-4ba4-bb64-fb681e9f1152',   // الأربعون النووية
+            '8d303f9e-9d1c-4f55-bee4-5247c0bbe1cf',   // قصص الأنبياء
+            '8f28b6e4-4828-4375-a6da-5515cb9e459c'    // المقدمة الجزرية
+        ]
+    },
+    // v46: ألعاب مميزة في ألعاب المدرسين (بتظهر الأول وعليها ⭐)
+    GAMES: { FEATURED_TITLES: ['نور البيان'] },
     // v35: كتب المدرس على جوجل درايف بتاعه. حطّي هنا OAuth Client ID (نوع Web) من Google Cloud Console
     // (مع تفعيل Google Drive API وإضافة دومين البرنامج في Authorized JavaScript origins). فاضي = الخاصية مخفية.
     GOOGLE_DRIVE: {
@@ -148,6 +164,8 @@ export const CONFIG = {
         HUB: '/app-hub',
         // v36: بوابة الباقات (n8n: plan-gate) — بتتأكد من الباقة وبعدين بتوصّل الطلب للـ workflow الأصلي
         PLAN_GATE: '/plan-gate',
+        // v47: تفضيلات المدرس (مواعيد الشغل + المواد + تذكير اختبار الشهر)
+        TEACHER_PREFS: '/teacher-prefs',
         // v33: لعبة متشاركة مع الطالب (من غير تسجيل دخول)
         GAME_PUBLIC: '/game-public',
         // v28: تأجيل حصة ليوم/ساعة تانية - n8n/postpone-lesson.json

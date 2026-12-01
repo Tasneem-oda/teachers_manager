@@ -3,8 +3,9 @@
  * - الرسم على canvas يدوي (من غير مكتبات): عربي من اليمين للشمال مع لف السطور
  * - مشاركة الصورة (واتساب أو غيره) من الموبايل، أو تحميل/نسخ على الكمبيوتر
  */
-import { icon } from './icons.js?v=62';
-import { ErrorHandler } from './utils.js?v=62';
+import { icon } from './icons.js?v=66';
+import { ErrorHandler } from './utils.js?v=66';
+import { isStarterCached, proOnly } from './plan.js?v=66';
 
 const W = 1080;
 const PAD = 64;
@@ -358,6 +359,8 @@ function canShareFiles(file) {
  * @param {{title?:string, fileName?:string, waHref?:string, event?:string}} o
  */
 export async function openReportImage(text, { title = 'تقرير', fileName = 'تقرير', waHref = '', event = 'report_image' } = {}) {
+    // v44: التقرير كصورة في الباقة الاحترافية (التقرير النص متاح للكل)
+    if (isStarterCached()) { proOnly('التقرير كصورة'); return; }
     if (!String(text || '').trim()) { ErrorHandler.showError('مفيش نص في التقرير لسه.'); return; }
     const ov = document.createElement('div');
     ov.className = 'modal active rpi-modal';

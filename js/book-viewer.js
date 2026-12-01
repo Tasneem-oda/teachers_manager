@@ -10,14 +10,15 @@
  * + زر شات صغير بيفتح نافذة أسئلة عن الكتاب ده بالذات، والاستشهادات فيها بتفتح مكانها هنا.
  */
 
-import { icon } from './icons.js?v=62';
-import { cleanMsg, ErrorHandler } from './utils.js?v=62';
-import { openMushafTab } from './mushaf-link.js?v=62';
-import { CONFIG } from './config.js?v=62';
-import { loadPdfJs, pdfDocumentParams, loadDocxPreview, loadPptxPreview, loadJsZip, loadStyle, CDN, repairPdfBytes } from './book-libs.js?v=62';
-import { detectDir } from './book-chunker.js?v=62';
-import { BookChat } from './book-chat.js?v=62';
-import { PresentTools } from './present-tools.js?v=62';
+import { icon } from './icons.js?v=66';
+import { cleanMsg, ErrorHandler } from './utils.js?v=66';
+import { openMushafTab } from './mushaf-link.js?v=66';
+import { isQuranTeacher } from './subjects.js?v=66';
+import { CONFIG } from './config.js?v=66';
+import { loadPdfJs, pdfDocumentParams, loadDocxPreview, loadPptxPreview, loadJsZip, loadStyle, CDN, repairPdfBytes } from './book-libs.js?v=66';
+import { detectDir } from './book-chunker.js?v=66';
+import { BookChat } from './book-chat.js?v=66';
+import { PresentTools } from './present-tools.js?v=66';
 
 const ZOOM_STEPS = [0.5, 0.67, 0.8, 1, 1.25, 1.5, 2, 2.5, 3];
 const TYPE_LABEL = { pdf: 'PDF', docx: 'Word', pptx: 'PowerPoint', txt: 'نص', image: 'صورة' };
@@ -1313,7 +1314,7 @@ export const Shelf = {
             const open = new Set(this.list.map((v) => v.book.id));
             const items = books.filter((b) => !qq || normQ(b.title).includes(qq)).slice(0, 80);
             // v43: المصحف بيتفتح في تاب منفصل (الكتاب والحصة يفضلوا مفتوحين هنا)
-            const mushaf = !qq || normQ('المصحف الشريف قران قرآن').includes(qq)
+            const mushaf = isQuranTeacher() && (!qq || normQ('المصحف الشريف قران قرآن').includes(qq))
                 ? `<button type="button" class="bv-pick-item bv-pick-mushaf" data-mushaf-pick><span class="bv-pick-ms" aria-hidden="true">۞</span><span>المصحف الشريف</span><small>${icon('externalLink', { size: 12 })} تاب جديد</small></button>` : '';
             listEl.innerHTML = mushaf + (items.length ? items.map((b) => `<button type="button" class="bv-pick-item" data-bid="${escH(b.id)}">${icon('bookOpen', { size: 16 })}<span>${escH(b.title)}</span>${open.has(b.id) ? '<small>مفتوح</small>' : ''}</button>`).join('')
                 : `<p class="bv-pick-empty">${failed ? 'مقدرناش نجيب كتبك دلوقتي. اتأكد من النت وجرّب تاني.' : qq ? 'مفيش كتاب بالاسم ده.' : 'مفيش كتب تانية. ارفع كتبك من "مكتبتي".'}</p>`);

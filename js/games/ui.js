@@ -4,13 +4,13 @@
  *   - الألعاب الجاهزة
  *   - محرّر الألعاب (المدرس يعمل لعبته) + مشاركة لينك مع الطالب
  */
-import { TEMPLATES, templateOf, openGame, gi } from './engine.js?v=62';
-import { PACKS, packGame } from './packs.js?v=62';
-import { surahList, surahAyahs, QURAN_GAMES, buildQuranGame } from './quran.js?v=62';
+import { TEMPLATES, templateOf, openGame, gi } from './engine.js?v=66';
+import { PACKS, packGame } from './packs.js?v=66';
+import { surahList, surahAyahs, QURAN_GAMES, buildQuranGame } from './quran.js?v=66';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let api = null;
-let toast = { ok: (m) => import('../utils.js?v=62').then((u) => u.ErrorHandler.showSuccess(m)), err: (m) => import('../utils.js?v=62').then((u) => u.ErrorHandler.showError(m)) };
+let toast = { ok: (m) => import('../utils.js?v=66').then((u) => u.ErrorHandler.showSuccess(m)), err: (m) => import('../utils.js?v=66').then((u) => u.ErrorHandler.showError(m)) };
 export function setupGamesUi(o) { api = o.api; if (o.toast) toast = o.toast; }
 
 let cssDone = false;
@@ -138,11 +138,16 @@ export function mountQuranBuilder(box, { onPlay, onSave }) {
 }
 
 // ------------------------------------------------------------------ الألعاب الجاهزة
-export function packsHtml(filterCat = '') {
+// v47: تصنيف الألعاب الجاهزة ← تصنيف موحّد (عشان تظهر لمدرسين المادة بس)
+const PACK_CAT = { 'تأسيس': 'foundation', 'لغة عربية': 'arabic', 'تجويد': 'tajweed', 'قرآن': 'quran' };
+export const packCatKey = (p) => PACK_CAT[p.cat] || p.subject || 'other';
+export function packsHtml(filterCat = '', visible = () => true) {
     ensureUiCss();
-    const cats = [...new Set(PACKS.map((p) => p.cat))];
+    const packs = PACKS.filter((p) => visible(packCatKey(p)));
+    const cats = [...new Set(packs.map((p) => p.cat))];
+    if (!packs.length) return '<div class="lib2-empty">مفيش ألعاب جاهزة لمادتك لسه. اعمل لعبتك بنفسك من "+ لعبة جديدة".</div>';
     return `<div class="gx-chips" data-pack-cats>${['', ...cats].map((c) => `<button type="button" class="lib2-chip ${c === filterCat ? 'is-on' : ''}" data-pcat="${esc(c)}">${c || 'الكل'}</button>`).join('')}</div>
-        <div class="gx-cards">${PACKS.filter((p) => !filterCat || p.cat === filterCat).map((p) => {
+        <div class="gx-cards">${packs.filter((p) => !filterCat || p.cat === filterCat).map((p) => {
             const t = templateOf(p.template);
             return `<div class="gx-card"><div class="hd"><span class="em">${gi(t.id, { size: 42 })}</span><div><b>${esc(p.title)}</b><br><small>${esc(p.cat)} · ${esc(t.name)}</small></div></div>
                 <div class="ac"><button type="button" class="btn btn-primary" data-pack-play="${p.id}">${gi('play', { tile: false, size: 15 })} العب</button><button type="button" class="btn btn-ghost" data-pack-copy="${p.id}" title="انسخها لألعابي وعدّل فيها">${gi('edit', { tile: false, size: 15 })} انسخ وعدّل</button></div></div>`;
