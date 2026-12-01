@@ -281,3 +281,14 @@ html[dir="rtl"] select.fx-sort { padding: 0 .75rem 0 2rem !important; }
 .tm-confirm p { margin: 0 0 1rem; font-size: .88rem; line-height: 1.8; color: var(--text-secondary); }
 .tm-confirm .row { display: flex; gap: .5rem; justify-content: flex-end; flex-wrap: wrap; }
 .tm-confirm .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+/* v43: المصحف في تاب جديد */
+.fx-tile.mushaf .fx-newtab { opacity: 1; color: #1F6B4F; }
+/* v43: التحليل اختياري */
+.fx-fs.soft { color: var(--text-secondary, #6b6475); font-weight: 600; }
+.up-ana { display: flex; align-items: flex-start; gap: .6rem; margin-top: .7rem; padding: .7rem .8rem; border: 1px solid var(--border-color, #e7e2ee); border-radius: 12px; cursor: pointer; background: var(--bg-secondary, #faf8fc); }
+.up-ana[hidden] { display: none; }
+.up-ana input { margin-top: .2rem; width: 18px; height: 18px; accent-color: var(--primary); flex: none; }
+.up-ana span { display: flex; flex-direction: column; gap: .15rem; min-width: 0; }
+.up-ana b { font-size: .9rem; }
+.up-ana small { color: var(--text-secondary, #6b6475); font-size: .78rem; line-height: 1.6; }
+.up-ana:has(input:checked) { border-color: var(--primary); }

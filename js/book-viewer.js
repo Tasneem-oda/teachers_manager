@@ -10,19 +10,27 @@
  * + زر شات صغير بيفتح نافذة أسئلة عن الكتاب ده بالذات، والاستشهادات فيها بتفتح مكانها هنا.
  */
 
-import { icon } from './icons.js?v=61';
-import { cleanMsg, ErrorHandler } from './utils.js?v=61';
-import { CONFIG } from './config.js?v=61';
-import { loadPdfJs, pdfDocumentParams, loadDocxPreview, loadPptxPreview, loadJsZip, loadStyle, CDN, repairPdfBytes } from './book-libs.js?v=61';
-import { detectDir } from './book-chunker.js?v=61';
-import { BookChat } from './book-chat.js?v=61';
-import { PresentTools } from './present-tools.js?v=61';
+import { icon } from './icons.js?v=62';
+import { cleanMsg, ErrorHandler } from './utils.js?v=62';
+import { openMushafTab } from './mushaf-link.js?v=62';
+import { CONFIG } from './config.js?v=62';
+import { loadPdfJs, pdfDocumentParams, loadDocxPreview, loadPptxPreview, loadJsZip, loadStyle, CDN, repairPdfBytes } from './book-libs.js?v=62';
+import { detectDir } from './book-chunker.js?v=62';
+import { BookChat } from './book-chat.js?v=62';
+import { PresentTools } from './present-tools.js?v=62';
 
 const ZOOM_STEPS = [0.5, 0.67, 0.8, 1, 1.25, 1.5, 2, 2.5, 3];
 const TYPE_LABEL = { pdf: 'PDF', docx: 'Word', pptx: 'PowerPoint', txt: 'نص', image: 'صورة' };
 const MAX_RENDERED_PAGES = 8;
 
 const reduceMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** v43: الكتاب اترفع للعرض بس (التحليل اختياري): مفيش "اسأل الكتاب" ولا "النص" لحد ما يتحلّل */
+export function needsAnalysis(b) {
+    if (!b) return false;
+    if (b.status === 'failed') return true;
+    return b.status === 'ready' && b.progress != null && Number(b.progress) < 100;
+}
 
 function errText(err) {
     // v42: رسايل نضيفة بس (أخطاء المتصفح/PDF.js/الخادم مابتوصلش للمدرس زي ما هي)
@@ -177,10 +185,31 @@ export class BookViewer {
             }
         });
         if (this.inherit && typeof this.inherit.decorate === 'function') { try { this.inherit.decorate(this); } catch (e) { console.warn('[BookViewer] decorate', e); } }
+        this.root.classList.toggle('bv-noai', needsAnalysis(book));
+        // زرار الشات العائم (الموبايل): لو الكتاب لسه ماتحللش بيعرض اختيار التحليل
+        if (this.chat && this.chat.fab) this.chat.fab.addEventListener('click', (e) => { if (needsAnalysis(this.book)) { e.stopImmediatePropagation(); e.preventDefault(); this._askAnalyze(); } }, true);
         this.ready = this.load();
         if (this.startPage > 1) {
             this.ready.then(() => { if (!this.closed && this.pageCount && this.pageCount > 1) this.goToPage(this.startPage); }).catch(() => { /* تجاهل */ });
         }
+    }
+
+    /** v43: الكتاب لسه ماتحللش: نعرض اختيار التحليل بدل الشات */
+    _askAnalyze() {
+        const old = this.root.querySelector('.bv-ana'); if (old) { old.remove(); return; }
+        const canHere = typeof window.__tmAnalyzeBook === 'function';
+        const box = document.createElement('div');
+        box.className = 'bv-ana';
+        box.setAttribute('role', 'dialog');
+        box.innerHTML = `<div class="bv-ana-card"><b>${icon('sparkles', { size: 18 })} عشان تسأل الكتاب لازم يتحلّل الأول</b>
+            <p>التحليل بيقرا الكتاب كله عشان "اسأل الكتاب" و"النص" يشتغلوا. بياخد من دقيقة لكام دقيقة حسب حجم الكتاب، وتقدر تكمّل شغلك عادي.</p>
+            <div class="bv-ana-acts">${canHere ? '<button type="button" class="bv-action" data-ana="go">حلّله دلوقتي</button>' : '<a class="bv-action" href="books.html">حلّله من مكتبتي</a>'}
+            <button type="button" class="bv-action bv-action-ghost" data-ana="x">مش دلوقتي</button></div></div>`;
+        box.addEventListener('click', (e) => {
+            if (e.target === box || e.target.closest('[data-ana="x"]')) { box.remove(); return; }
+            if (e.target.closest('[data-ana="go"]')) { box.remove(); try { window.__tmAnalyzeBook(this.book); } catch (er) { /* تجاهل */ } }
+        });
+        this.root.appendChild(box);
     }
 
     // ------------------------------------------------------------------ DOM
@@ -263,7 +292,7 @@ export class BookViewer {
             else if (act === 'zoom-reset') this.setZoom(1);
             else if (act === 'mode') this.toggleMode();
             else if (act === 'download') this.download();
-            else if (act === 'chat') this.chat.toggle();
+            else if (act === 'chat') { if (needsAnalysis(this.book)) this._askAnalyze(); else this.chat.toggle(); }
             else if (act === 'retry') this.load();
             else if (act === 'text-fallback') this.showTextMode();
             else if (act === 'another') Shelf.pick(this);
@@ -295,6 +324,7 @@ export class BookViewer {
             if (e.key === 'Escape') {
                 e.preventDefault();
                 if (this.root.querySelector('.bv-pick')) { this.root.querySelector('.bv-pick').remove(); return; }
+                if (this.root.querySelector('.bv-ana')) { this.root.querySelector('.bv-ana').remove(); return; }
                 // لو الـ focus جوه الشات هو بيقفل نفسه ويوقّف الحدث، وهنا (خارجه) نقفله إحنا
                 if (this.chat.isOpen) this.chat.close(); else this.close();
             } else if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -370,7 +400,7 @@ export class BookViewer {
                 <p class="bv-card-sub"></p>
                 <div class="bv-card-actions">
                     ${canRetry ? '<button type="button" class="bv-action" data-act="retry">إعادة المحاولة</button>' : ''}
-                    ${textFallback && this.book.status === 'ready' ? '<button type="button" class="bv-action bv-action-ghost" data-act="text-fallback">عرض النص المستخرج</button>' : ''}
+                    ${textFallback && this.book.status === 'ready' && !needsAnalysis(this.book) ? '<button type="button" class="bv-action bv-action-ghost" data-act="text-fallback">عرض النص المستخرج</button>' : ''}
                     <button type="button" class="bv-action bv-action-ghost" data-act="download">تحميل الملف</button>
                 </div>
             </div>`;
@@ -1282,13 +1312,22 @@ export const Shelf = {
             const qq = normQ(qv);
             const open = new Set(this.list.map((v) => v.book.id));
             const items = books.filter((b) => !qq || normQ(b.title).includes(qq)).slice(0, 80);
-            listEl.innerHTML = items.length ? items.map((b) => `<button type="button" class="bv-pick-item" data-bid="${escH(b.id)}">${icon('bookOpen', { size: 16 })}<span>${escH(b.title)}</span>${open.has(b.id) ? '<small>مفتوح</small>' : ''}</button>`).join('')
-                : `<p class="bv-pick-empty">${failed ? 'مقدرناش نجيب كتبك دلوقتي. اتأكد من النت وجرّب تاني.' : qq ? 'مفيش كتاب بالاسم ده.' : 'مفيش كتب تانية. ارفع كتبك من "مكتبتي".'}</p>`;
+            // v43: المصحف بيتفتح في تاب منفصل (الكتاب والحصة يفضلوا مفتوحين هنا)
+            const mushaf = !qq || normQ('المصحف الشريف قران قرآن').includes(qq)
+                ? `<button type="button" class="bv-pick-item bv-pick-mushaf" data-mushaf-pick><span class="bv-pick-ms" aria-hidden="true">۞</span><span>المصحف الشريف</span><small>${icon('externalLink', { size: 12 })} تاب جديد</small></button>` : '';
+            listEl.innerHTML = mushaf + (items.length ? items.map((b) => `<button type="button" class="bv-pick-item" data-bid="${escH(b.id)}">${icon('bookOpen', { size: 16 })}<span>${escH(b.title)}</span>${open.has(b.id) ? '<small>مفتوح</small>' : ''}</button>`).join('')
+                : `<p class="bv-pick-empty">${failed ? 'مقدرناش نجيب كتبك دلوقتي. اتأكد من النت وجرّب تاني.' : qq ? 'مفيش كتاب بالاسم ده.' : 'مفيش كتب تانية. ارفع كتبك من "مكتبتي".'}</p>`);
         };
         draw(q.value);
         q.addEventListener('input', (e) => draw(e.target.value));
         q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const first = listEl.querySelector('[data-bid]'); if (first) { e.preventDefault(); first.click(); } } });
         listEl.addEventListener('click', (e) => {
+            if (e.target.closest('[data-mushaf-pick]')) {
+                close();
+                const o = from.owner || {};
+                openMushafTab({ studentId: o.student_id, groupId: o.group_id, name: from.ownerName || '' });
+                return;
+            }
             const it = e.target.closest('[data-bid]'); if (!it) return;
             const b = books.find((x) => String(x.id) === it.dataset.bid);
             close();

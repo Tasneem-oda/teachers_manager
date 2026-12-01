@@ -11,11 +11,11 @@
  * من غير أي تعديل أو إضافة على أي workflow في n8n.
  */
 
-import { api } from './api.js?v=61';
-import { ErrorHandler, Formatters, uuidv4, askChoice } from './utils.js?v=61';
-import { icon } from './icons.js?v=61';
-import { mountTimePicker, refreshTimePicker, mountDayChips, weekIndex } from './form-widgets.js?v=61';
-import { parseDate, isoDate } from './calendar-utils.js?v=61';
+import { api } from './api.js?v=62';
+import { ErrorHandler, Formatters, uuidv4, askChoice } from './utils.js?v=62';
+import { icon } from './icons.js?v=62';
+import { mountTimePicker, refreshTimePicker, mountDayChips, weekIndex } from './form-widgets.js?v=62';
+import { parseDate, isoDate } from './calendar-utils.js?v=62';
 
 const DAY_NAMES = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const RECURRENCE_LABELS = { weekly: 'أسبوعيًا', daily: 'يوميًا', monthly: 'شهريًا', none: 'مرة واحدة' };

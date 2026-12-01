@@ -184,6 +184,8 @@ export const CONFIG = {
             OCR: '/book-ocr',
             INDEX: '/book-index',
             FINISH: '/finish-book',
+            // v43: الكتاب اترفع وجاهز للعرض على طول (التحليل اختياري بعدين)
+            MARK_UPLOADED: '/book-uploaded',
             // نص الكتاب المفهرس (عرض نصي بديل + تحديد مكان الاستشهادات)
             CONTENT: '/get-book-content',
             LIST: '/list-books',

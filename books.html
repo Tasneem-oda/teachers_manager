@@ -16,7 +16,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=61">
+    <link rel="stylesheet" href="css/style.css?v=62">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -24,12 +24,12 @@
     <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#4B3A5A">
-    <link rel="stylesheet" href="css/books.css?v=61">
-    <link rel="stylesheet" href="css/v29.css?v=61">
-    <link rel="stylesheet" href="css/v33.css?v=61">
-    <link rel="stylesheet" href="css/library.css?v=61">
-    <link rel="stylesheet" href="css/ui.css?v=61">
-    <link rel="stylesheet" href="css/viewer.css?v=61">
+    <link rel="stylesheet" href="css/books.css?v=62">
+    <link rel="stylesheet" href="css/v29.css?v=62">
+    <link rel="stylesheet" href="css/v33.css?v=62">
+    <link rel="stylesheet" href="css/library.css?v=62">
+    <link rel="stylesheet" href="css/ui.css?v=62">
+    <link rel="stylesheet" href="css/viewer.css?v=62">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&display=swap" media="print" onload="this.media='all'">
 </head>
 <body>
@@ -125,7 +125,7 @@
     <div class="modal up-modal" id="upload-modal" aria-hidden="true">
         <div class="modal-content up-box" role="dialog" aria-modal="true" aria-labelledby="up-title">
             <header class="up-head">
-                <div><h2 id="up-title" data-tutorial="books:upload">رفع كتب وملفات</h2><p>PDF · Word · PowerPoint · نص · صور — الكتب المصوّرة بتتقرأ بالذكاء الاصطناعي تلقائيًا</p></div>
+                <div><h2 id="up-title" data-tutorial="books:upload">رفع كتب وملفات</h2><p>PDF · Word · PowerPoint · نص · صور — تقدر تفتحها وتشرح منها أول ما تترفع</p></div>
                 <button type="button" class="up-x" id="up-close" aria-label="قفل">✕</button>
             </header>
             <div class="up-body">
@@ -146,6 +146,11 @@
                     <div class="up-opt"><label for="upload-folder">📁 يتحط في</label><select id="upload-folder"></select></div>
                     <div class="up-opt"><label for="upload-cat">🏷️ التصنيف</label><select id="upload-cat"></select></div>
                 </div>
+                <!-- v43: التحليل اختياري (الكتاب بيبقى جاهز للعرض أول ما يترفع) -->
+                <label class="up-ana" id="up-ana" hidden>
+                    <input type="checkbox" id="upload-analyze">
+                    <span><b>✨ حلّل الكتاب كمان</b><small>عشان تقدر "تسأل الكتاب" ويطلع النص. بياخد وقت زيادة، وتقدر تعمله بعدين من قايمة الكتاب.</small></span>
+                </label>
                 <div class="up-store" id="upload-storage" hidden>
                     <span class="up-store-t">هيتحفظ فين؟</span>
                     <div class="fx-storage-opt">
@@ -206,11 +211,11 @@
     <div id="success-toast" style="display:none;"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=61"></script>
+    <script type="module" src="js/config.js?v=62"></script>
     <script type="module">
-        import { initBooksPage } from './js/books-page.js?v=61';
+        import { initBooksPage } from './js/books-page.js?v=62';
         window.booksPage = initBooksPage();
     </script>
-    <script src="js/pwa-install.js?v=61" defer></script>
+    <script src="js/pwa-install.js?v=62" defer></script>
 </body>
 </html>

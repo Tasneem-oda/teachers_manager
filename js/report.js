@@ -5,11 +5,12 @@
  * الحضور والغياب، مستوى الحفظ/التلاوة/المراجعة، الواجبات، اللي خلصناه، والخطة الجاية.
  */
 
-import { ErrorHandler } from './utils.js?v=61';
-import { icon } from './icons.js?v=61';
-import { lessonDay, ratingFieldLabels, ratingLabel, normalizeLesson } from './lesson-utils.js?v=61';
-import { whatsappUrl, recipientChooser, lessonsText, hoursText, money } from './billing.js?v=61';
-import { CONFIG } from './config.js?v=61';
+import { ErrorHandler } from './utils.js?v=62';
+import { icon } from './icons.js?v=62';
+import { lessonDay, ratingFieldLabels, ratingLabel, normalizeLesson } from './lesson-utils.js?v=62';
+import { openReportImage } from './report-image.js?v=62';
+import { whatsappUrl, recipientChooser, lessonsText, hoursText, money } from './billing.js?v=62';
+import { CONFIG } from './config.js?v=62';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -164,6 +165,7 @@ export function openMonthlyReport({ student, loadLessons, completedTotal = 0 }) 
         <div class="bm-buttons">
             <a class="btn bm-wa" id="rp-wa" target="_blank" rel="noopener">${icon('messageCircle', { size: 16 })} إرسال واتساب</a>
             <button type="button" class="btn btn-ghost" id="rp-copy">${icon('copy', { size: 15 })} نسخ</button>
+            <button type="button" class="btn btn-ghost bm-img" id="rp-img" title="ابعت التقرير كصورة شيك فيها لوجو البرنامج">${icon('image', { size: 15 })} كصورة</button>
         </div>
     </div>`;
     const $ = (s) => modal.querySelector(s);
@@ -215,6 +217,8 @@ export function openMonthlyReport({ student, loadLessons, completedTotal = 0 }) 
     $('#rp-note').addEventListener('input', () => { if (!edited) rebuild(); });
     $('#rp-sign').addEventListener('change', () => { if (!edited) rebuild(); });
     msg.addEventListener('input', () => { edited = true; refreshLink(); });
+    // v43: التقرير كصورة (خيار جنب النص العادي)
+    $('#rp-img').addEventListener('click', () => openReportImage(msg.value, { title: 'تقرير الشهر', fileName: `تقرير ${(student && student.name) || ''}`, waHref: whatsappUrl(toPhone, ''), event: 'parent_report_image' }));
     $('#rp-copy').addEventListener('click', async () => {
         try { await navigator.clipboard.writeText(msg.value); } catch (e) { msg.select(); try { document.execCommand('copy'); } catch (x) { /* تجاهل */ } }
         ErrorHandler.showSuccess('تم نسخ التقرير');
@@ -335,6 +339,7 @@ export function openLessonReport({ student, fields, date, recordingUrl, lessonNu
         <div class="bm-buttons">
             <a class="btn bm-wa" id="lr-wa" target="_blank" rel="noopener">${icon('messageCircle', { size: 16 })} إرسال واتساب</a>
             <button type="button" class="btn btn-ghost" id="lr-copy">${icon('copy', { size: 15 })} نسخ</button>
+            <button type="button" class="btn btn-ghost bm-img" id="lr-img" title="ابعت التقرير كصورة شيك فيها لوجو البرنامج">${icon('image', { size: 15 })} كصورة</button>
         </div>
     </div>`;
     const $ = (s) => modal.querySelector(s);
@@ -358,6 +363,8 @@ export function openLessonReport({ student, fields, date, recordingUrl, lessonNu
     $('#lr-sign').addEventListener('change', () => { if (!edited) rebuild(); });
     if ($('#lr-pkg')) $('#lr-pkg').addEventListener('change', () => { if (!edited) rebuild(); });
     msg.addEventListener('input', () => { edited = true; refreshLink(); });
+    // v43: التقرير كصورة (خيار جنب النص العادي)
+    $('#lr-img').addEventListener('click', () => openReportImage(msg.value, { title: 'تقرير الحصة', fileName: `تقرير حصة ${(student && student.name) || ''}`, waHref: whatsappUrl(toPhone, ''), event: 'lesson_report_image' }));
     $('#lr-copy').addEventListener('click', async () => {
         try { await navigator.clipboard.writeText(msg.value); } catch (e) { msg.select(); try { document.execCommand('copy'); } catch (x) { /* تجاهل */ } }
         ErrorHandler.showSuccess('تم نسخ التقرير');
@@ -435,6 +442,7 @@ export function openGroupMonthlyReport({ group, title, sessions, complete = true
         <div class="bm-buttons">
             <a class="btn bm-wa" id="grp-wa" target="_blank" rel="noopener">${icon('messageCircle', { size: 16 })} إرسال واتساب</a>
             <button type="button" class="btn btn-ghost" id="grp-copy">${icon('copy', { size: 15 })} نسخ</button>
+            <button type="button" class="btn btn-ghost bm-img" id="grp-img" title="ابعت التقرير كصورة شيك فيها لوجو البرنامج">${icon('image', { size: 15 })} كصورة</button>
         </div>
     </div>`;
     const $ = (s) => modal.querySelector(s);
@@ -462,6 +470,8 @@ export function openGroupMonthlyReport({ group, title, sessions, complete = true
     $('#grp-note').addEventListener('input', () => { if (!edited) rebuild(); });
     $('#grp-sign').addEventListener('change', () => { if (!edited) rebuild(); });
     msg.addEventListener('input', () => { edited = true; refresh(); });
+    // v43: التقرير كصورة (خيار جنب النص العادي)
+    $('#grp-img').addEventListener('click', () => openReportImage(msg.value, { title: (title ? `تقرير ${title}` : 'تقرير المجموعة'), fileName: `تقرير ${title || 'المجموعة'}`, waHref: whatsappUrl('', ''), event: 'group_report_image' }));
     $('#grp-copy').addEventListener('click', async () => {
         try { await navigator.clipboard.writeText(msg.value); } catch (e) { msg.select(); try { document.execCommand('copy'); } catch (x) { /* تجاهل */ } }
         ErrorHandler.showSuccess('تم نسخ التقرير');
