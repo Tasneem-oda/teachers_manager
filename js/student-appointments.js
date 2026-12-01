@@ -11,11 +11,11 @@
  * من غير أي تعديل أو إضافة على أي workflow في n8n.
  */
 
-import { api } from './api.js?v=65';
-import { ErrorHandler, Formatters, uuidv4, askChoice } from './utils.js?v=65';
-import { icon } from './icons.js?v=65';
-import { mountTimePicker, refreshTimePicker, mountDayChips, weekIndex } from './form-widgets.js?v=65';
-import { parseDate, isoDate } from './calendar-utils.js?v=65';
+import { api } from './api.js?v=66';
+import { ErrorHandler, Formatters, uuidv4, askChoice } from './utils.js?v=66';
+import { icon } from './icons.js?v=66';
+import { mountTimePicker, refreshTimePicker, mountDayChips, weekIndex } from './form-widgets.js?v=66';
+import { parseDate, isoDate } from './calendar-utils.js?v=66';
 
 const DAY_NAMES = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const RECURRENCE_LABELS = { weekly: 'أسبوعيًا', daily: 'يوميًا', monthly: 'شهريًا', none: 'مرة واحدة' };
@@ -47,6 +47,8 @@ function injectMarkup() {
                     <button type="button" class="btn btn-primary" id="sapp-add-btn">
                         <span id="sapp-add-icon" class="icon" style="display:inline-flex; vertical-align:-3px;"></span> إضافة موعد جديد
                     </button>
+                    <!-- v47: مواعيد فاضية من جدولك تبعتها للطالب يختار -->
+                    <button type="button" class="btn btn-ghost" id="sapp-free-btn">✨ اقترح ميعاد فاضي</button>
                 </div>
                 <div id="sapp-list">
                     <div class="empty-state">جاري التحميل...</div>
@@ -164,6 +166,10 @@ function injectMarkup() {
     });
 
     document.getElementById('sapp-add-btn').addEventListener('click', () => openAddForm());
+    document.getElementById('sapp-free-btn').addEventListener('click', async () => {
+        const m = await import('./free-slots.js?v=66');
+        m.openFreeSlots({ name: currentStudentName, phone: window.__tmStudentPhone || '' });
+    });
     document.getElementById('sapp-recurrence').addEventListener('change', updateRecurrenceFields);
     document.getElementById('sapp-form').addEventListener('submit', handleFormSubmit);
 }

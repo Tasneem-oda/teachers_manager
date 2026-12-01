@@ -259,3 +259,6 @@ html.tm-starter #ql-income { position: relative; }
 .gx-card.is-feat { border-color: #E9CF8E; background: linear-gradient(180deg, #FFFBF1, var(--card-bg)); }
 .gx-card .hd > div { flex: 1; min-width: 0; }
 .gx-feat { display: inline-block; font-size: .68rem; font-weight: 800; background: #F5E7C6; color: #7A5413; border-radius: 999px; padding: 0 .45rem; white-space: nowrap; vertical-align: middle; }
+/* v47: سطر المواد */
+.subj-note { margin: 0 0 .8rem; font-size: .84rem; color: var(--text-secondary); }
+.subj-note a { color: var(--primary); font-weight: 700; }

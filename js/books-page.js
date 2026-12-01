@@ -11,19 +11,20 @@
  *   - رفع كتاب جديد ومعالجته في المتصفح مع نسبة تقدّم حقيقية، إعادة المعالجة، إدارة الوصول، و"اسأل كتبك"
  */
 
-import { CONFIG } from './config.js?v=65';
-import { Auth } from './auth.js?v=65';
-import { renderSidebar, renderTopHeader } from './sidebar.js?v=65';
-import { icon } from './icons.js?v=65';
-import { openMushafTab } from './mushaf-link.js?v=65';
-import { api } from './api.js?v=65';
-import { ErrorHandler, Formatters } from './utils.js?v=65';
-import { detectFileType, processBook } from './book-processor.js?v=65';
-import { openBookViewer, needsAnalysis } from './book-viewer.js?v=65';
-import { renderMarkdown, extractCitationNumbers } from './md-lite.js?v=65';
-import { CATS, catOf, guessCategory, FOLDER_COLORS, folderColor, FOLDER_ICONS, FOLDER_SUGGESTIONS } from './lib-meta.js?v=65';
-import * as Drive from './gdrive.js?v=65';
-import { track } from './track.js?v=65';
+import { CONFIG } from './config.js?v=66';
+import { Auth } from './auth.js?v=66';
+import { renderSidebar, renderTopHeader } from './sidebar.js?v=66';
+import { icon } from './icons.js?v=66';
+import { openMushafTab } from './mushaf-link.js?v=66';
+import { catVisible, subjectsLine, isQuranTeacher } from './subjects.js?v=66';
+import { api } from './api.js?v=66';
+import { ErrorHandler, Formatters } from './utils.js?v=66';
+import { detectFileType, processBook } from './book-processor.js?v=66';
+import { openBookViewer, needsAnalysis } from './book-viewer.js?v=66';
+import { renderMarkdown, extractCitationNumbers } from './md-lite.js?v=66';
+import { CATS, catOf, guessCategory, FOLDER_COLORS, folderColor, FOLDER_ICONS, FOLDER_SUGGESTIONS } from './lib-meta.js?v=66';
+import * as Drive from './gdrive.js?v=66';
+import { track } from './track.js?v=66';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => Formatters.escapeHtml(String(s == null ? '' : s));
@@ -160,7 +161,7 @@ export function initBooksPage() {
             </div>`;
         };
         side.innerHTML = `
-            <a class="fx-nav" href="mushaf.html"><span class="fx-fi" style="--fc:#DDEFE6">📖</span><span>المصحف الشريف</span></a>
+            <a class="fx-nav" href="mushaf.html" data-subj="quran"><span class="fx-fi" style="--fc:#DDEFE6">📖</span><span>المصحف الشريف</span></a>
             ${nav({ f: null }, '🏠', 'مكتبتي', books.length, `data-drop-f=""`)}
             ${books.some((b) => b.pinned) ? nav({ s: 'pinned' }, '📌', 'المثبّتة', books.filter((b) => b.pinned).length) : ''}
             ${books.some((b) => b.last_opened_at) ? nav({ s: 'recent' }, '🕘', 'آخر ما فتحته', null) : ''}
@@ -297,6 +298,7 @@ export function initBooksPage() {
     }
 
     function mushafTile() {
+        if (!isQuranTeacher()) return '';   // v47: المصحف لمدرسين القرآن بس
         return `<a class="fx-tile mushaf" href="mushaf.html" aria-label="المصحف الشريف">
             <div class="fx-ico"><div class="fx-book-ic"><span class="ms-t">۞</span></div></div>
             <div class="fx-txt"><div class="fx-name">المصحف الشريف</div><div class="fx-meta">مصحف المدينة · حفص</div></div>
@@ -385,7 +387,7 @@ export function initBooksPage() {
     $('btn-new').addEventListener('click', (e) => {
         const items = [['upload', 'upload', 'ارفع كتاب أو ملف']];
         if (hubOk) items.push(['folder', 'folderPlus', curFolder() && nesting() ? 'فولدر جديد هنا' : 'فولدر جديد']);
-        items.push(['-'], ['public', 'globe', 'خد كتاب من المكتبة العامة'], ['mushaf', 'bookOpen', 'افتح المصحف الشريف'], ['mushaf-tab', 'externalLink', 'المصحف في تاب جديد']);
+        items.push(['-'], ['public', 'globe', 'خد كتاب من المكتبة العامة'], ...(isQuranTeacher() ? [['mushaf', 'bookOpen', 'افتح المصحف الشريف'], ['mushaf-tab', 'externalLink', 'المصحف في تاب جديد']] : []));
         showMenu(items, e.currentTarget, (m) => {
             if (m === 'upload') openUpload();
             else if (m === 'folder') openFolderModal(null, curFolder());
@@ -912,15 +914,21 @@ export function initBooksPage() {
             $('pub-section').innerHTML = `<div class="lib2-empty">مقدرناش نحمّل المكتبة العامة: ${esc(ErrorHandler.getErrorMessage(err))}</div>`;
         }
     }
+    window.addEventListener('tm:prefs', () => { if (pubBooks) renderPublic(); try { if (loaded) renderAll(); } catch (e) { /* تجاهل */ } });   // v47: المواد اتغيرت
     function renderPublic() {
         if (!pubBooks) return;
-        const used = new Set(pubBooks.map((b) => b.category || 'other'));
+        // v47: كتب مواد المدرس بس (القرآن: قرآن/تجويد/تأسيس… العربي: عربي/تأسيس… والمشترك للاتنين)
+        const mineBooks = pubBooks.filter((b) => catVisible(b.category || 'other'));
+        const subjLine = subjectsLine();
+        if (pubCat && !catVisible(pubCat)) pubCat = '';
+        const used = new Set(mineBooks.map((b) => b.category || 'other'));
         $('pub-cats').innerHTML = `<button type="button" class="lib2-chip ${!pubCat ? 'is-on' : ''}" data-pc="">الكل</button>`
             + CATS.filter((c) => used.has(c.id)).map((c) => `<button type="button" class="lib2-chip ${pubCat === c.id ? 'is-on' : ''}" data-pc="${c.id}">${c.em} ${c.label}</button>`).join('');
-        let list = pubBooks.filter((b) => !pubCat || (b.category || 'other') === pubCat);
+        let list = mineBooks.filter((b) => !pubCat || (b.category || 'other') === pubCat);
         if (query) { const q = query.toLowerCase(); list = list.filter((b) => `${b.title} ${b.description || ''}`.toLowerCase().includes(q)); }
         if (!pubBooks.length) { $('pub-section').innerHTML = '<div class="lib2-empty"><span class="em">🌱</span>لسه مفيش كتب منشورة. كن أول مدرس يشارك كتاب مفيد: من ⋮ على الكتاب ← "انشره للمدرسين".</div>'; return; }
-        if (!list.length) { $('pub-section').innerHTML = '<div class="lib2-empty"><span class="em">🔍</span>مفيش نتايج.</div>'; return; }
+        const subjNote = subjLine ? `<p class="subj-note">📚 بتشوف كتب: <b>${esc(subjLine)}</b> · <a href="settings.html#sec-subjects">غيّر موادك</a></p>` : '';
+        if (!list.length) { $('pub-section').innerHTML = `${subjNote}<div class="lib2-empty"><span class="em">🔍</span>${query || pubCat ? 'مفيش نتايج.' : 'لسه مفيش كتب منشورة لمادتك. شارك كتاب مفيد من ⋮ على الكتاب ← "انشره للمدرسين".'}</div>`; return; }
         // v46: «أبرز الكتب» فوق (لما مفيش بحث أو تصنيف)
         const LIB = CONFIG.LIBRARY || {};
         const fIds = LIB.FEATURED_IDS || [];
@@ -942,11 +950,11 @@ export function initBooksPage() {
                     </div>
                 </div></article>`;
         };
-        const feat = !pubCat && !query ? pubBooks.filter(isFeat).sort((a, b) => featRank(a) - featRank(b)) : [];
-        $('pub-section').innerHTML = feat.length
+        const feat = !pubCat && !query ? mineBooks.filter(isFeat).sort((a, b) => featRank(a) - featRank(b)) : [];
+        $('pub-section').innerHTML = subjNote + (feat.length
             ? `<section class="pub-feat"><h3 class="pub-h">⭐ أبرز الكتب</h3><div class="lib2-grid">${feat.map(card).join('')}</div></section>
                <h3 class="pub-h">📚 كل الكتب</h3><div class="lib2-grid">${list.filter((b) => !isFeat(b)).map(card).join('')}</div>`
-            : `<div class="lib2-grid">${list.map(card).join('')}</div>`;
+            : `<div class="lib2-grid">${list.map(card).join('')}</div>`);
     }
     $('pub-cats').addEventListener('click', (e) => { const c = e.target.closest('[data-pc]'); if (!c) return; pubCat = c.dataset.pc; renderPublic(); });
     $('pub-section').addEventListener('click', async (e) => {
@@ -1654,7 +1662,7 @@ export function initBooksPage() {
     })();
 
     // v36: «مكتبتي» في الاحترافية بس: في البداية الكتب القديمة بتفضل موجودة وتتفتح، بس الرفع والإضافة مقفولين
-    import('./plan.js?v=65').then(({ getTier }) => getTier()).then((tier) => {
+    import('./plan.js?v=66').then(({ getTier }) => getTier()).then((tier) => {
         if (tier !== 'starter') return;
         const sec = document.getElementById('books-section');
         if (!sec || document.getElementById('lib-plan-note')) return;

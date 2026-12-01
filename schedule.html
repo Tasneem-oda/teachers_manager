@@ -16,8 +16,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=65">
-    <link rel="stylesheet" href="css/lessons.css?v=65">
+    <link rel="stylesheet" href="css/style.css?v=66">
+    <link rel="stylesheet" href="css/lessons.css?v=66">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -36,6 +36,9 @@
         .cal-head h1 { margin: 0; font-size: 1.5rem; color: var(--primary); display: flex; align-items: center; gap: 0.5rem; }
         .cal-head p { margin: 0.2rem 0 0; color: var(--text-secondary); font-size: 0.88rem; }
         .cal-add-btn { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 700; }
+        /* v47 */
+        .cal-head-acts { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+        .cal-free-btn { display: inline-flex; align-items: center; gap: .35rem; font-weight: 700; border: 1px solid var(--border-color, #E1D9EA); background: #fff; color: var(--primary); }
 
         .cal-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
         .wk-nav { display: flex; align-items: center; gap: 0.35rem; }
@@ -163,7 +166,10 @@
         @media (max-width: 900px) {
             /* الموبايل: العنوان موجود في الهيدر فوق، وزرار الإضافة بقى زرار عائم فوق شريط التنقل */
             .cal-head { margin-bottom: 0; }
-            .cal-head > div { display: none; }
+            .cal-head > div:first-child { display: none; }
+            .cal-head { justify-content: flex-start; }
+            .cal-head-acts { width: 100%; margin-bottom: .6rem; }
+            .cal-free-btn { min-height: 42px; }
             .cal-add-btn {
                 position: fixed; z-index: 400; inset-inline-end: 16px;
                 bottom: calc(80px + env(safe-area-inset-bottom, 0px));
@@ -195,8 +201,8 @@
         .wk-block.is-conflict { border-style: dashed !important; border-width: 2px !important; background-image: repeating-linear-gradient(135deg, rgba(192,57,43,0.16) 0 6px, transparent 6px 12px) !important; box-shadow: 0 0 0 1px rgba(192,57,43,0.45); }
         .wk-block.is-conflict b { color: var(--cf-text); }
     </style>
-    <link rel="stylesheet" href="css/v29.css?v=65">
-    <link rel="stylesheet" href="css/ui.css?v=65">
+    <link rel="stylesheet" href="css/v29.css?v=66">
+    <link rel="stylesheet" href="css/ui.css?v=66">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -214,7 +220,11 @@
                         <h1><span id="ic-page-title" class="icon" style="display:inline-flex;"></span> جدولي</h1>
                         <p>حصصك ومواعيدك كلها في مكان واحد</p>
                     </div>
-                    <button type="button" class="btn cal-add-btn" id="btn-add" aria-label="إضافة حصة أو موعد"><span id="ic-add" style="display:inline-flex"></span> إضافة</button>
+                    <div class="cal-head-acts">
+                        <!-- v47: اقترح ميعاد فاضي من مواعيد الشغل -->
+                        <button type="button" class="btn btn-ghost cal-free-btn" id="btn-free" aria-label="اقترح ميعاد فاضي">✨ <span class="cfb-l">ميعاد فاضي</span></button>
+                        <button type="button" class="btn cal-add-btn" id="btn-add" aria-label="إضافة حصة أو موعد"><span id="ic-add" style="display:inline-flex"></span> إضافة</button>
+                    </div>
                 </div>
 
                 <div class="cal-toolbar">
@@ -360,20 +370,20 @@
     <div id="success-toast" style="display:none;"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=65"></script>
+    <script type="module" src="js/config.js?v=66"></script>
     <script type="module">
-        import { Auth } from './js/auth.js?v=65';
-        import { api } from './js/api.js?v=65';
-        import { ErrorHandler, Formatters, uuidv4, askChoice } from './js/utils.js?v=65';
-        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=65';
-        import { icon } from './js/icons.js?v=65';
-        import { mountTimePicker, refreshTimePicker, mountDayChips } from './js/form-widgets.js?v=65';
+        import { Auth } from './js/auth.js?v=66';
+        import { api } from './js/api.js?v=66';
+        import { ErrorHandler, Formatters, uuidv4, askChoice } from './js/utils.js?v=66';
+        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=66';
+        import { icon } from './js/icons.js?v=66';
+        import { mountTimePicker, refreshTimePicker, mountDayChips } from './js/form-widgets.js?v=66';
         import {
             DAY_NAMES, DAY_SHORT, EVENT_COLORS, isoDate, parseDate, weekStart, addDays, sameDay, weekDays,
             minutesToTime, formatClock12, formatRange, durationText, formatDayDate, occursOn,
             lessonItem, eventItem, itemsOn, layoutLanes, findConflicts, dayConflicts
-        } from './js/calendar-utils.js?v=65';
-        import { groupTitle, membersText } from './js/groups-utils.js?v=65';
+        } from './js/calendar-utils.js?v=66';
+        import { groupTitle, membersText } from './js/groups-utils.js?v=66';
 
         renderSidebar('schedule');
         renderTopHeader({ title: 'جدولي', subtitle: 'حصصك ومواعيدك في مكان واحد' });
@@ -683,6 +693,12 @@
             $('chooser-modal').classList.remove('active');
             openItemModal({ ...chooserCtx, type: b.dataset.choose });
         });
+        // v47: اقترح ميعاد فاضي (من مواعيد الشغل والجدول الحالي) — "احجزه" بيفتح حصة جديدة بالميعاد
+        $('btn-free').addEventListener('click', async () => {
+            const m = await import('./js/free-slots.js?v=66');
+            m.openFreeSlots({ items, onUse: (slot) => openItemModal({ type: 'lesson', date: slot.date, start: slot.start }) });
+        });
+        if (new URLSearchParams(location.search).get('free') === '1') setTimeout(() => $('btn-free').click(), 400);
         $('btn-add').addEventListener('click', () => openChooser({ date: view === 'day' ? selected : (weekDays(wStart).find((d) => sameDay(d, new Date())) || wStart) }));
 
         // عناصر النموذج
@@ -1010,7 +1026,7 @@
             if (!authInfo) return;
             await loadData();
             // v29.8: لو اتسجّل موعد من جهاز تاني (أو المدرس رجع للبرنامج) الجدول يتحدّث لوحده
-            import('./js/auto-refresh.js?v=65').then((m) => m.onAppResume(refreshSilently)).catch(() => { /* تجاهل */ });
+            import('./js/auto-refresh.js?v=66').then((m) => m.onAppResume(refreshSilently)).catch(() => { /* تجاهل */ });
             const addStudent = new URLSearchParams(location.search).get('add_student');
             if (addStudent) openItemModal({ type: 'lesson', date: selected });
             if (new URLSearchParams(location.search).get('add') === 'event') openItemModal({ type: 'event', date: selected });
@@ -1018,6 +1034,6 @@
             setInterval(() => { if (!document.querySelector('.modal.active')) render(); }, 60000);
         })();
     </script>
-    <script src="js/pwa-install.js?v=65" defer></script>
+    <script src="js/pwa-install.js?v=66" defer></script>
 </body>
 </html>

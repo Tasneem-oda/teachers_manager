@@ -4,8 +4,9 @@
  *  - searchFeatures(q): بحث في فهرس المزايا (عربي من غير تشكيل/همزات، وكلمات مرادفة)
  *  - openSearch(q): نافذة بحث سريعة (من زرار 🔍 في الهيدر، أو Ctrl+K، أو "/")
  */
-import { icon } from './icons.js?v=65';
-import { CONFIG } from './config.js?v=65';
+import { icon } from './icons.js?v=66';
+import { CONFIG } from './config.js?v=66';
+import { hasSubject } from './subjects.js?v=66';
 
 export const normAr = (t) => String(t || '').toLowerCase()
     .replace(/[ً-ْـٰ]/g, '')
@@ -26,6 +27,10 @@ export const FEATURES = [
     { t: 'حصص النهارده وتسجيل الحصة', d: 'ابدأ الحصة بالمؤقت وسجّل الحضور والتقييم والواجب', k: 'حصه النهارده سجل حصه ابدأ مؤقت حضور تقييم واجب', h: 'dashboard.html?pending=1', ic: 'clock' },
     { t: 'جدولي والمواعيد', d: 'المواعيد الثابتة كل أسبوع والتعارضات', k: 'جدول مواعيد ميعاد اسبوع تعارض متكرر', h: 'schedule.html', ic: 'calendar' },
     { t: 'ميعاد شخصي أو مناسبة', d: 'حط مواعيدك الشخصية في نفس الجدول', k: 'شخصي مناسبه حدث مشوار تذكير', h: 'schedule.html?add=event', ic: 'calendar' },
+    { t: 'اقترح ميعاد فاضي', d: 'مواعيد فاضية من مواعيد شغلك، تنسخها وتبعتها للطالب يختار', k: 'ميعاد فاضي متاح اقترح مواعيد حجز طالب جديد وقت فاضي', h: 'schedule.html?free=1', ic: 'sparkles' },
+    { t: 'مواعيد شغلي', d: 'الأيام والساعات اللي بتشتغل فيها', k: 'مواعيد شغل ساعات عمل ايام الشغل', h: 'settings.html#sec-work', ic: 'clock' },
+    { t: 'اختبار الشهر', d: 'اختبار تلقائي للطلاب كل شهر وتذكير في المواعيد اللي تختارها', k: 'اختبار امتحان شهري تقييم تسميع مراجعه تذكير', h: 'settings.html#sec-test', ic: 'fileText' },
+    { t: 'المواد اللي بدرّسها', d: 'ضيف مادة أو غيّر مادتك، والمحتوى بيظهر حسب موادك', k: 'ماده مواد اضافه ماده تغيير الماده قران عربي', h: 'settings.html#sec-subjects', ic: 'bookOpen' },
     { t: 'الغياب والتأجيل والإلغاء', d: 'غياب بعذر أو من غير عذر، وتأجيل حصة لميعاد تاني', k: 'غياب غايب عذر تاجيل الغاء ميعاد تاني اجازه', h: 'schedule.html', ic: 'userX' },
     { t: 'المجموعات', d: 'حصص جماعية: حضور الكل والواجب مرة واحدة وحساب المجموعة', k: 'مجموعه جماعي جروب حلقه سنتر', h: 'groups.html', ic: 'group', pro: true },
     { t: 'مجموعة جديدة', d: 'اعمل مجموعة واختار طلابها ومواعيدها', k: 'انشاء مجموعه جديده جروب', h: 'groups.html?action=new', ic: 'plus', pro: true },
@@ -43,12 +48,12 @@ export const FEATURES = [
     { t: '«اسأل الكتاب»', d: 'اسأل أي سؤال والإجابة من كتابك', k: 'اسال الكتاب سؤال ذكاء اصطناعي شات كتاب', h: 'books.html', ic: 'messageSquare', pro: true },
     { t: 'أدوات الشرح والسبورة', d: 'قلم وهايلايتر وليزر وزوم وسبورة بيضا على الكتاب أو المصحف', k: 'سبوره قلم ليزر هايلايتر زوم شرح ادوات رسم', h: 'books.html', ic: 'pen', pro: true, tip: 'افتح أي كتاب ← "أدوات الشرح"' },
     { t: 'أكتر من كتاب جنب بعض', d: 'افتح كتابين وبدّل بينهم أو اعرضهم جنب بعض', k: 'كتابين تبويب جنب بعض تقسيم شاشه', h: 'books.html', ic: 'grid', tip: 'افتح كتاب ← "كتاب كمان"' },
-    { t: 'المصحف الشريف', d: 'المصحف بخط المدينة وتقليب الصفحات', k: 'مصحف قران سوره ايه حفظ تسميع', h: 'mushaf.html', ic: 'star' },
-    { t: 'البحث في الآيات والسور', d: 'اكتب كلمة أو رقم آية وروح لها على طول', k: 'بحث ايه سوره رقم ايه قران', h: 'mushaf.html', ic: 'search', tip: 'في المصحف ← "الآيات"' },
-    { t: 'المصحف في تاب منفصل', d: 'افتحه في تاب لوحده وانت شغال في الحصة', k: 'مصحف تاب جديد نافذه منفصله', h: 'mushaf.html?tab=1', ic: 'externalLink' },
+    { t: 'المصحف الشريف', d: 'المصحف بخط المدينة وتقليب الصفحات', k: 'مصحف قران سوره ايه حفظ تسميع', h: 'mushaf.html', ic: 'star', s: ['quran'] },
+    { t: 'البحث في الآيات والسور', d: 'اكتب كلمة أو رقم آية وروح لها على طول', k: 'بحث ايه سوره رقم ايه قران', h: 'mushaf.html', ic: 'search', tip: 'في المصحف ← "الآيات"', s: ['quran'] },
+    { t: 'المصحف في تاب منفصل', d: 'افتحه في تاب لوحده وانت شغال في الحصة', k: 'مصحف تاب جديد نافذه منفصله', h: 'mushaf.html?tab=1', ic: 'externalLink', s: ['quran'] },
     // الألعاب والذكاء
     { t: 'الألعاب التعليمية', d: 'ألعاب جاهزة للحصة (قرآن، عربي، أسئلة...)', k: 'العاب لعبه مسابقه تحفيز اطفال', h: 'games.html', ic: 'gamepad' },
-    { t: 'ألعاب «نور البيان» الجاهزة', d: 'حروف الهجاء والحركات والمدود والتنوين والسكون والشدة واللام الشمسية', k: 'نور البيان تاسيس حروف حركات مدود تنوين نورانيه بغداديه اطفال', h: 'games.html#public', ic: 'star' },
+    { t: 'ألعاب «نور البيان» الجاهزة', d: 'حروف الهجاء والحركات والمدود والتنوين والسكون والشدة واللام الشمسية', k: 'نور البيان تاسيس حروف حركات مدود تنوين نورانيه بغداديه اطفال', h: 'games.html#public', ic: 'star', s: ['quran', 'arabic'] },
     { t: 'اعمل لعبة من تصميمك', d: 'لعبة بأسئلتك أو آياتك وشاركها مع طلابك', k: 'انشاء لعبه تصميم لعبه اسئله', h: 'games.html', ic: 'plus', pro: true },
     { t: 'المساعد الذكي', d: 'اسأله عن طلابك وحصصك وفلوسك', k: 'مساعد ذكي ذكاء اصطناعي شات اسال ai', h: 'dashboard.html#ask-input', ic: 'sparkles' },
     { t: '«حضّرلي الحصة»', d: 'خطة الحصة الجاية من آخر حصص الطالب', k: 'حضرلي تحضير خطه الحصه الجايه', h: 'students.html', ic: 'sparkles', pro: true, tip: 'من ملف الطالب ← "حضّرلي الحصة"' },
@@ -76,6 +81,7 @@ export function searchFeatures(q, limit = 8) {
     if (!words.length) return [];
     const scored = [];
     for (const f of FEATURES) {
+        if (f.s && !hasSubject(...f.s)) continue;   // v47: محتوى مادة مش بتاعته
         let score = 0; let all = true;
         for (const w of words) {
             const stem = w.length > 4 ? w.replace(/^ال/, '') : w;
@@ -103,7 +109,7 @@ export function featureHtml(f, i, sel) {
 /** تنفيذ ضغطة على نتيجة ميزة ليها action (مش لينك) */
 export function runFeatureAction(act) {
     if (act === 'contact') {
-        import('./hub.js?v=65').then((m) => m.openContact()).catch(() => { window.open(`https://wa.me/${CONFIG.SUPPORT_WHATSAPP}`, '_blank', 'noopener'); });
+        import('./hub.js?v=66').then((m) => m.openContact()).catch(() => { window.open(`https://wa.me/${CONFIG.SUPPORT_WHATSAPP}`, '_blank', 'noopener'); });
     }
 }
 
@@ -144,7 +150,7 @@ export function ensureSearchCss() {
 let students = null; let studentsLoading = null;
 function loadStudents() {
     if (students || studentsLoading) return studentsLoading || Promise.resolve();
-    studentsLoading = import('./api.js?v=65').then(({ api }) => api.getStudents(1, 500))
+    studentsLoading = import('./api.js?v=66').then(({ api }) => api.getStudents(1, 500))
         .then((d) => { students = ((d && d.students) || []).map((s) => ({ ...s, _n: normAr(s.name) })); })
         .catch(() => { students = []; }).finally(() => { studentsLoading = null; });
     return studentsLoading;
@@ -152,7 +158,7 @@ function loadStudents() {
 let videos = null;
 function loadVideos() {
     if (videos) return Promise.resolve();
-    return import('./tutorials.js?v=65').then((m) => m.getVideos().then((items) => { videos = (items || []).filter((v) => m.fitsDevice(v)).map((v) => ({ ...v, _n: normAr(`${v.title} ${v.description || ''}`), _yt: m.youtubeId(v.youtube_id || v.url) })); }))
+    return import('./tutorials.js?v=66').then((m) => m.getVideos().then((items) => { videos = (items || []).filter((v) => m.fitsDevice(v)).map((v) => ({ ...v, _n: normAr(`${v.title} ${v.description || ''}`), _yt: m.youtubeId(v.youtube_id || v.url) })); }))
         .catch(() => { videos = []; });
 }
 
@@ -179,7 +185,7 @@ export function openSearch(initial = '') {
         const act = a.getAttribute('data-fs-act');
         try { window.tmTrack && window.tmTrack('feature_search_go', { q: inp.value.trim().slice(0, 40), to: act || a.getAttribute('href') }); } catch (e) { /* تجاهل */ }
         if (act) { close(); runFeatureAction(act); return; }
-        if (a.dataset.fsVideo) { close(); import('./tutorials.js?v=65').then((m) => m.openPlayer(videos.filter((v) => v.id === a.dataset.fsVideo || v._yt === a.dataset.fsVideo), a.dataset.fsVideo)).catch(() => { location.href = 'learn.html'; }); return; }
+        if (a.dataset.fsVideo) { close(); import('./tutorials.js?v=66').then((m) => m.openPlayer(videos.filter((v) => v.id === a.dataset.fsVideo || v._yt === a.dataset.fsVideo), a.dataset.fsVideo)).catch(() => { location.href = 'learn.html'; }); return; }
         if (a.target === '_blank') { window.open(a.href, '_blank', 'noopener'); close(); return; }
         location.href = a.href;
     };
@@ -188,7 +194,7 @@ export function openSearch(initial = '') {
         const n = normAr(q);
         if (!n) {
             res.innerHTML = `<div class="fs-h">جرّب تدوّر على</div><div class="fs-hint">${SUGGEST.map((s) => `<button type="button" data-fs-q="${esc(s)}">${esc(s)}</button>`).join('')}</div>
-                <div class="fs-h">أماكن كتير بتتفتح</div>${FEATURES.filter((f) => ['students.html?action=add', 'schedule.html', 'books.html', 'mushaf.html', 'subscription.html'].includes(f.h)).map((f, i) => featureHtml(f, i, -1)).join('')}`;
+                <div class="fs-h">أماكن كتير بتتفتح</div>${FEATURES.filter((f) => ['students.html?action=add', 'schedule.html?free=1', 'books.html', 'mushaf.html', 'subscription.html'].includes(f.h) && (!f.s || hasSubject(...f.s))).map((f, i) => featureHtml(f, i, -1)).join('')}`;
             opts = [...res.querySelectorAll('.fs-it')]; sel = -1;
             return;
         }

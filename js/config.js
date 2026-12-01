@@ -164,6 +164,8 @@ export const CONFIG = {
         HUB: '/app-hub',
         // v36: بوابة الباقات (n8n: plan-gate) — بتتأكد من الباقة وبعدين بتوصّل الطلب للـ workflow الأصلي
         PLAN_GATE: '/plan-gate',
+        // v47: تفضيلات المدرس (مواعيد الشغل + المواد + تذكير اختبار الشهر)
+        TEACHER_PREFS: '/teacher-prefs',
         // v33: لعبة متشاركة مع الطالب (من غير تسجيل دخول)
         GAME_PUBLIC: '/game-public',
         // v28: تأجيل حصة ليوم/ساعة تانية - n8n/postpone-lesson.json
