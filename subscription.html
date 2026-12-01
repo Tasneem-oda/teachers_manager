@@ -16,7 +16,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=62">
+    <link rel="stylesheet" href="css/style.css?v=63">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -55,7 +55,7 @@
         .offer-days { background: #7A5413; color: #fff; font-size: 0.78rem; font-weight: 700; padding: 0.25rem 0.7rem; border-radius: 999px; white-space: nowrap; }
         .offer-card ul { margin: 0.8rem 0 0; padding: 0; list-style: none; display: grid; gap: 0.55rem; }
         .offer-card li { color: #4A3B22; font-size: 0.95rem; line-height: 1.7; padding-inline-start: 1.6rem; position: relative; }
-        .offer-card li::before { content: attr(data-ic); position: absolute; inset-inline-start: 0; }
+        .offer-card li::before { content: attr(data-emo); position: absolute; inset-inline-start: 0; }
         .offer-card .offer-foot { margin-top: 0.75rem; font-size: 0.82rem; color: #7A5413; }
         .period-toggle { display: flex; justify-content: center; gap: 0.35rem; background: var(--card-bg); border: 1px solid var(--border); border-radius: 999px; padding: 0.3rem; width: fit-content; margin: 0 auto; }
         .period-toggle button { border: 0; background: transparent; border-radius: 999px; padding: 0.55rem 1.2rem; font: inherit; font-weight: 700; color: var(--text-secondary); cursor: pointer; min-height: 42px; }
@@ -74,6 +74,22 @@
         .price-table tr:last-child td { border-bottom: 0; }
         .price-table td b { color: var(--primary); }
         .price-table .pt-offer { color: #7A5413; font-weight: 700; }
+        /* v44: مقارنة الباقتين */
+        .plan-compare { max-width: 760px; margin: 2rem auto 0; background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--card-r, 14px); overflow: hidden; }
+        .plan-compare h3 { margin: 0; padding: .9rem 1rem; color: var(--primary); font-size: 1rem; border-bottom: 1px solid var(--border); }
+        .plan-compare table { width: 100%; border-collapse: collapse; font-size: .92rem; table-layout: fixed; }
+        .plan-compare th, .plan-compare td { padding: .65rem .8rem; border-bottom: 1px solid var(--border); text-align: center; vertical-align: middle; line-height: 1.55; }
+        .plan-compare th:first-child, .plan-compare td:first-child { text-align: start; width: 52%; }
+        .plan-compare thead th { background: rgba(75,58,90,.05); color: var(--primary); font-size: .9rem; }
+        .plan-compare thead th small { display: block; color: var(--text-secondary); font-weight: 500; font-size: .74rem; }
+        .plan-compare tr:last-child td { border-bottom: 0; }
+        .plan-compare tr.pc-sep td { background: #FBF8F2; color: #7A5413; font-weight: 700; font-size: .82rem; text-align: start; padding: .45rem .8rem; }
+        .plan-compare .pc-y { color: var(--success-text, #2E7D32); font-weight: 800; }
+        .plan-compare .pc-n { color: #B9B2BF; font-weight: 700; }
+        .plan-compare .pc-v { font-weight: 700; color: var(--text-primary); font-size: .85rem; }
+        .plan-compare td.pc-pro { background: rgba(201,162,75,.06); }
+        .free-box { max-width: 640px; margin: 0 auto 1.25rem; display: flex; gap: .7rem; align-items: flex-start; background: #F3F8F1; border: 1px solid #CFE3C8; border-radius: 14px; padding: .85rem 1rem; color: #2F4A28; font-size: .92rem; line-height: 1.7; }
+        .free-box b { color: #24461C; }
         .price-table small { display: block; color: var(--text-secondary); font-size: 0.76rem; font-weight: 500; }
         .wa-email-note { max-width: 640px; margin: 1rem auto 0; text-align: center; color: var(--text-secondary); font-size: 0.84rem; }
         @media (max-width: 480px) {
@@ -82,8 +98,8 @@
             .pricing-card { padding: 1.5rem; }
         }
     </style>
-    <link rel="stylesheet" href="css/v29.css?v=62">
-    <link rel="stylesheet" href="css/ui.css?v=62">
+    <link rel="stylesheet" href="css/v29.css?v=63">
+    <link rel="stylesheet" href="css/ui.css?v=63">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -98,7 +114,7 @@
     <div class="page-body">
     <div class="container" style="max-width: 1100px; margin: 0; padding: 0;">
         <h1 class="page-title-dup" style="color: var(--primary); text-align: center;">اشتراكك في Teachers Manager</h1>
-        <p style="text-align: center; color: #716A74; margin-bottom: 1.5rem;" id="free-lead">البرنامج مجاني بالكامل لكل المدرسين لحد 31 ديسمبر 2026</p>
+        <p style="text-align: center; color: #716A74; margin-bottom: 1.5rem;" id="free-lead">شهر مجاني كامل لكل مدرس جديد بكل مزايا الاحترافية، من غير أي بيانات دفع</p>
 
         <div class="status-banner" id="status-banner" style="display: none;"></div>
 
@@ -112,16 +128,19 @@
 
         <div class="price-table" id="price-table"></div>
 
+        <!-- v44: الفرق بين الباقتين بالتفصيل -->
+        <div class="plan-compare" id="plan-compare"></div>
+
         <div style="background: var(--card-bg); padding: 2rem; border-radius: 12px; margin-top: 3rem; border: 1px solid var(--border); max-width: 640px; margin-inline: auto;">
             <h2 style="color: var(--primary); text-align: center;">الأسئلة الشائعة</h2>
             <div style="max-width: 600px; margin: 0 auto;">
                 <div style="margin-bottom: 1.5rem;">
                     <h4 style="color: var(--primary);">هل البرنامج مجاني فعلًا دلوقتي؟</h4>
-                    <p style="color: #716A74;" id="faq-free">أيوه، كل المزايا مفتوحة مجانًا لحد 31 ديسمبر 2026، من غير ما تدخل أي بيانات دفع.</p>
+                    <p style="color: #716A74;" id="faq-free">أيوه، كل مدرس جديد بياخد شهر مجاني كامل بكل مزايا الاحترافية من يوم ما يسجّل، من غير ما يدخل أي بيانات دفع.</p>
                 </div>
                 <div style="margin-bottom: 1.5rem;">
                     <h4 style="color: var(--primary);">إيه الفرق بين الباقتين؟</h4>
-                    <p style="color: #716A74;">باقة البداية مناسبة لو عندك لحد 10 طلاب. الاحترافية طلابها بلا حد، والمساعد الذكي فيها بحد يومي أكبر.</p>
+                    <p style="color: #716A74;" id="faq-diff">البداية فيها كل اللي تحتاجه عشان تتابع لحد 10 طلاب: الحصص والحضور والفلوس وتقرير ولي الأمر. الاحترافية طلابها بلا حد، وفيها المجموعات و«مكتبتي» وأدوات الشرح والسبورة و«حضّرلي الحصة» والألعاب التعليمية والتقرير كصورة. الجدول اللي فوق فيه الفرق بالتفصيل.</p>
                 </div>
                 <div style="margin-bottom: 1.5rem;">
                     <h4 style="color: var(--primary);">إزاي أشترك؟</h4>
@@ -143,22 +162,24 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=62"></script>
+    <script type="module" src="js/config.js?v=63"></script>
     <script type="module">
-        import { Auth } from './js/auth.js?v=62';
-        import { renderSidebar, renderTopHeader, computeSubscriptionState, daysLabel, getSubscriptionCached, trialEndLabel } from './js/sidebar.js?v=62';
-        import { icon } from './js/icons.js?v=62';
-        import { CONFIG } from './js/config.js?v=62';
-        import { offerActive, offerDaysLeft, annualAvailable, priceFor, planById, money, subscribeMessage, waUrl, currentUserInfo } from './js/pricing.js?v=62';
+        import { Auth } from './js/auth.js?v=63';
+        import { renderSidebar, renderTopHeader, computeSubscriptionState, daysLabel, getSubscriptionCached, trialEndLabel } from './js/sidebar.js?v=63';
+        import { icon } from './js/icons.js?v=63';
+        import { CONFIG } from './js/config.js?v=63';
+        import { offerActive, offerDaysLeft, annualAvailable, priceFor, planById, money, subscribeMessage, waUrl, currentUserInfo } from './js/pricing.js?v=63';
 
         renderSidebar('settings');
         renderTopHeader({ title: 'الاشتراك', subtitle: 'باقات تطبيق Teachers Manager', showSearch: false });
 
         const FREE_LABEL = CONFIG.PRICING.FREE_UNTIL_LABEL;
         const OFFER = CONFIG.PRICING.OFFER || {};
-        document.getElementById('free-lead').textContent = `البرنامج مجاني بالكامل لكل المدرسين لحد ${FREE_LABEL}`;
-        document.getElementById('faq-free').textContent = `أيوه، كل المزايا مفتوحة مجانًا لحد ${FREE_LABEL}، من غير ما تدخل أي بيانات دفع.`;
         const freeOver = Date.now() > new Date(CONFIG.PRICING.FREE_UNTIL + 'T23:59:59+02:00').getTime();
+        // v44: شهر مجاني لكل مدرس جديد (ولو الفترة المجانية العامة لسه شغالة، الأبعد فيهم)
+        document.getElementById('free-lead').textContent = freeOver
+            ? 'شهر مجاني كامل لكل مدرس جديد بكل مزايا الاحترافية، من غير أي بيانات دفع'
+            : `شهر مجاني كامل لكل مدرس جديد بكل مزايا الاحترافية (ولو سجّلت قبل ${FREE_LABEL} يبقى مجاني لحد ${FREE_LABEL} على الأقل)`;
         const onOffer = offerActive();
         if (freeOver) document.getElementById('plans-title').textContent = 'اختار باقتك';
 
@@ -169,25 +190,54 @@
             const box = document.getElementById('offer-card');
             box.hidden = false;
             box.innerHTML = `
-                <div class="offer-head"><h2>🎁 ${OFFER.TITLE}: الاحترافية بسعر البداية</h2>
+                <div class="offer-head"><h2>🎁 ${OFFER.TITLE}: الاحترافية بسعر البداية سنة كاملة</h2>
                     <span class="offer-days">لحد ${OFFER.UNTIL_LABEL} · ${left === 1 ? 'آخر يوم!' : `فاضل ${left} يوم`}</span></div>
                 <ul>
-                    <li data-ic="📅"><b>شهري:</b> الاحترافية بـ <b>${money(OFFER.PRO_MONTHLY)}</b> في الشهر بدل ${money(pro.price)}، والسعر ده <b>ثابت لك ${OFFER.PRO_MONTHLY_MONTHS} شهر</b>.</li>
-                    <li data-ic="⭐"><b>سنوي:</b> الاحترافية سنة كاملة بـ <b>${money(OFFER.PRO_ANNUAL)}</b> بس بدل ${money(CONFIG.PRICING.PRO_ANNUAL_REGULAR)}، يعني حوالي ${Math.round(OFFER.PRO_ANNUAL / 12)} جنيه في الشهر.</li>
-                    <li data-ic="⏳">العرض للي يشترك لحد <b>${OFFER.UNTIL_LABEL}</b> بس. بعدها الاحترافية بترجع ${money(pro.price)} في الشهر.</li>
-                    ${freeOver ? '' : `<li data-ic="✅">اشتراكك بيبدأ <b>بعد ما الفترة المجانية تخلص</b>، فمش هتخسر ولا يوم مجاني.</li>`}
+                    <li data-emo="📅"><b>شهري:</b> الاحترافية بـ <b>${money(OFFER.PRO_MONTHLY)}</b> في الشهر بدل ${money(pro.price)}، والسعر ده <b>ثابت لك ${OFFER.PRO_MONTHLY_MONTHS} شهر</b>.</li>
+                    <li data-emo="⭐"><b>سنوي:</b> الاحترافية سنة كاملة بـ <b>${money(OFFER.PRO_ANNUAL)}</b> بس بدل ${money(CONFIG.PRICING.PRO_ANNUAL_REGULAR)}، يعني حوالي ${Math.round(OFFER.PRO_ANNUAL / 12)} جنيه في الشهر.</li>
+                    <li data-emo="⏳">العرض للي يشترك لحد <b>${OFFER.UNTIL_LABEL}</b> بس. بعدها الاحترافية بترجع ${money(pro.price)} في الشهر.</li>
+                    <li data-emo="🚀">اشتراكك في العرض <b>بيبدأ من يوم ما تشترك</b>، والفترة المجانية بتخلص ساعتها عشان سنة العرض تبدأ.</li>
+                    <li data-emo="🕊️">مش عايز العرض دلوقتي؟ <b>فترتك المجانية بتكمّل عادي</b> لحد آخرها.</li>
                 </ul>
                 <div class="offer-foot">باقة البداية زي ما هي: ${money(starter.price)} في الشهر لحد ${starter.students} طلاب.</div>`;
-            document.getElementById('faq-offer').textContent = `لو اشتركت لحد ${OFFER.UNTIL_LABEL}: الباقة الاحترافية بـ ${OFFER.PRO_MONTHLY} جنيه في الشهر بدل ${pro.price} لمدة ${OFFER.PRO_MONTHLY_MONTHS} شهر، أو ${OFFER.PRO_ANNUAL} جنيه للسنة كلها لو دفعت مرة واحدة. بعد العرض الاحترافية بترجع ${pro.price} جنيه في الشهر.`;
+            document.getElementById('faq-offer').textContent = `لو اشتركت لحد ${OFFER.UNTIL_LABEL}: الباقة الاحترافية بـ ${OFFER.PRO_MONTHLY} جنيه في الشهر بدل ${pro.price} لمدة ${OFFER.PRO_MONTHLY_MONTHS} شهر، أو ${OFFER.PRO_ANNUAL} جنيه للسنة كلها لو دفعت مرة واحدة. اشتراك العرض بيبدأ من يوم ما تشترك (والفترة المجانية بتخلص ساعتها). أي اشتراك تاني بيبدأ بعد ما فترتك المجانية تخلص، فمش بتخسر ولا يوم مجاني. بعد العرض الاحترافية بترجع ${pro.price} جنيه في الشهر.`;
         } else {
             document.getElementById('faq-offer-wrap').hidden = true;
         }
 
         // ---------------------------------------------------------------- شهري / سنوي
+        // v44: نفس التقسيم المطبّق في البرنامج (js/plan.js + بوابة الباقات على الخادم)
         const FEATURES = {
-            starter: ['لحد 10 طلاب', 'تسجيل الحصص والحضور والغياب', 'متابعة الدفع ورسائل التذكير', 'تقرير الشهر لولي الأمر', 'المساعد الذكي (10 طلبات في اليوم)'],
-            pro: ['طلاب بلا حد', 'كل مزايا البداية', 'المساعد الذكي (40 طلب في اليوم) و"حضّرلي الحصة"', 'مكتبتي (كتبك ومذكراتك)', 'ملخص فلوس الشهر', 'دعم أولوي على واتساب']
+            starter: ['لحد 10 طلاب', 'الحصص والجدول والحضور والتذكيرات', 'متابعة الدفع ورسائل التذكير', 'تقرير الحصة والشهر لولي الأمر (نص)', 'المصحف: قراءة وبحث وتكبير', 'الألعاب الجاهزة', 'المساعد الذكي (10 طلبات في اليوم)'],
+            pro: ['طلاب بلا حد', 'كل مزايا البداية', 'المجموعات (حصص جماعية وحسابها)', 'المساعد الذكي (40 طلب في اليوم) و«حضّرلي الحصة»', '«مكتبتي»: كتبك والمكتبة العامة و«اسأل كتبك»', 'أدوات الشرح والسبورة على الكتب والمصحف', 'ألعاب تعليمية من تصميمك', 'التقرير كصورة بلوجو البرنامج', 'ملخص فلوس الشهر', 'دعم أولوي على واتساب']
         };
+        const COMPARE = [
+            ['الأساسيات'],
+            ['عدد الطلاب', 'لحد 10', 'بلا حد'],
+            ['الحصص والجدول والحضور والتذكيرات', true, true],
+            ['متابعة الدفع ورسائل التذكير لولي الأمر', true, true],
+            ['تقرير الحصة والشهر لولي الأمر (نص)', true, true],
+            ['الطلاب التجريبيين', true, true],
+            ['المصحف: قراءة وبحث في الآيات وتكبير', true, true],
+            ['الألعاب الجاهزة', true, true],
+            ['المساعد الذكي', '10 في اليوم', '40 في اليوم'],
+            ['مزايا الاحترافية'],
+            ['المجموعات (حصص جماعية وحساب المجموعة)', false, true],
+            ['«حضّرلي الحصة»', false, true],
+            ['«مكتبتي»: رفع كتبك والمكتبة العامة و«اسأل كتبك»', false, true],
+            ['أدوات الشرح والسبورة (قلم، ليزر، زوم، سبورة) على الكتب والمصحف', false, true],
+            ['ألعاب تعليمية من تصميمك', false, true],
+            ['التقرير كصورة بلوجو البرنامج', false, true],
+            ['ملخص فلوس الشهر', false, true],
+            ['دعم أولوي على واتساب', false, true]
+        ];
+        function renderCompare() {
+            const st = planById('starter'), pro = planById('pro');
+            const cell = (v, pro) => `<td class="${pro ? 'pc-pro' : ''}">${v === true ? '<span class="pc-y" aria-label="موجودة">✓</span>' : v === false ? '<span class="pc-n" aria-label="مش موجودة">—</span>' : `<span class="pc-v">${v}</span>`}</td>`;
+            document.getElementById('plan-compare').innerHTML = `<h3>📋 الفرق بين الباقتين بالتفصيل</h3><table>
+                <thead><tr><th>الميزة</th><th>${st.name}<small>${money(st.price)} في الشهر</small></th><th>${pro.name}<small>${onOffer ? `${money(OFFER.PRO_MONTHLY)} بالعرض` : `${money(pro.price)} في الشهر`}</small></th></tr></thead>
+                <tbody>${COMPARE.map((r) => (r.length === 1 ? `<tr class="pc-sep"><td colspan="3">${r[0]}</td></tr>` : `<tr><td>${r[0]}</td>${cell(r[1], false)}${cell(r[2], true)}</tr>`)).join('')}</tbody></table>`;
+        }
         let period = 'monthly';
         let user = { email: '', name: '' };
         let myPlanId = null;
@@ -252,7 +302,7 @@
                     <tbody>${rows.map((r) => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join('')}</tbody></table>`;
             }
         }
-        renderPlans(); renderTable();
+        renderPlans(); renderTable(); renderCompare();
         currentUserInfo().then((u) => { user = u; renderPlans(); });
 
         // Check auth
@@ -270,7 +320,13 @@
                 const state = computeSubscriptionState(sub);
                 const statusBanner = document.getElementById('status-banner');
 
-                if (state.kind === 'active' && !state.locked) {
+                const freeLeft = sub && sub.trial_ends_at && Date.parse(sub.trial_ends_at) > Date.now();
+                if (state.kind === 'active' && !state.locked && freeLeft) {
+                    // v44: اشترك (البداية أو بعد العرض) وفترته المجانية لسه شغالة: اشتراكه بيبدأ بعدها
+                    const myPlan = CONFIG.PRICING.PLANS.find((p) => p.id === (sub && sub.plan));
+                    statusBanner.innerHTML = icon('checkCircle', { size: 16 }) + ` اشتراكك في ${myPlan ? `باقة "${myPlan.name}"` : 'الباقة'} بيبدأ بعد فترتك المجانية (${trialEndLabel(sub)}). لحد كده عندك الاحترافية كاملة مجانًا.`;
+                    if (myPlan) { myPlanId = myPlan.id; renderPlans(); }
+                } else if (state.kind === 'active' && !state.locked) {
                     // v29.2: اسم الباقة اللي المدرس مشترك فيها (البداية / الاحترافية)
                     const myPlan = CONFIG.PRICING.PLANS.find((p) => p.id === (sub && sub.plan));
                     const planLabel = myPlan ? `باقة "${myPlan.name}"` : 'الباقة';
@@ -301,6 +357,6 @@
             }
         });
     </script>
-    <script src="js/pwa-install.js?v=62" defer></script>
+    <script src="js/pwa-install.js?v=63" defer></script>
 </body>
 </html>

@@ -28,6 +28,8 @@ export const CONFIG = {
     PRICING: {
         FREE_UNTIL: '2026-12-31',
         FREE_UNTIL_LABEL: '31 ديسمبر 2026',
+        // v44: كل مدرس جديد بياخد شهر مجاني على الأقل من يوم التسجيل (لازم يطابق apply_free_period في قاعدة البيانات)
+        FREE_DAYS: 30,
         PLANS: [
             { id: 'starter', name: 'البداية', price: 99, students: 10, desc: 'لحد 10 طلاب' },
             { id: 'pro', name: 'الاحترافية', price: 150, students: null, desc: 'طلاب بلا حد وكل المزايا' }
@@ -39,7 +41,7 @@ export const CONFIG = {
         OFFER: {
             UNTIL: '2026-12-31',
             UNTIL_LABEL: '31 ديسمبر 2026',
-            TITLE: 'عرض نوفمبر وديسمبر',
+            TITLE: 'عرض ديسمبر',
             PRO_MONTHLY: 99,          // الاحترافية بسعر البداية…
             PRO_MONTHLY_MONTHS: 12,   // …لمدة 12 شهر
             PRO_ANNUAL: 799           // أو سنة كاملة مرة واحدة

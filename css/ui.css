@@ -227,7 +227,8 @@ html.tm-no-ai .ai-card, html.tm-no-ai #btn-ai-ready, html.tm-no-ai #btn-open-ai-
 #ask-input { border-radius: 12px; }
 
 /* ==================== v36: الباقات ==================== */
-html.tm-starter #btn-prepare-lesson::after, html.tm-starter #ql-income::after, html.tm-starter #btn-ask-submit::after {
+html.tm-starter #btn-prepare-lesson::after, html.tm-starter #ql-income::after, html.tm-starter #btn-ask-submit::after,
+html.tm-starter #btn-new-group::after, html.tm-starter #btn-new-game::after, html.tm-starter .bm-img::after {
     content: 'الاحترافية'; margin-inline-start: .35rem; padding: .05rem .45rem; border-radius: 999px; background: #F5E7C6; color: #7A5413; font-size: .68rem; font-weight: 800; line-height: 1.6; }
 html.tm-starter #ql-income { position: relative; }
 .inc-locked, .lib-plan-note { display: flex; align-items: center; gap: .7rem; width: 100%; padding: .8rem 1rem; border: 1px dashed #E2C27E; background: #FFFAEE; border-radius: 14px; text-align: start; font: inherit; color: var(--text-primary); cursor: pointer; box-sizing: border-box; margin-bottom: 1rem; }

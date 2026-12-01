@@ -3,11 +3,11 @@
  * جميع الاتصالات بالخادم تمر من هنا
  */
 
-import { CONFIG } from './config.js?v=62';
-import { notePlanError, APIUtils, Storage } from './utils.js?v=62';
-import { getFreshSession } from './session.js?v=62';
-import { Resume, affectedBySleep, waitAfterResume } from './resume.js?v=62';
-import { currentSyncVersion, syncTrusted } from './realtime-sync.js?v=62';
+import { CONFIG } from './config.js?v=63';
+import { notePlanError, APIUtils, Storage } from './utils.js?v=63';
+import { getFreshSession } from './session.js?v=63';
+import { Resume, affectedBySleep, waitAfterResume } from './resume.js?v=63';
+import { currentSyncVersion, syncTrusted } from './realtime-sync.js?v=63';
 
 /**
  * دالة أساسية لكل الطلبات
@@ -166,7 +166,7 @@ async function apiCallOnce(endpoint, method = 'GET', body = null, options = {}) 
         const quiet = isQuiet(body);   // v32/v33: مش تغيير بيانات
         if (method !== 'GET' && !isRead && !quiet && !/track-events|notifications|ai-chat|assistant|ask-sources|prepare-lesson|owner-/i.test(endpoint)) {
             ReadCache.clear();
-            import('./auto-refresh.js?v=62').then((m) => m.announceChange(endpoint)).catch(() => { /* تجاهل */ });
+            import('./auto-refresh.js?v=63').then((m) => m.announceChange(endpoint)).catch(() => { /* تجاهل */ });
         }
         return data;
 
@@ -343,7 +343,7 @@ export const Outbox = (() => {
     const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
     const write = (list) => { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* تجاهل */ } emit(); };
     const emit = () => { try { window.dispatchEvent(new CustomEvent('tm:outbox', { detail: { count: read().length } })); } catch (e) { /* تجاهل */ } };
-    const toast = (msg, ok = true) => import('./utils.js?v=62').then(({ ErrorHandler }) => (ok ? ErrorHandler.showSuccess(msg) : ErrorHandler.showError(msg, 7000))).catch(() => { /* تجاهل */ });
+    const toast = (msg, ok = true) => import('./utils.js?v=63').then(({ ErrorHandler }) => (ok ? ErrorHandler.showSuccess(msg) : ErrorHandler.showError(msg, 7000))).catch(() => { /* تجاهل */ });
     return {
         list: read,
         count: () => read().length,
@@ -397,7 +397,7 @@ let billingDueCache = null;
 let conflictAsk = null;   // سؤال واحد لكل الأيام اللي بتتحفظ مع بعض
 async function askAllowConflict(message) {
     if (conflictAsk) return conflictAsk;
-    conflictAsk = import('./utils.js?v=62').then(({ askChoice }) => askChoice({
+    conflictAsk = import('./utils.js?v=63').then(({ askChoice }) => askChoice({
         title: '⚠️ الميعاد ده فيه حصة تانية',
         message: message || 'الميعاد ده بيتعارض مع حصة تانية متسجلة. لو ده مقصود احفظ الحصتين في نفس الميعاد، وهيظهروا في الجدول بعلامة تعارض.',
         choices: [{ label: 'احفظ الحصتين في نفس الميعاد', value: 'force' }],
@@ -930,7 +930,16 @@ export const api = {
     async listGroups() { const d = await this.groupsCall({ action: 'list' }); return (d && d.groups) || []; },
     async getGroup(groupId) { const d = await this.groupsCall({ action: 'get', group_id: groupId }); return d && d.detail; },
     /** إنشاء (من غير group_id) أو تعديل. data: name, subject, lesson_link, notes, color, billable, add[], schedules[] */
-    async saveGroup(data) { return await this.groupsCall({ action: 'save', ...data }); },
+    async saveGroup(data) {
+        // v44: إنشاء مجموعة جديدة = الباقة الاحترافية ← عن طريق بوابة الباقات (تعديل مجموعة موجودة بيروح عادي)
+        if (!(data && data.group_id) && CONFIG.API_ENDPOINTS.PLAN_GATE) {
+            try { return await apiCall(`${CONFIG.API_ENDPOINTS.PLAN_GATE}?t=groups`, 'POST', { action: 'save', ...data }); } catch (error) {
+                if (isMissingWebhook(error)) throw { error: { code: 'GROUPS_NOT_READY', message: 'ميزة المجموعات لسه ماتفعّلتش على الخادم. كلّم الدعم.' }, status: 404 };
+                throw error;
+            }
+        }
+        return await this.groupsCall({ action: 'save', ...data });
+    },
     async setGroupMembers(groupId, add = [], remove = []) { return await this.groupsCall({ action: 'set_members', group_id: groupId, add, remove }); },
     /** v27: force = true يحفظ حتى لو فيه تعارض مواعيد (الخادم بيرجّع blocked + conflicts لو فيه تعارض ومافيش force) */
     async setGroupSchedules(groupId, schedules, force = false) { return await this.groupsCall({ action: 'set_schedules', group_id: groupId, schedules, force: !!force }); },
@@ -1413,7 +1422,7 @@ export const api = {
     // download: true أو اسم ملف → الرابط بيفرض تنزيل الملف بدل فتحه في المتصفح
     async getBookFileUrl(storagePath, { expiresIn = 3600, download = false } = {}) {
         // v35: كتاب على جوجل درايف المدرس
-        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=62'); return g.driveFileUrl(storagePath, { download: false }); }
+        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=63'); return g.driveFileUrl(storagePath, { download: false }); }
         // v30: الرابط الموقّع بيتحفظ لحد ما يقرب يخلص (فتح نفس الكتاب تاني بيبقى فوري)
         const ck = `${storagePath}|${download ? String(download) : ''}`;
         const hit = signedUrlCache.get(ck);
@@ -1430,7 +1439,7 @@ export const api = {
 
     // تحميل بايتات الملف الأصلي للعرض/إعادة الفهرسة، مع تقدّم التحميل
     async fetchBookFile(storagePath, { onProgress, signal } = {}) {
-        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=62'); return g.fetchFromDrive(storagePath, { onProgress, signal }); }
+        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=63'); return g.fetchFromDrive(storagePath, { onProgress, signal }); }
         const url = await this.getBookFileUrl(storagePath, { expiresIn: 3600 });
         let res;
         try {
@@ -1472,7 +1481,7 @@ export const api = {
     },
 
     async deleteBookFile(storagePath) {
-        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=62'); return g.deleteFromDrive(storagePath); }
+        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=63'); return g.deleteFromDrive(storagePath); }
         try { await getFreshSession(); } catch (e) { /* تجاهل */ }
         try {
             await window.supabaseClient.storage.from(CONFIG.BOOKS_SETTINGS.BUCKET).remove([storagePath]);
@@ -1565,7 +1574,8 @@ export const api = {
     // كل ده workflow واحد (n8n/v33-import/app-hub.json) ← دالة واحدة في قاعدة البيانات (DB_v33.sql)
     async hub(action, data = {}, options = {}) {
         // v36: إضافة كتاب من المكتبة العامة ونشر كتاب = «مكتبتي» (الاحترافية) ← عن طريق بوابة الباقات
-        const hubEp = ['public_add', 'public_request'].includes(action) && CONFIG.API_ENDPOINTS.PLAN_GATE ? `${CONFIG.API_ENDPOINTS.PLAN_GATE}?t=app-hub` : CONFIG.API_ENDPOINTS.HUB;
+        // v44: حفظ لعبة تعليمية = الاحترافية كمان
+        const hubEp = ['public_add', 'public_request', 'game_save'].includes(action) && CONFIG.API_ENDPOINTS.PLAN_GATE ? `${CONFIG.API_ENDPOINTS.PLAN_GATE}?t=app-hub` : CONFIG.API_ENDPOINTS.HUB;
         return await apiCall(hubEp, 'POST', { action, ...(data || {}) }, { timeoutMs: 20000, ...options });
     },
 

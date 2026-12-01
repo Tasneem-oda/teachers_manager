@@ -5,10 +5,11 @@
  * • كل صفحة بتتحفظ تلقائيًا لكل طالب/مجموعة (lesson-tools)، وترجع زي ما هي الحصة الجاية.
  * • تقدر تصدّر الصفحة صورة وتبعتها للطالب.
  */
-import { api } from './api.js?v=62';
-import { ErrorHandler, cleanMsg } from './utils.js?v=62';
-import { icon } from './icons.js?v=62';
-import { W, InkLayer, InkController, ToolDock, handleInkKey, BOARD_BGS, boardBgSvg, isDarkBg, renderItem, LaserPointer, confirmIn } from './annotate.js?v=62';
+import { api } from './api.js?v=63';
+import { ErrorHandler, cleanMsg } from './utils.js?v=63';
+import { icon } from './icons.js?v=63';
+import { isStarterCached, proOnly } from './plan.js?v=63';
+import { W, InkLayer, InkController, ToolDock, handleInkKey, BOARD_BGS, boardBgSvg, isDarkBg, renderItem, LaserPointer, confirmIn } from './annotate.js?v=63';
 
 const RATIO = 0.625;   // 16:10
 const H = W * RATIO;
@@ -32,6 +33,8 @@ const lsKey = (owner) => 'tm_board_local:' + ownerKey(owner);
  * @param {() => void} [o.onClose]
  */
 export function openWhiteboard(o = {}) {
+    // v44: السبورة في الباقة الاحترافية
+    if (isStarterCached()) { proOnly('السبورة وأدوات الشرح'); return null; }
     if (current && !current.closed) {
         if (o.image) current.addImage(o.image);
         else if (o.blank) current.blankPage();

@@ -1,12 +1,12 @@
 /**
  * games-page.js — v33: صفحة "ألعاب الحصة"
  */
-import { Auth } from './auth.js?v=62';
-import { renderSidebar, renderTopHeader } from './sidebar.js?v=62';
-import { api } from './api.js?v=62';
-import { ErrorHandler } from './utils.js?v=62';
-import { setupGamesUi, ensureUiCss, mountQuranBuilder, packsHtml, packGame, openEditor, shareGame, openGame, TEMPLATES, templateOf, modal } from './games/ui.js?v=62';
-import { gi } from './games/gicons.js?v=62';
+import { Auth } from './auth.js?v=63';
+import { renderSidebar, renderTopHeader } from './sidebar.js?v=63';
+import { api } from './api.js?v=63';
+import { ErrorHandler } from './utils.js?v=63';
+import { setupGamesUi, ensureUiCss, mountQuranBuilder, packsHtml, packGame, openEditor, shareGame, openGame, TEMPLATES, templateOf, modal } from './games/ui.js?v=63';
+import { gi } from './games/gicons.js?v=63';
 
 // v34: أيقونات الصفحة نفسها (بدل الإيموجي)
 document.querySelectorAll('[data-gi]').forEach((el) => { el.innerHTML = gi(el.dataset.gi, { tile: el.dataset.tile !== '0', size: Number(el.dataset.size) || 28 }); el.style.display = 'inline-flex'; el.style.verticalAlign = 'middle'; });

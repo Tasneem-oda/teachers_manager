@@ -16,7 +16,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=62">
+    <link rel="stylesheet" href="css/style.css?v=63">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -86,8 +86,8 @@
             .nav-right .login-link { font-size: 0.92rem; }
         }
     </style>
-    <link rel="stylesheet" href="css/v29.css?v=62">
-    <link rel="stylesheet" href="css/ui.css?v=62">
+    <link rel="stylesheet" href="css/v29.css?v=63">
+    <link rel="stylesheet" href="css/ui.css?v=63">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -106,7 +106,7 @@
     <div class="wrap">
         <section class="hero">
             <div>
-                <span class="free-pill" id="free-pill">مجاني بالكامل لحد 31 ديسمبر 2026</span>
+                <span class="free-pill" id="free-pill">شهر مجاني كامل لكل مدرس</span>
                 <h1>حصصك وطلابك وفلوسك… في مكان واحد</h1>
                 <p class="lead">برنامج عربي للمدرس الخصوصي والمحفّظ. سجّل الحصة في 30 ثانية، اعرف كل طالب فاضله كام حصة ومين عليه فلوس، وابعت لولي الأمر على واتساب بضغطة.</p>
                 <div class="cta-buttons">
@@ -173,7 +173,7 @@
         </section>
 
         <section class="final">
-            <h2>جرّبه مجانًا لحد آخر السنة</h2>
+            <h2>جرّبه شهر كامل مجانًا</h2>
             <p id="final-note">مفيش بيانات دفع، ومفيش التزام. لو ماعجبكش، بطّل تستخدمه وخلاص.</p>
             <a href="signup.html" class="btn" data-cta="final">ابدأ مجانًا</a>
         </section>
@@ -184,17 +184,18 @@
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=62"></script>
+    <script type="module" src="js/config.js?v=63"></script>
     <script type="module">
-        import { Auth } from './js/auth.js?v=62';
-        import { icon } from './js/icons.js?v=62';
-        import { CONFIG } from './js/config.js?v=62';
+        import { Auth } from './js/auth.js?v=63';
+        import { icon } from './js/icons.js?v=63';
+        import { CONFIG } from './js/config.js?v=63';
 
         document.getElementById('nav-logo-icon').innerHTML = icon('graduationCap', { size: 19 });
         ['clock', 'creditCard', 'messageCircle'].forEach((name, i) => {
             document.getElementById('p-icon-' + i).innerHTML = icon(name, { size: 24 });
         });
-        document.getElementById('free-pill').textContent = `مجاني بالكامل لحد ${CONFIG.PRICING.FREE_UNTIL_LABEL}`;
+        document.getElementById('free-pill').textContent = Date.now() > new Date(CONFIG.PRICING.FREE_UNTIL + 'T23:59:59+02:00').getTime() - 30 * 864e5
+            ? 'شهر مجاني كامل لكل مدرس' : `مجاني بالكامل لحد ${CONFIG.PRICING.FREE_UNTIL_LABEL}`;
         document.getElementById('footer-wa').href = `https://wa.me/${CONFIG.SUPPORT_WHATSAPP}?text=${encodeURIComponent('أهلًا، عندي سؤال عن Teachers Manager')}`;
 
         // الاحتفاظ بمصدر الزيارة (utm / كود الترشيح ref) لحد صفحة التسجيل عشان نعرف كل قناة جابت كام مدرس
@@ -219,6 +220,6 @@
             }
         });
     </script>
-    <script src="js/pwa-install.js?v=62" defer></script>
+    <script src="js/pwa-install.js?v=63" defer></script>
 </body>
 </html>
