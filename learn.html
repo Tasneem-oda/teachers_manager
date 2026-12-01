@@ -16,7 +16,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=63">
+    <link rel="stylesheet" href="css/style.css?v=64">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -24,10 +24,10 @@
     <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#4B3A5A">
-    <link rel="stylesheet" href="css/v29.css?v=63">
-    <link rel="stylesheet" href="css/v33.css?v=63">
-    <link rel="stylesheet" href="css/library.css?v=63">
-    <link rel="stylesheet" href="css/ui.css?v=63">
+    <link rel="stylesheet" href="css/v29.css?v=64">
+    <link rel="stylesheet" href="css/v33.css?v=64">
+    <link rel="stylesheet" href="css/library.css?v=64">
+    <link rel="stylesheet" href="css/ui.css?v=64">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -43,6 +43,7 @@
                 <!-- v35: الشروحات — فيديوهات يوتيوب من صاحبة البرنامج (بتتضاف من المونيتور) -->
                 <div class="ln-top">
                     <label class="fx-search ln-search"><span aria-hidden="true">🔍</span><input type="search" id="ln-q" placeholder="ابحث في الشروحات..." aria-label="ابحث في الشروحات"></label>
+                    <div class="ln-devs" id="ln-devs" role="tablist" aria-label="الجهاز"></div>
                     <div class="lib2-cats" id="ln-places" role="toolbar" aria-label="الأماكن"></div>
                 </div>
                 <div id="ln-player" class="ln-player" hidden></div>
@@ -69,22 +70,30 @@
         .ln-card .pl span{width:46px;height:46px;border-radius:50%;background:rgba(229,57,53,.92);color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.1rem;box-shadow:0 4px 14px rgba(0,0,0,.3)}
         .ln-card .seen{position:absolute;top:6px;inset-inline-start:6px;background:rgba(0,0,0,.65);color:#C5E1A5;font-size:.7rem;font-weight:700;border-radius:999px;padding:1px 8px}
         .ln-card .bd{padding:.6rem .7rem}.ln-card b{font-size:.9rem;line-height:1.5;display:block}.ln-card small{color:var(--text-light);font-size:.74rem}
+        .ln-devs{display:inline-flex;gap:.3rem;padding:.25rem;background:var(--bg-secondary,#F4F0F7);border-radius:999px;align-self:flex-start;max-width:100%}
+        .ln-devs[hidden]{display:none}
+        .ln-devs button{border:0;background:transparent;border-radius:999px;padding:.45rem .9rem;font:inherit;font-size:.86rem;font-weight:600;color:var(--text-secondary);cursor:pointer;white-space:nowrap;min-height:38px}
+        .ln-devs button.on{background:#fff;color:var(--primary);box-shadow:0 2px 8px rgba(40,25,60,.1)}
+        .ln-devs small{font-weight:500;opacity:.8}
+        .ln-card .dev{position:absolute;bottom:6px;inset-inline-end:6px;background:rgba(255,255,255,.92);color:#4B3A5A;font-size:.7rem;font-weight:700;border-radius:999px;padding:1px 8px}
         .ln-empty{text-align:center;padding:2.5rem 1rem;color:var(--text-secondary);background:var(--card-bg);border:1px dashed var(--border);border-radius:16px;line-height:1.9}
     </style>
     <div id="error-toast" style="display:none;"></div>
     <div id="success-toast" style="display:none;"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=63"></script>
+    <script type="module" src="js/config.js?v=64"></script>
     <script type="module">
-        import { Auth } from './js/auth.js?v=63';
-        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=63';
-        import { getVideos, PLACES, placeLabel, youtubeId, thumb } from './js/tutorials.js?v=63';
+        import { Auth } from './js/auth.js?v=64';
+        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=64';
+        import { getVideos, PLACES, placeLabel, youtubeId, thumb, currentDevice, fitsDevice, deviceOf, deviceBadge } from './js/tutorials.js?v=64';
         renderSidebar('learn');
         renderTopHeader({ title: 'الشروحات', subtitle: 'فيديوهات قصيرة بتشرح كل جزء في البرنامج', showSearch: false });
         const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const $ = (id) => document.getElementById(id);
-        let items = [], place = '', q = '';
+        let all = [], items = [], place = '', q = '';
+        // v45: الشروحات بتتعرض حسب الجهاز (والمدرس يقدر يشوف شروحات الجهاز التاني)
+        let dev = currentDevice();
         const seen = () => { try { return new Set(JSON.parse(localStorage.getItem('tm_tutorials_seen_v1') || '[]')); } catch (e) { return new Set(); } };
         function play(v) {
             const id = youtubeId(v.youtube_id || v.url);
@@ -95,35 +104,41 @@
             box.querySelector('[data-close]').onclick = () => { box.hidden = true; box.innerHTML = ''; };
             box.scrollIntoView({ behavior: 'smooth', block: 'start' });
             try { const s = seen(); s.add(v.id || id); localStorage.setItem('tm_tutorials_seen_v1', JSON.stringify([...s].slice(-300))); } catch (e) { /* تجاهل */ }
-            import('./js/api.js?v=63').then((m) => m.api.hub('video_seen', { id: v.id }, { priority: 'low' })).catch(() => {});
+            import('./js/api.js?v=64').then((m) => m.api.hub('video_seen', { id: v.id }, { priority: 'low' })).catch(() => {});
             render();
         }
         function render() {
+            const hasBoth = all.some((v) => deviceOf(v) === 'mobile') || all.some((v) => deviceOf(v) === 'desktop');
+            const n = (d) => all.filter((v) => fitsDevice(v, d)).length;
+            $('ln-devs').hidden = !hasBoth;
+            $('ln-devs').innerHTML = [['mobile', '📱 شروحات الموبايل'], ['desktop', '💻 شروحات الكمبيوتر']].map(([k, l]) => `<button type="button" role="tab" data-dev="${k}" class="${dev === k ? 'on' : ''}" aria-selected="${dev === k}">${l} <small>(${n(k)})</small></button>`).join('');
+            items = all.filter((v) => fitsDevice(v, dev));
             const used = PLACES.filter((p) => items.some((v) => (v.places || []).includes(p[0])));
             $('ln-places').innerHTML = `<button type="button" class="lib2-chip ${!place ? 'is-on' : ''}" data-p="">الكل (${items.length})</button>` + used.map((p) => `<button type="button" class="lib2-chip ${place === p[0] ? 'is-on' : ''}" data-p="${p[0]}">${esc(p[1])}</button>`).join('');
             $('ln-places').hidden = used.length < 2;
-            if (!items.length) { $('ln-list').innerHTML = '<div class="ln-empty"><span style="font-size:2.4rem;display:block">🎬</span>الشروحات لسه بتتجهّز وهتنزل هنا قريب إن شاء الله.</div>'; return; }
+            if (!items.length) { $('ln-list').innerHTML = all.length ? `<div class="ln-empty"><span style="font-size:2.4rem;display:block">🎬</span>لسه مفيش شروحات ${dev === 'mobile' ? 'للموبايل' : 'للكمبيوتر'}. شوف ${dev === 'mobile' ? '«شروحات الكمبيوتر»' : '«شروحات الموبايل»'} فوق.</div>` : '<div class="ln-empty"><span style="font-size:2.4rem;display:block">🎬</span>الشروحات لسه بتتجهّز وهتنزل هنا قريب إن شاء الله.</div>'; return; }
             const s = seen();
             const ql = q.toLowerCase();
             const match = (v) => (!place || (v.places || []).includes(place)) && (!ql || `${v.title} ${v.description || ''}`.toLowerCase().includes(ql));
-            const card = (v) => { const id = youtubeId(v.youtube_id || v.url); return `<button type="button" class="ln-card" data-v="${esc(v.id || id)}"><div class="th"><img src="${thumb(id)}" alt="" loading="lazy"><div class="pl"><span>▶</span></div>${s.has(v.id || id) ? '<span class="seen">✓ اتفرجت</span>' : ''}</div><div class="bd"><b>${esc(v.title)}</b><small>${esc((v.places || []).map(placeLabel).join(' · '))}${v.duration ? ` · ${esc(v.duration)}` : ''}</small></div></button>`; };
+            const card = (v) => { const id = youtubeId(v.youtube_id || v.url); return `<button type="button" class="ln-card" data-v="${esc(v.id || id)}"><div class="th"><img src="${thumb(id)}" alt="" loading="lazy"><div class="pl"><span>▶</span></div>${s.has(v.id || id) ? '<span class="seen">✓ اتفرجت</span>' : ''}${deviceBadge(v) ? `<span class="dev">${deviceBadge(v)}</span>` : ''}</div><div class="bd"><b>${esc(v.title)}</b><small>${esc((v.places || []).map(placeLabel).join(' · '))}${v.duration ? ` · ${esc(v.duration)}` : ''}</small></div></button>`; };
             const groups = place || q ? [[null, items.filter(match)]] : PLACES.map((p) => [p, items.filter((v) => (v.places || [])[0] === p[0])]).filter((g) => g[1].length);
             const others = place || q ? [] : items.filter((v) => !(v.places || []).length);
             if (others.length) groups.push([['', 'شروحات تانية'], others]);
             const html = groups.filter((g) => g[1].length).map(([p, list]) => `<section class="ln-sec">${p ? `<h3>▶ ${esc(p[1])}</h3>` : ''}<div class="ln-grid">${list.sort((a, b) => (a.sort || 0) - (b.sort || 0)).map(card).join('')}</div></section>`).join('');
             $('ln-list').innerHTML = html || '<div class="ln-empty">مفيش نتايج.</div>';
         }
+        $('ln-devs').addEventListener('click', (e) => { const b = e.target.closest('[data-dev]'); if (b) { dev = b.dataset.dev; place = ''; render(); } });
         $('ln-places').addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (b) { place = b.dataset.p; render(); } });
         $('ln-q').addEventListener('input', (e) => { q = e.target.value.trim(); render(); });
-        $('ln-list').addEventListener('click', (e) => { const c = e.target.closest('[data-v]'); if (!c) return; const v = items.find((x) => (x.id || youtubeId(x.youtube_id || x.url)) === c.dataset.v); if (v) play(v); });
+        $('ln-list').addEventListener('click', (e) => { const c = e.target.closest('[data-v]'); if (!c) return; const v = all.find((x) => (x.id || youtubeId(x.youtube_id || x.url)) === c.dataset.v); if (v) play(v); });
         (async () => {
             const a = await Auth.requireAuth(); if (!a) return;
-            items = await getVideos({ fresh: true });
+            all = await getVideos({ fresh: true });
             render();
             const want = new URLSearchParams(location.search).get('v');
-            if (want) { const v = items.find((x) => x.id === want || youtubeId(x.youtube_id || x.url) === want); if (v) play(v); }
+            if (want) { const v = all.find((x) => x.id === want || youtubeId(x.youtube_id || x.url) === want); if (v) play(v); }
         })();
     </script>
-    <script src="js/pwa-install.js?v=63" defer></script>
+    <script src="js/pwa-install.js?v=64" defer></script>
 </body>
 </html>

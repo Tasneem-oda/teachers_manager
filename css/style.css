@@ -693,3 +693,7 @@ a.header-help { text-decoration: none; }
     #content > #trial-banner-root { order: 5; margin-top: .6rem; }
     #content > * { order: 6; }
 }
+
+/* v45: زرار البحث في الهيدر (على الموبايل في الرئيسية بنستخدم خانة البحث الكبيرة بدله) */
+.bell-btn.header-search { font: inherit; cursor: pointer; }
+@media (max-width: 640px) { .bell-btn.header-search.hs-has-box { display: none; } }

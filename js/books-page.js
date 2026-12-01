@@ -11,19 +11,19 @@
  *   - رفع كتاب جديد ومعالجته في المتصفح مع نسبة تقدّم حقيقية، إعادة المعالجة، إدارة الوصول، و"اسأل كتبك"
  */
 
-import { CONFIG } from './config.js?v=63';
-import { Auth } from './auth.js?v=63';
-import { renderSidebar, renderTopHeader } from './sidebar.js?v=63';
-import { icon } from './icons.js?v=63';
-import { openMushafTab } from './mushaf-link.js?v=63';
-import { api } from './api.js?v=63';
-import { ErrorHandler, Formatters } from './utils.js?v=63';
-import { detectFileType, processBook } from './book-processor.js?v=63';
-import { openBookViewer, needsAnalysis } from './book-viewer.js?v=63';
-import { renderMarkdown, extractCitationNumbers } from './md-lite.js?v=63';
-import { CATS, catOf, guessCategory, FOLDER_COLORS, folderColor, FOLDER_ICONS, FOLDER_SUGGESTIONS } from './lib-meta.js?v=63';
-import * as Drive from './gdrive.js?v=63';
-import { track } from './track.js?v=63';
+import { CONFIG } from './config.js?v=64';
+import { Auth } from './auth.js?v=64';
+import { renderSidebar, renderTopHeader } from './sidebar.js?v=64';
+import { icon } from './icons.js?v=64';
+import { openMushafTab } from './mushaf-link.js?v=64';
+import { api } from './api.js?v=64';
+import { ErrorHandler, Formatters } from './utils.js?v=64';
+import { detectFileType, processBook } from './book-processor.js?v=64';
+import { openBookViewer, needsAnalysis } from './book-viewer.js?v=64';
+import { renderMarkdown, extractCitationNumbers } from './md-lite.js?v=64';
+import { CATS, catOf, guessCategory, FOLDER_COLORS, folderColor, FOLDER_ICONS, FOLDER_SUGGESTIONS } from './lib-meta.js?v=64';
+import * as Drive from './gdrive.js?v=64';
+import { track } from './track.js?v=64';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => Formatters.escapeHtml(String(s == null ? '' : s));
@@ -1634,10 +1634,16 @@ export function initBooksPage() {
         const qs = new URLSearchParams(location.search);
         if (qs.get('tab') === 'public') switchTab('public');
         else if (qs.get('folder') && folderById(qs.get('folder'))) goTo({ f: qs.get('folder') });
+        // v45: جاي من البحث ← "رفع كتاب" (الاحترافية)
+        if (qs.get('upload') === '1') {
+            let starter = false;
+            try { starter = localStorage.getItem('tm_tier') === 'starter'; } catch (e) { starter = false; }
+            if (starter && window.tmProOnly) window.tmProOnly('«مكتبتي» (رفع الكتب)'); else openUpload();
+        }
     })();
 
     // v36: «مكتبتي» في الاحترافية بس: في البداية الكتب القديمة بتفضل موجودة وتتفتح، بس الرفع والإضافة مقفولين
-    import('./plan.js?v=63').then(({ getTier }) => getTier()).then((tier) => {
+    import('./plan.js?v=64').then(({ getTier }) => getTier()).then((tier) => {
         if (tier !== 'starter') return;
         const sec = document.getElementById('books-section');
         if (!sec || document.getElementById('lib-plan-note')) return;

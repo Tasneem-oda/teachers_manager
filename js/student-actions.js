@@ -1,9 +1,9 @@
 /**
  * student-actions.js — v28: حذف الطالب وشيله من مجموعة (مشترك بين صفحة الطلاب وملف الطالب)
  */
-import { api } from './api.js?v=63';
-import { ErrorHandler, askChoice } from './utils.js?v=63';
-import { groupTitle } from './groups-utils.js?v=63';
+import { api } from './api.js?v=64';
+import { ErrorHandler, askChoice } from './utils.js?v=64';
+import { groupTitle } from './groups-utils.js?v=64';
 
 /**
  * تأكيد واضح قبل الحذف (بيقول هيتمسح إيه بالظبط) وبعدين الحذف.

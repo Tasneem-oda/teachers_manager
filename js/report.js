@@ -5,12 +5,12 @@
  * الحضور والغياب، مستوى الحفظ/التلاوة/المراجعة، الواجبات، اللي خلصناه، والخطة الجاية.
  */
 
-import { ErrorHandler } from './utils.js?v=63';
-import { icon } from './icons.js?v=63';
-import { lessonDay, ratingFieldLabels, ratingLabel, normalizeLesson } from './lesson-utils.js?v=63';
-import { openReportImage } from './report-image.js?v=63';
-import { whatsappUrl, recipientChooser, lessonsText, hoursText, money } from './billing.js?v=63';
-import { CONFIG } from './config.js?v=63';
+import { ErrorHandler } from './utils.js?v=64';
+import { icon } from './icons.js?v=64';
+import { lessonDay, ratingFieldLabels, ratingLabel, normalizeLesson } from './lesson-utils.js?v=64';
+import { openReportImage } from './report-image.js?v=64';
+import { whatsappUrl, recipientChooser, lessonsText, hoursText, money } from './billing.js?v=64';
+import { CONFIG } from './config.js?v=64';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

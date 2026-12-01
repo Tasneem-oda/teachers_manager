@@ -8,9 +8,9 @@
  * • صفحة "الشروحات" (learn.html) فيها كل الفيديوهات مترتبة.
  * • القايمة بتتحفظ على الجهاز 6 ساعات (مابتتطلبش من السيرفر في كل صفحة).
  */
-import { api } from './api.js?v=63';
+import { api } from './api.js?v=64';
 
-const LS = 'tm_tutorials_v1';
+const LS = 'tm_tutorials_v2';   // v45: بقى فيها الجهاز (موبايل/كمبيوتر)
 const SEEN = 'tm_tutorials_seen_v1';
 const HIDE = 'tm_tutorials_hide_v1';
 const TTL = 6 * 60 * 60 * 1000;
@@ -24,6 +24,19 @@ export const PLACES = [
 ];
 export const placeLabel = (k) => (PLACES.find((p) => p[0] === k) || [k, k])[1];
 const PAGE_PLACES = { dashboard: ['dashboard', 'general'], students: ['students'], student: ['student', 'billing'], schedule: ['schedule'], lesson: ['lesson', 'lesson:homework', 'lesson:board'], 'group-lesson': ['group-lesson'], groups: ['groups'], group: ['groups'], books: ['books', 'books:upload'], games: ['games', 'games:create'], settings: ['settings'], subscription: ['subscription'], income: ['income'], mushaf: ['mushaf'] };
+
+// v45: شروحات الموبايل بتظهر على الموبايل، وشروحات الكمبيوتر على الكمبيوتر، و"الاتنين" للكل
+export const DEVICES = [['mobile', '📱 الموبايل'], ['desktop', '💻 الكمبيوتر']];
+export function currentDevice() {
+    try {
+        const narrow = window.matchMedia('(max-width: 900px)').matches;
+        const touchPhone = window.matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700;
+        return narrow || touchPhone ? 'mobile' : 'desktop';
+    } catch (e) { return 'desktop'; }
+}
+export const deviceOf = (v) => (v && (v.device === 'mobile' || v.device === 'desktop') ? v.device : 'all');
+export const fitsDevice = (v, dev = currentDevice()) => deviceOf(v) === 'all' || deviceOf(v) === dev;
+export const deviceBadge = (v) => (deviceOf(v) === 'mobile' ? '📱 موبايل' : deviceOf(v) === 'desktop' ? '💻 كمبيوتر' : '');
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
@@ -60,7 +73,7 @@ export async function getVideos({ fresh = false } = {}) {
     return loading;
 }
 
-const forPlaces = (items, places) => items.filter((v) => (v.places || []).some((p) => places.includes(p))).sort((a, b) => (a.sort || 0) - (b.sort || 0));
+const forPlaces = (items, places) => items.filter((v) => fitsDevice(v) && (v.places || []).some((p) => places.includes(p))).sort((a, b) => (a.sort || 0) - (b.sort || 0));
 
 // ------------------------------------------------------------------ المشغّل الصغير
 let css = false;
