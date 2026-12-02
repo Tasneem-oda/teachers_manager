@@ -3,8 +3,9 @@
  *  الرئيسية: ٣٠ جزء ← الجزء: سوره (أو جزء من السورة) ← السورة: تعريف بسيط + كل آية ومعناها
  *  التنقل بالـ hash (#j=30&s=112) عشان زرار الرجوع يشتغل، والطالب يقدر يفتح لينك مباشر
  */
-import { KIDS, JUZ_START, JUZ_NAMES, SURAH_NAMES, AYAHS } from './kids-tafsir-data.js?v=67';
-import { surahTafsir, surahText } from './tafsir.js?v=67';
+import { KIDS, JUZ_START, JUZ_NAMES, SURAH_NAMES, AYAHS } from './kids-tafsir-data.js?v=68';
+import { surahTafsir, surahText } from './tafsir.js?v=68';
+import { CARD_SURAHS } from './kids-cards-data.js?v=68';
 
 const ar = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -62,6 +63,7 @@ export function mountKidsTafsir(root) {
                 <p>نعرف كل سورة: اسمها معناه إيه، بتتكلم عن إيه، ونتعلم منها إيه، ومعنى كل آية بكلام بسيط.</p>
                 <div class="kt-hero-acts">
                     <a class="kt-btn kt-btn-main" href="#j=30">⭐ ابدأ بجزء عمّ</a>
+                    <a class="kt-btn" href="kids-cards.html">🖼️ القرآن المصوّر (بالصور)</a>
                     ${last && last.s ? `<a class="kt-btn" href="#j=${last.j}&s=${last.s}">↩️ كمّل: سورة ${esc(SURAH_NAMES[last.s - 1])}</a>` : ''}
                 </div>
             </section>
@@ -131,6 +133,7 @@ export function mountKidsTafsir(root) {
                 <div class="kt-box"><h3>🏷️ معنى اسمها</h3><p>${esc(k[0])}</p></div>
                 <div class="kt-box"><h3>🔎 بتتكلم عن إيه؟</h3><p>${esc(k[2])}</p></div>
                 <div class="kt-box"><h3>🌱 نتعلم منها</h3><ul>${k[3].map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>
+                ${CARD_SURAHS.includes(s) ? `<a class="kt-btn kt-pics" href="kids-cards.html#s=${s}">🖼️ شوف السورة بالصور</a>` : ''}
             </section>
             <h2 class="kt-h2">الآيات ومعناها</h2>
             <div class="kt-ayahs" data-ayahs><div class="kt-load"><span class="kt-spin"></span> جاري تحميل الآيات…</div></div>

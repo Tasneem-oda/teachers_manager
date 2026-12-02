@@ -10,9 +10,9 @@
  *   postpaid : الدفع بعد عدد حصص (مثلًا كل 4 حصص) → التذكير لما المستحق يوصل للعدد ده
  */
 
-import { api } from './api.js?v=67';
-import { Formatters, ErrorHandler, toLatinDigits } from './utils.js?v=67';
-import { icon } from './icons.js?v=67';
+import { api } from './api.js?v=68';
+import { Formatters, ErrorHandler, toLatinDigits } from './utils.js?v=68';
+import { icon } from './icons.js?v=68';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 

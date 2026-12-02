@@ -101,3 +101,4 @@ a { color: inherit; }
     .kt-tags span, .kt-sem { background: #2E281D; color: var(--kt-ink); }
 }
 @media print { .kt-bar, .kt-pager, .kt-hero-acts { display: none; } .kt-ay { break-inside: avoid; } }
+.kt-pics { margin-top: 12px; }

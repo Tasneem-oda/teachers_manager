@@ -3,8 +3,8 @@
  * (أسماء المواد، التقييمات بالعربي، التواريخ النسبية، أقرب موعد قادم، مسودة الحصة)
  */
 
-import { Formatters } from './utils.js?v=67';
-import { appParts, clockOffset } from './server-time.js?v=67';
+import { Formatters } from './utils.js?v=68';
+import { appParts, clockOffset } from './server-time.js?v=68';
 
 export const SUBJECTS = {
     quran: 'القرآن الكريم',
