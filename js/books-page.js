@@ -11,20 +11,20 @@
  *   - رفع كتاب جديد ومعالجته في المتصفح مع نسبة تقدّم حقيقية، إعادة المعالجة، إدارة الوصول، و"اسأل كتبك"
  */
 
-import { CONFIG } from './config.js?v=66';
-import { Auth } from './auth.js?v=66';
-import { renderSidebar, renderTopHeader } from './sidebar.js?v=66';
-import { icon } from './icons.js?v=66';
-import { openMushafTab } from './mushaf-link.js?v=66';
-import { catVisible, subjectsLine, isQuranTeacher } from './subjects.js?v=66';
-import { api } from './api.js?v=66';
-import { ErrorHandler, Formatters } from './utils.js?v=66';
-import { detectFileType, processBook } from './book-processor.js?v=66';
-import { openBookViewer, needsAnalysis } from './book-viewer.js?v=66';
-import { renderMarkdown, extractCitationNumbers } from './md-lite.js?v=66';
-import { CATS, catOf, guessCategory, FOLDER_COLORS, folderColor, FOLDER_ICONS, FOLDER_SUGGESTIONS } from './lib-meta.js?v=66';
-import * as Drive from './gdrive.js?v=66';
-import { track } from './track.js?v=66';
+import { CONFIG } from './config.js?v=67';
+import { Auth } from './auth.js?v=67';
+import { renderSidebar, renderTopHeader } from './sidebar.js?v=67';
+import { icon } from './icons.js?v=67';
+import { openMushafTab } from './mushaf-link.js?v=67';
+import { catVisible, subjectsLine, isQuranTeacher } from './subjects.js?v=67';
+import { api } from './api.js?v=67';
+import { ErrorHandler, Formatters } from './utils.js?v=67';
+import { detectFileType, processBook } from './book-processor.js?v=67';
+import { openBookViewer, needsAnalysis } from './book-viewer.js?v=67';
+import { renderMarkdown, extractCitationNumbers } from './md-lite.js?v=67';
+import { CATS, catOf, guessCategory, FOLDER_COLORS, folderColor, FOLDER_ICONS, FOLDER_SUGGESTIONS } from './lib-meta.js?v=67';
+import * as Drive from './gdrive.js?v=67';
+import { track } from './track.js?v=67';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => Formatters.escapeHtml(String(s == null ? '' : s));
@@ -298,13 +298,23 @@ export function initBooksPage() {
     }
 
     function mushafTile() {
-        if (!isQuranTeacher()) return '';   // v47: المصحف لمدرسين القرآن بس
+        if (!isQuranTeacher()) return kidsTafsirTile();   // v47: المصحف لمدرسين القرآن بس (v48: تفسير الأطفال لمدرسين التربية الإسلامية كمان)
         return `<a class="fx-tile mushaf" href="mushaf.html" aria-label="المصحف الشريف">
             <div class="fx-ico"><div class="fx-book-ic"><span class="ms-t">۞</span></div></div>
             <div class="fx-txt"><div class="fx-name">المصحف الشريف</div><div class="fx-meta">مصحف المدينة · حفص</div></div>
             <div class="fx-col c-type">مصحف</div><div class="fx-col c-size">604 صفحة</div><div class="fx-col c-date">—</div>
             <div class="fx-foot"></div>
             <button type="button" class="fx-more fx-newtab" data-mushaf-tab aria-label="افتح المصحف في تاب جديد" title="افتح المصحف في تاب جديد">${icon('externalLink', { size: 15 })}</button>
+        </a>` + kidsTafsirTile();
+    }
+    // v48: كتاب تفسير القرآن للأطفال (لمدرسين القرآن والتربية الإسلامية)
+    function kidsTafsirTile() {
+        if (!catVisible('tafsir')) return '';
+        return `<a class="fx-tile kids-tf" href="kids-tafsir.html" aria-label="تفسير القرآن للأطفال">
+            <div class="fx-ico"><div class="fx-book-ic" style="--cv:linear-gradient(135deg,#F59E0B,#EC4899)"><span class="em">🌟</span><span class="ty">للأطفال</span></div></div>
+            <div class="fx-txt"><div class="fx-name">تفسير القرآن للأطفال</div><div class="fx-meta">مقسم بالأجزاء · ٣٠ جزء</div></div>
+            <div class="fx-col c-type">تفسير</div><div class="fx-col c-size">114 سورة</div><div class="fx-col c-date">—</div>
+            <div class="fx-foot"></div>
         </a>`;
     }
     const listHead = () => `<div class="fx-lhead" aria-hidden="true"><span class="h-name">الاسم</span><span class="c-type">النوع</span><span class="c-size">الحجم</span><span class="c-date">اتضاف</span><span class="h-act"></span></div>`;
@@ -1662,7 +1672,7 @@ export function initBooksPage() {
     })();
 
     // v36: «مكتبتي» في الاحترافية بس: في البداية الكتب القديمة بتفضل موجودة وتتفتح، بس الرفع والإضافة مقفولين
-    import('./plan.js?v=66').then(({ getTier }) => getTier()).then((tier) => {
+    import('./plan.js?v=67').then(({ getTier }) => getTier()).then((tier) => {
         if (tier !== 'starter') return;
         const sec = document.getElementById('books-section');
         if (!sec || document.getElementById('lib-plan-note')) return;

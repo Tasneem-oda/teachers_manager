@@ -4,9 +4,9 @@
  *  - searchFeatures(q): بحث في فهرس المزايا (عربي من غير تشكيل/همزات، وكلمات مرادفة)
  *  - openSearch(q): نافذة بحث سريعة (من زرار 🔍 في الهيدر، أو Ctrl+K، أو "/")
  */
-import { icon } from './icons.js?v=66';
-import { CONFIG } from './config.js?v=66';
-import { hasSubject } from './subjects.js?v=66';
+import { icon } from './icons.js?v=67';
+import { CONFIG } from './config.js?v=67';
+import { hasSubject } from './subjects.js?v=67';
 
 export const normAr = (t) => String(t || '').toLowerCase()
     .replace(/[ً-ْـٰ]/g, '')
@@ -48,6 +48,8 @@ export const FEATURES = [
     { t: '«اسأل الكتاب»', d: 'اسأل أي سؤال والإجابة من كتابك', k: 'اسال الكتاب سؤال ذكاء اصطناعي شات كتاب', h: 'books.html', ic: 'messageSquare', pro: true },
     { t: 'أدوات الشرح والسبورة', d: 'قلم وهايلايتر وليزر وزوم وسبورة بيضا على الكتاب أو المصحف', k: 'سبوره قلم ليزر هايلايتر زوم شرح ادوات رسم', h: 'books.html', ic: 'pen', pro: true, tip: 'افتح أي كتاب ← "أدوات الشرح"' },
     { t: 'أكتر من كتاب جنب بعض', d: 'افتح كتابين وبدّل بينهم أو اعرضهم جنب بعض', k: 'كتابين تبويب جنب بعض تقسيم شاشه', h: 'books.html', ic: 'grid', tip: 'افتح كتاب ← "كتاب كمان"' },
+    { t: 'تفسير القرآن', d: 'التفسير الميسر والجلالين والسعدي جوه المصحف: دوس «تفسير» أو المس أي آية', k: 'تفسير تفسير الايه معنى الايه الميسر الجلالين السعدي شرح الايات', h: 'mushaf.html', ic: 'bookOpen', s: ['quran', 'islamic'] },
+    { t: 'تفسير القرآن للأطفال', d: 'كتاب تفسير مبسط مقسم بالأجزاء، تبعته للطالب', k: 'تفسير اطفال اولاد جزء عم معاني السور قصص القران للاطفال كتاب', h: 'kids-tafsir.html', ic: 'star', s: ['quran', 'islamic'] },
     { t: 'المصحف الشريف', d: 'المصحف بخط المدينة وتقليب الصفحات', k: 'مصحف قران سوره ايه حفظ تسميع', h: 'mushaf.html', ic: 'star', s: ['quran'] },
     { t: 'البحث في الآيات والسور', d: 'اكتب كلمة أو رقم آية وروح لها على طول', k: 'بحث ايه سوره رقم ايه قران', h: 'mushaf.html', ic: 'search', tip: 'في المصحف ← "الآيات"', s: ['quran'] },
     { t: 'المصحف في تاب منفصل', d: 'افتحه في تاب لوحده وانت شغال في الحصة', k: 'مصحف تاب جديد نافذه منفصله', h: 'mushaf.html?tab=1', ic: 'externalLink', s: ['quran'] },
@@ -109,7 +111,7 @@ export function featureHtml(f, i, sel) {
 /** تنفيذ ضغطة على نتيجة ميزة ليها action (مش لينك) */
 export function runFeatureAction(act) {
     if (act === 'contact') {
-        import('./hub.js?v=66').then((m) => m.openContact()).catch(() => { window.open(`https://wa.me/${CONFIG.SUPPORT_WHATSAPP}`, '_blank', 'noopener'); });
+        import('./hub.js?v=67').then((m) => m.openContact()).catch(() => { window.open(`https://wa.me/${CONFIG.SUPPORT_WHATSAPP}`, '_blank', 'noopener'); });
     }
 }
 
@@ -150,7 +152,7 @@ export function ensureSearchCss() {
 let students = null; let studentsLoading = null;
 function loadStudents() {
     if (students || studentsLoading) return studentsLoading || Promise.resolve();
-    studentsLoading = import('./api.js?v=66').then(({ api }) => api.getStudents(1, 500))
+    studentsLoading = import('./api.js?v=67').then(({ api }) => api.getStudents(1, 500))
         .then((d) => { students = ((d && d.students) || []).map((s) => ({ ...s, _n: normAr(s.name) })); })
         .catch(() => { students = []; }).finally(() => { studentsLoading = null; });
     return studentsLoading;
@@ -158,7 +160,7 @@ function loadStudents() {
 let videos = null;
 function loadVideos() {
     if (videos) return Promise.resolve();
-    return import('./tutorials.js?v=66').then((m) => m.getVideos().then((items) => { videos = (items || []).filter((v) => m.fitsDevice(v)).map((v) => ({ ...v, _n: normAr(`${v.title} ${v.description || ''}`), _yt: m.youtubeId(v.youtube_id || v.url) })); }))
+    return import('./tutorials.js?v=67').then((m) => m.getVideos().then((items) => { videos = (items || []).filter((v) => m.fitsDevice(v)).map((v) => ({ ...v, _n: normAr(`${v.title} ${v.description || ''}`), _yt: m.youtubeId(v.youtube_id || v.url) })); }))
         .catch(() => { videos = []; });
 }
 
@@ -185,7 +187,7 @@ export function openSearch(initial = '') {
         const act = a.getAttribute('data-fs-act');
         try { window.tmTrack && window.tmTrack('feature_search_go', { q: inp.value.trim().slice(0, 40), to: act || a.getAttribute('href') }); } catch (e) { /* تجاهل */ }
         if (act) { close(); runFeatureAction(act); return; }
-        if (a.dataset.fsVideo) { close(); import('./tutorials.js?v=66').then((m) => m.openPlayer(videos.filter((v) => v.id === a.dataset.fsVideo || v._yt === a.dataset.fsVideo), a.dataset.fsVideo)).catch(() => { location.href = 'learn.html'; }); return; }
+        if (a.dataset.fsVideo) { close(); import('./tutorials.js?v=67').then((m) => m.openPlayer(videos.filter((v) => v.id === a.dataset.fsVideo || v._yt === a.dataset.fsVideo), a.dataset.fsVideo)).catch(() => { location.href = 'learn.html'; }); return; }
         if (a.target === '_blank') { window.open(a.href, '_blank', 'noopener'); close(); return; }
         location.href = a.href;
     };

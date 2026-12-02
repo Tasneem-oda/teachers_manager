@@ -202,3 +202,46 @@ html, body { margin: 0; height: 100%; background: var(--ms-bg); font-family: 'IB
 .ms-flipwrap.two .ms-cast { background: linear-gradient(to right, rgba(40, 25, 5, 0) 30%, rgba(40, 25, 5, .24) 50%, rgba(40, 25, 5, 0) 70%); }
 @media (prefers-reduced-motion: reduce) { .ms-flipwrap { display: none; } }
 .ms-face { box-shadow: 0 0 22px rgba(40, 25, 5, .16); border-radius: 6px; }
+
+/* v48: التفسير */
+.ms-tfb { gap: 6px; padding: 0 12px; font-size: .95rem; font-weight: 700; }
+.ms-tfb .ms-tfl { font-size: .9rem; }
+.ms-tafsir { position: absolute; z-index: 40; top: calc(52px + env(safe-area-inset-top, 0px)); bottom: calc(52px + env(safe-area-inset-bottom, 0px)); inset-inline-end: 0; width: min(420px, 94vw);
+    display: flex; flex-direction: column; background: var(--ms-paper); color: var(--ms-ink); border-inline-start: 2px solid var(--ms-frame); box-shadow: -10px 0 30px rgba(60,40,10,.18); animation: msTfIn .2s ease-out; }
+.ms-tafsir[hidden] { display: none; }
+@keyframes msTfIn { from { transform: translateX(-24px); opacity: .4; } to { transform: none; opacity: 1; } }
+.ms-tfhead { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #F6EDD6; border-bottom: 1px solid #E5D3A6; }
+.ms-tftitle { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
+.ms-tftitle b { color: var(--ms-green); font-size: 1rem; }
+.ms-tftitle small { color: #7A6A4A; font-size: .76rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-tfsel { height: 38px; border-radius: 10px; border: 1px solid #D9C48F; background: #FFFBF0; color: var(--ms-green); font: inherit; font-weight: 700; font-size: .85rem; padding: 0 8px; max-width: 46%; }
+.ms-tfhead .ms-ib { background: rgba(31,77,58,.08); color: var(--ms-green); }
+.ms-tfhead .ms-ib:hover { background: rgba(31,77,58,.16); }
+.ms-tflist { flex: 1; overflow-y: auto; padding: 8px 12px 16px; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; user-select: text; -webkit-user-select: text; }
+.ms-tfs { margin: 12px 0 6px; padding: 6px 10px; border-radius: 10px; background: var(--ms-green); color: #F7EBD0; font-weight: 700; text-align: center; font-size: .92rem; }
+.ms-tfi { padding: 10px 12px; margin: 6px 0; border-radius: 12px; border: 1px solid #EADBB4; background: #FFFDF6; cursor: pointer; transition: border-color .15s, background .15s; }
+.ms-tfi.on { border-color: var(--ms-frame); background: #FBF1D6; box-shadow: 0 0 0 2px rgba(201,165,90,.25); }
+.ms-tfa { margin: 0 0 6px; font-family: 'Amiri Quran', 'Traditional Arabic', serif; font-size: 1.15rem; line-height: 2.1; color: var(--ms-ink); }
+.ms-tft { margin: 0; font-size: .95rem; line-height: 1.95; color: #3A3326; }
+.ms-tfload { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 28px 10px; color: #7A6A4A; text-align: center; line-height: 1.8; }
+.ms-tfretry { margin-top: 6px; border: 0; border-radius: 10px; padding: 8px 16px; background: var(--ms-green); color: #F7EBD0; font: inherit; font-weight: 700; cursor: pointer; }
+.ms-tfkids { display: block; padding: 10px 12px; text-align: center; font-weight: 700; font-size: .9rem; color: var(--ms-green); text-decoration: none; border-top: 1px solid #E5D3A6; background: #F6EDD6; }
+.ms-tfkids:hover { background: #F0E3C2; }
+.ms-tchip { position: absolute; z-index: 35; border: 0; border-radius: 999px; padding: 8px 14px; background: var(--ms-green); color: #F7EBD0; font: inherit; font-weight: 700; font-size: .88rem; box-shadow: 0 6px 18px rgba(0,0,0,.22); cursor: pointer; white-space: nowrap; }
+.ms-tchip[hidden] { display: none; }
+.ms-night .ms-tafsir { background: #1E1A14; color: #EDE3C8; border-color: #5C4A26; }
+.ms-night .ms-tfhead, .ms-night .ms-tfkids { background: #2A241A; border-color: #4A3D24; }
+.ms-night .ms-tfi { background: #24201A; border-color: #3E3424; }
+.ms-night .ms-tfi.on { background: #33291A; }
+.ms-night .ms-tfa { color: #EDE3C8; } .ms-night .ms-tft { color: #D7CCB2; }
+.ms-night .ms-tfsel { background: #24201A; color: #E8D9B0; border-color: #4A3D24; }
+.ms-night .ms-tftitle b, .ms-night .ms-tfkids { color: #E8D9B0; }
+@media (max-width: 760px) {
+    .ms-tfb { padding: 0 9px; }
+    .ms-tfb .ms-tfl { display: none; }
+    .ms-tafsir { top: auto; bottom: 0; inset-inline: 0; width: 100%; height: min(72vh, 620px); border-inline-start: 0; border-top: 2px solid var(--ms-frame); border-radius: 18px 18px 0 0; box-shadow: 0 -10px 30px rgba(60,40,10,.22); padding-bottom: env(safe-area-inset-bottom, 0px); animation: msTfUp .22s ease-out; }
+    .ms-tfhead { border-radius: 18px 18px 0 0; }
+    @keyframes msTfUp { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
+}
+@media (min-width: 761px) and (max-width: 1100px) { .ms-tfb .ms-tfl { display: none; } }
+@media (min-width: 761px) { .ms-root.ms-tf-open .ms-mid { margin-inline-end: min(420px, 94vw); } }

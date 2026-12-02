@@ -8,8 +8,9 @@
  * v40: أدوات الشرح كلها (نفس أدوات الكتب): قلم/هايلايتر/أشكال/كتابة/علامات/ليزر/كشاف/مسطرة/زوم على جزء/قص آيات للسبورة/
  *      ملء الشاشة/إخفاء مؤقت/السبورة + تكبير الصفحات (أزرار، Ctrl+عجلة، قرص بصباعين، ضغطتين) + بحث في الآيات والذهاب لآية.
  */
-import { PresentTools } from './present-tools.js?v=66';
-import { isWhiteboardOpen } from './whiteboard.js?v=66';
+import { PresentTools } from './present-tools.js?v=67';
+import { isWhiteboardOpen } from './whiteboard.js?v=67';
+import { TAFSIRS, tafsirById, currentTafsir, setTafsir, pageTafsir, prefetchPages } from './tafsir.js?v=67';
 
 const QCF_BASES = ['https://cdn.jsdelivr.net/npm/quran-qcf4@1.1.0', 'https://cdn.jsdelivr.net/gh/MohamadHajjRabee/quran-qcf4@main'];
 const TEXT_API = 'https://api.alquran.cloud/v1/page';
@@ -250,6 +251,7 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
             <button type="button" class="ms-title" data-a="index" aria-label="فهرس السور"><b data-t="surah">الفاتحة</b><small data-t="juz">الجزء ١</small></button>
             <span class="ms-sp"></span>
             <div class="bv-tools ms-tools"></div>
+            <button type="button" class="ms-ib ms-tfb" data-a="tafsir" aria-label="تفسير الصفحة دي" title="التفسير (U)"><span aria-hidden="true">📖</span><span class="ms-tfl">تفسير</span></button>
             <button type="button" class="ms-ib" data-a="search" aria-label="ابحث في الآيات" title="ابحث في الآيات (/)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
             <button type="button" class="ms-ib" data-a="mark" aria-label="علامة على الصفحة دي" title="علامة">🔖</button>
             <button type="button" class="ms-ib ms-hide-xs" data-a="index" aria-label="الفهرس" title="الفهرس">☰</button>
@@ -278,6 +280,16 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
             <input type="search" class="ms-dsearch" placeholder="ابحث عن سورة…" data-dsearch aria-label="ابحث عن سورة" autocomplete="off">
             <div class="ms-dlist" data-dlist></div>
         </aside>
+        <aside class="ms-tafsir" data-tafsir hidden role="dialog" aria-label="تفسير القرآن الكريم">
+            <div class="ms-tfhead">
+                <div class="ms-tftitle"><b>📖 التفسير</b><small data-tfsub></small></div>
+                <select class="ms-tfsel" data-tfsel aria-label="اختار التفسير">${TAFSIRS.map((t) => `<option value="${t.id}">${t.name}</option>`).join('')}</select>
+                <button type="button" class="ms-ib" data-a="tafsir-close" aria-label="قفل التفسير">✕</button>
+            </div>
+            <div class="ms-tflist" data-tflist></div>
+            <a class="ms-tfkids" href="kids-tafsir.html" data-tfkids>🌟 تفسير القرآن للأطفال (مقسم بالأجزاء)</a>
+        </aside>
+        <button type="button" class="ms-tchip" data-a="tafsir-ayah" hidden>📖 تفسير الآية</button>
         <div class="ms-pop" data-pop hidden>
             <b>عرض المصحف</b>
             <label><input type="radio" name="ms-mode" value="qcf"> مصحف المدينة (زي المطبوع بالظبط)</label>
@@ -292,7 +304,7 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
     let hlKey = null;
     let tools = null;
 
-    const twoUp = () => window.innerWidth >= 1000 && window.innerWidth > window.innerHeight * 1.15 && !(tools && tools.dockOpen && window.innerWidth < 1180);
+    const twoUp = () => window.innerWidth >= 1000 && window.innerWidth > window.innerHeight * 1.15 && !(tools && tools.dockOpen && window.innerWidth < 1180) && !(root.classList.contains('ms-tf-open') && window.innerWidth < (tools && tools.dockOpen ? 1600 : 1440));
     const pagesFor = (p) => {
         if (!twoUp()) return [p];
         const right = p % 2 ? p : p - 1;
@@ -467,6 +479,7 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
         else if (!pagesFor(p).includes(state.page)) hlKey = null;
         state.page = p; save();
         header(p);
+        try { tfChip.hidden = true; if (tfOpen()) renderTafsir(hl || undefined); else tfWarm(); } catch (e) { /* التفسير لسه ماتجهزش */ }
         const my = ++token;
         const list = pagesFor(p);
         if (tools) { try { tools.ctrl.flush(); } catch (e) { /* تجاهل */ } }
@@ -585,6 +598,7 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
         }, quranIdx ? 120 : 30);
     }
     const openDrawer = (tab) => {
+        try { tfChip.hidden = true; } catch (e) { /* تجاهل */ }
         if (tab && tab !== dtab) { dtab = tab; $('[data-dsearch]').value = ''; }
         $('[data-drawer]').hidden = false;
         $('[data-pop]').hidden = true;
@@ -651,8 +665,84 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
         return { src: c.toDataURL('image/png'), w: c.width, h: c.height };
     }
 
+    // ------------------------------------------------------------------ v48: التفسير
+    const tfBox = $('[data-tafsir]');
+    const tfChip = $('.ms-tchip');
+    let tfFocus = null;
+    let tfToken = 0;
+    const tfOpen = () => !tfBox.hidden;
+    async function renderTafsir(focus) {
+        if (focus !== undefined) tfFocus = focus;
+        const list = $('[data-tflist]');
+        const pages = pagesFor(state.page);
+        const id = currentTafsir();
+        $('[data-tfsel]').value = id;
+        $('[data-tfsub]').textContent = `${tafsirById(id).name} · ${pages.length > 1 ? `صفحة ${ar(pages[0])}–${ar(pages[1])}` : `صفحة ${ar(pages[0])}`}`;
+        const my = ++tfToken;
+        list.innerHTML = '<div class="ms-tfload"><span class="ms-spin"></span> جاري تحميل التفسير…</div>';
+        try {
+            const rows = (await Promise.all(pages.map((n) => pageTafsir(n, id)))).flat();
+            if (my !== tfToken) return;
+            let lastS = 0;
+            list.innerHTML = rows.map((r) => {
+                const head = r.s !== lastS ? `<div class="ms-tfs">سورة ${esc(SURAHS[r.s - 1] || '')}</div>` : '';
+                lastS = r.s;
+                return `${head}<article class="ms-tfi ${`${r.s}:${r.a}` === tfFocus ? 'on' : ''}" data-tfk="${r.s}:${r.a}">
+                    ${r.ayah ? `<p class="ms-tfa">${esc(r.ayah)} <span class="ms-num">﴿${ar(r.a)}﴾</span></p>` : `<p class="ms-tfa"><span class="ms-num">﴿${ar(r.a)}﴾</span></p>`}
+                    <p class="ms-tft">${esc(r.text || 'التفسير مش متاح للآية دي في المصدر ده. جرّب تفسير تاني من فوق.')}</p></article>`;
+            }).join('') || '<div class="ms-tfload">مفيش آيات في الصفحة دي.</div>';
+            const on = tfFocus && list.querySelector(`[data-tfk="${tfFocus}"]`);
+            if (on) on.scrollIntoView({ block: 'start' }); else list.scrollTop = 0;
+            prefetchPages([pages[0] - 1, pages[pages.length - 1] + 1], id);
+        } catch (e) {
+            if (my !== tfToken) return;
+            list.innerHTML = '<div class="ms-tfload">مقدرناش نجيب التفسير. اتأكد من النت وجرّب تاني.<br><button type="button" class="ms-tfretry" data-a="tafsir">حاول تاني</button></div>';
+        }
+    }
+    // اللوحة على الكمبيوتر بتاخد مكانها جنب المصحف (مش فوقه): نعيد حساب المقاس وعدد الصفحات
+    const tfRelayout = () => requestAnimationFrame(() => { size(); const two = twoUp(); if (two !== lastTwo) { lastTwo = two; show(state.page); } else refitAll(); });
+    function openTafsir(focus) {
+        tfBox.hidden = false; tfChip.hidden = true;
+        root.classList.add('ms-tf-open');
+        tfRelayout();
+        $('[data-a="tafsir"]').classList.add('on');
+        renderTafsir(focus === undefined ? null : focus);
+        try { (window.dataLayer = window.dataLayer || []).push({ event: 'tafsir_open' }); } catch (e) { /* تجاهل */ }
+    }
+    function closeTafsir() {
+        tfBox.hidden = true; root.classList.remove('ms-tf-open');
+        tfRelayout();
+        $('[data-a="tafsir"]').classList.remove('on');
+    }
+    $('[data-tfsel]').addEventListener('change', (e) => { setTafsir(e.target.value); renderTafsir(); });
+    tfBox.addEventListener('click', (e) => {
+        const it = e.target.closest('[data-tfk]');
+        if (it) { hlKey = it.dataset.tfk; tfFocus = hlKey; applyHighlight(true); tfBox.querySelectorAll('.ms-tfi.on').forEach((x) => x.classList.remove('on')); it.classList.add('on'); }
+    });
+    // لمس آية في الصفحة ← زرار صغير "تفسير الآية" جنبها
+    spread.addEventListener('click', (e) => {
+        const w = e.target.closest('[data-vk]');
+        if (!w || (tools && tools.ctrl && tools.ctrl.tool)) { tfChip.hidden = true; return; }
+        const vk = w.dataset.vk;
+        hlKey = vk; applyHighlight();
+        if (tfOpen()) { renderTafsir(vk); return; }
+        const rr = root.getBoundingClientRect();
+        const wr = w.getBoundingClientRect();
+        tfChip.dataset.vk = vk;
+        const pgEl = w.closest('[data-p]'); tfChip.dataset.p = pgEl ? pgEl.dataset.p : '';
+        tfChip.hidden = false;
+        const cw = tfChip.offsetWidth || 130;
+        tfChip.style.left = `${Math.max(8, Math.min(rr.width - cw - 8, wr.left - rr.left + wr.width / 2 - cw / 2))}px`;
+        tfChip.style.top = `${Math.max(60, wr.top - rr.top - 46)}px`;
+        clearTimeout(tfChip._t); tfChip._t = setTimeout(() => { tfChip.hidden = true; }, 7000);
+    });
+    // التفسير جاهز قبل ما يتطلب: نحمّل تفسير الصفحة في الخلفية بعد ما تفتح
+    let tfIdle = null;
+    const tfWarm = () => { clearTimeout(tfIdle); tfIdle = setTimeout(() => prefetchPages(pagesFor(state.page)), 1200); };
+
     // ------------------------------------------------------------------ الأحداث
     root.addEventListener('click', (e) => {
+        if (!tfChip.hidden && !e.target.closest('.ms-tchip') && !e.target.closest('[data-spread]')) tfChip.hidden = true;
         const a = e.target.closest('[data-a]');
         const pg = e.target.closest('[data-page]');
         const ay = e.target.closest('[data-ayah]');
@@ -676,6 +766,9 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
         }
         if (!a) { if (!e.target.closest('[data-pop]')) $('[data-pop]').hidden = true; return; }
         const act = a.dataset.a;
+        if (act === 'tafsir') { if (tfOpen() && !a.classList.contains('ms-tfretry')) closeTafsir(); else openTafsir(); return; }
+        if (act === 'tafsir-close') { closeTafsir(); return; }
+        if (act === 'tafsir-ayah') { const pg = Number(tfChip.dataset.p); if (pg && pagesFor(state.page).includes(pg)) { state.page = pg; save(); header(pg); } openTafsir(tfChip.dataset.vk || null); return; }
         if (act === 'next') next();
         else if (act === 'prev') prev();
         else if (act === 'index') openDrawer(dtab === 'a' ? 's' : dtab);
@@ -726,6 +819,8 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
         else if (e.key === '/' || e.code === 'Slash') { e.preventDefault(); openDrawer('a'); }
         else if (e.code === 'KeyG') { e.preventDefault(); go.focus(); go.select(); }
         else if (e.code === 'KeyI') { e.preventDefault(); openDrawer('s'); }
+        else if (e.code === 'KeyU' && !e.shiftKey) { e.preventDefault(); if (tfOpen()) closeTafsir(); else openTafsir(hlKey || undefined); }
+        else if (e.key === 'Escape' && tfOpen()) { closeTafsir(); }
         else if (e.key === 'Escape') { $('[data-pop]').hidden = true; if (zoom > 1.01) setZoom(1); else if (hlKey) { hlKey = null; applyHighlight(); } }
     });
     // ضغطتين على الصفحة: تكبير ×٢ مكانها (وضغطتين تاني ترجّع الحجم العادي)

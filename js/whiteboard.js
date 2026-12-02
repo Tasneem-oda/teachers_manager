@@ -5,11 +5,11 @@
  * • كل صفحة بتتحفظ تلقائيًا لكل طالب/مجموعة (lesson-tools)، وترجع زي ما هي الحصة الجاية.
  * • تقدر تصدّر الصفحة صورة وتبعتها للطالب.
  */
-import { api } from './api.js?v=66';
-import { ErrorHandler, cleanMsg } from './utils.js?v=66';
-import { icon } from './icons.js?v=66';
-import { isStarterCached, proOnly } from './plan.js?v=66';
-import { W, InkLayer, InkController, ToolDock, handleInkKey, BOARD_BGS, boardBgSvg, isDarkBg, renderItem, LaserPointer, confirmIn } from './annotate.js?v=66';
+import { api } from './api.js?v=67';
+import { ErrorHandler, cleanMsg } from './utils.js?v=67';
+import { icon } from './icons.js?v=67';
+import { isStarterCached, proOnly } from './plan.js?v=67';
+import { W, InkLayer, InkController, ToolDock, handleInkKey, BOARD_BGS, boardBgSvg, isDarkBg, renderItem, LaserPointer, confirmIn } from './annotate.js?v=67';
 
 const RATIO = 0.625;   // 16:10
 const H = W * RATIO;
