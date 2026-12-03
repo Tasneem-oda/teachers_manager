@@ -3,9 +3,9 @@
  * - الرسم على canvas يدوي (من غير مكتبات): عربي من اليمين للشمال مع لف السطور
  * - مشاركة الصورة (واتساب أو غيره) من الموبايل، أو تحميل/نسخ على الكمبيوتر
  */
-import { icon } from './icons.js?v=68';
-import { ErrorHandler } from './utils.js?v=68';
-import { isStarterCached, proOnly } from './plan.js?v=68';
+import { icon } from './icons.js?v=69';
+import { ErrorHandler } from './utils.js?v=69';
+import { isStarterCached, proOnly } from './plan.js?v=69';
 
 const W = 1080;
 const PAD = 64;

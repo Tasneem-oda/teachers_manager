@@ -135,3 +135,48 @@ a { color: inherit; }
     .kc-card, .kc-sum, .kc-learn { break-inside: avoid; }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* v50: صور حقيقية بدل الإيموجي + موبايل أحسن */
+.kc-im { display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+.kc-pic { width: calc(84px * var(--kc-fs)); height: calc(84px * var(--kc-fs)); display: inline-flex; align-items: center; justify-content: center; font-size: calc(2.9rem * var(--kc-fs)); padding: 6px; border-radius: 22px; background: radial-gradient(circle at 50% 60%, var(--tb) 0 62%, transparent 63%); filter: drop-shadow(0 6px 8px rgba(0,0,0,.12)); }
+.kc-tem { padding: 5px; }
+.kc-d1, .kc-d3 { width: 40px; height: 40px; }
+.kc-d2 { width: 64px; height: 64px; font-size: 0; }
+.kc-kid { width: 92px; height: 92px; font-size: 0; }
+.kc-boy { display: flex; align-items: flex-end; gap: 2px; width: 82px; height: 52px; bottom: 6px; }
+.kc-boy .kc-im { width: 48px; height: 48px; }
+.kc-boy .kc-im-sm { width: 30px; height: 30px; }
+.kc-card { transition: transform .15s, box-shadow .15s; }
+.kc-card:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(0,0,0,.07); }
+@media (max-width: 600px) {
+    .kc-bar { gap: 4px; padding-inline: 8px; }
+    .kc-brand b { font-size: .92rem; }
+    .kc-poster { padding: 12px 10px 16px; }
+    .kc-d2 { width: 44px; height: 44px; }
+    .kc-kid { width: 60px; height: 60px; }
+    .kc-sign { margin-top: 32px; border-radius: 14px; }
+    .kc-ribbon { font-size: calc(.9rem * var(--kc-fs)); padding: 5px 16px; }
+    .kc-scroll { margin: 14px 12px 0; padding: 12px 14px; }
+    .kc-basm { font-size: calc(1.2rem * var(--kc-fs)); }
+    .kc-ayat { font-size: calc(1.22rem * var(--kc-fs)); line-height: 2.15; }
+    .kc-pill { font-size: calc(1.2rem * var(--kc-fs)); padding: 6px 22px; margin: 20px auto 16px; }
+    /* الكروت على الموبايل: الصورة جنب المعنى (أسهل في القراية وأقصر) */
+    .kc-cards { grid-template-columns: 1fr; gap: 12px; }
+    .kc-card { flex-direction: row; align-items: center; text-align: start; gap: 10px; padding: 12px 10px 12px 12px; border-radius: 18px; }
+    .kc-no { top: -9px; inset-inline-start: -4px; width: 30px; height: 30px; font-size: .9rem; }
+    .kc-pic { flex: 0 0 auto; width: calc(66px * var(--kc-fs)); height: calc(66px * var(--kc-fs)); border-radius: 16px; padding: 4px; }
+    .kc-say { flex: 1; min-width: 0; font-size: calc(.98rem * var(--kc-fs)); line-height: 1.75; padding: 9px 12px; }
+    .kc-bottom { margin-top: 30px; }
+    .kc-sum p { padding-inline-end: 0; padding-bottom: 40px; }
+    .kc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kc-tile { gap: 6px; min-height: 96px; justify-content: center; }
+    .kc-tem { width: 50px; height: 50px; }
+    .kc-tt b { font-size: .95rem; }
+    .kc-hero { padding: 18px 12px; }
+    .kc-hero .kc-btn { flex: 1 1 100%; }
+    .kc-pager { position: sticky; bottom: 0; z-index: 5; margin: 14px -10px 0; padding: 10px; padding-bottom: max(10px, env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(251,239,217,0), #FBEFD9 30%); flex-wrap: nowrap; }
+    .kc-pager .kc-btn { flex: 1 1 0; min-width: 0; font-size: .9rem; padding: 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 400px) { .kc-print { display: none; } .kc-cards { grid-template-columns: 1fr; } }
+@media (prefers-color-scheme: dark) and (max-width: 600px) { .kc-pager { background: linear-gradient(180deg, rgba(23,20,15,0), #17140F 30%); } }
+@media (max-width: 600px) { .kc-learn { padding-top: 12px; } .kc-learn .kc-pill-sm { margin: -30px auto 12px; } }

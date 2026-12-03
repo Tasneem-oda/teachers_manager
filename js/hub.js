@@ -6,8 +6,8 @@
  * - رسالة تلقائية واحدة بالكتير في الجلسة (زي: انضم لمجموعة المدرسين بعد أول حصة)
  * - مابيظهرش أي حاجة في صفحة الحصة (المدرس بيشرح)
  */
-import { CONFIG } from './config.js?v=68';
-import { api } from './api.js?v=68';
+import { CONFIG } from './config.js?v=69';
+import { api } from './api.js?v=69';
 
 const SS_KEY = 'tm_hub_hello_v1';
 const LS_SHOWN = 'tm_journey_local_v1';
@@ -31,6 +31,8 @@ function ensureCss() {
 .an-body{padding:1rem 1.2rem 1.2rem;max-height:62vh;overflow:auto}
 .an-text{white-space:pre-wrap;line-height:1.9;font-size:.95rem;color:var(--text-primary);margin:0 0 .8rem}
 .an-text a{color:var(--primary);font-weight:700;word-break:break-all}
+.an-perks{list-style:none;margin:0 0 1rem;padding:0;display:grid;gap:.45rem}
+.an-perks li{padding:.55rem .8rem;border-radius:12px;background:var(--bg-secondary,#F4F7F5);border:1px solid var(--border-color,#E5E7EB);font-size:.92rem;line-height:1.6;font-weight:600}
 .an-media{display:flex;flex-direction:column;gap:.6rem;margin-bottom:.8rem}
 .an-media img,.an-media video{width:100%;border-radius:12px;display:block;background:#eee}
 .an-yt{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000;border:0;cursor:pointer;padding:0;display:block}
@@ -181,9 +183,11 @@ function mountBanner(list) {
 // ------------------------------------------------------------------ الرسايل التلقائية (رحلة المدرس)
 const NUDGES = [
     {
-        key: 'community', when: (c, v) => c.lessons >= 1 && v >= 2, modal: true,
+        // v50: من خامس مرة يدخل فيها البرنامج وبعد ما يخلّص أول حصة ← تظهر أول ما يدخل (قبل أي حاجة تانية)
+        key: 'community', when: (c, v) => c.lessons >= 1 && v >= 5, modal: true, priority: true,
         em: '🤝', title: 'انضم لمجموعة المدرسين على واتساب',
-        text: 'ما شاء الله، بدأت تسجّل حصصك 👏 في المجموعة بنشارك أفكار للحصص، وبنرد على أي سؤال بسرعة، وبتعرف التحديثات الجديدة قبل أي حد.',
+        text: 'ما شاء الله، بدأت تسجّل حصصك 👏 تعالى انضم لمجموعة مدرسين Teachers Manager على واتساب:',
+        perks: ['💡 أفكار وتجارب من مدرسين زيك للحصص', '⚡ رد سريع على أي سؤال أو مشكلة', '🆕 تعرف التحديثات والمزايا الجديدة قبل أي حد', '🗳️ رأيك بيفرق: اقترح وإحنا بننفّذ'],
         cta: 'انضم للمجموعة', url: () => CONFIG.COMMUNITY_URL, external: true
     },
     { key: 'first_student', when: (c, v) => c.students === 0 && v >= 2, em: '👤', title: 'ابدأ بأول طالب', text: 'ضيف طالب واحد بس (الاسم كفاية) وجرّب البرنامج معاه. بتاخد أقل من دقيقة.', cta: 'ضيف طالب', url: () => 'students.html' },
@@ -198,7 +202,7 @@ function markLocal(key, patch) {
     all[key] = { ...(all[key] || {}), ...patch };
     try { localStorage.setItem(LS_SHOWN, JSON.stringify(all)); } catch (e) { /* تجاهل */ }
 }
-function pickNudge(data) {
+function pickNudge(data, onlyPriority = false) {
     const c = data.counts || {};
     const visits = (data.journey && data.journey.visits) || 1;
     const server = (data.journey && data.journey.shown) || {};
@@ -206,6 +210,7 @@ function pickNudge(data) {
     const now = Date.now();
     for (const n of NUDGES) {
         const s = { ...(server[n.key] || {}), ...(local[n.key] || {}) };
+        if (onlyPriority && !n.priority) continue;
         if (s.done) continue;
         if ((Number(s.n) || 0) >= 3) continue;
         if (s.snooze_until && Date.parse(s.snooze_until) > now) continue;
@@ -227,7 +232,7 @@ function showNudge(n) {
     if (n.modal) {
         const { m, close } = modal(`
             <div class="an-head" style="--a1:#1F6B4F;--a2:#25D366"><button type="button" class="an-x" aria-label="إغلاق">✕</button><span class="em">${n.em}</span><h2>${esc(n.title)}</h2></div>
-            <div class="an-body"><p class="an-text">${esc(n.text)}</p>
+            <div class="an-body"><p class="an-text">${esc(n.text)}</p>${n.perks ? `<ul class="an-perks">${n.perks.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
             <div class="an-btns" style="--a1:#1F6B4F;--a2:#25D366"><a class="btn an-cta" href="${esc(url)}" target="_blank" rel="noopener" data-go>${esc(n.cta)}</a><button type="button" class="btn btn-ghost" data-later>بعدين</button></div>
             <p style="margin:.7rem 0 0;text-align:center"><button type="button" data-never style="border:0;background:none;color:var(--text-light);font:inherit;font-size:.78rem;cursor:pointer;text-decoration:underline">أنا في المجموعة بالفعل</button></p></div>`, { cls: 'an-modal', label: n.title });
         m.querySelector('[data-go]').addEventListener('click', () => { mark(n, 'done'); setTimeout(close, 300); });
@@ -272,7 +277,7 @@ export function openContact() {
         const it = e.target.closest('[data-ct]');
         if (!it) return;
         track('contact_click', { kind: it.dataset.ct });
-        if (it.dataset.ct === 'suggest') { close(); import('./suggestions.js?v=68').then((s) => s.openSuggestionModal && s.openSuggestionModal()).catch(() => {}); return; }
+        if (it.dataset.ct === 'suggest') { close(); import('./suggestions.js?v=69').then((s) => s.openSuggestionModal && s.openSuggestionModal()).catch(() => {}); return; }
         if (it.dataset.ct === 'community') markLocal('community', { done: 'done' });
         setTimeout(close, 300);
     });
@@ -303,6 +308,17 @@ export async function initHub() {
         if (a) { showAnnouncement(a); try { history.replaceState(null, '', location.pathname); } catch (e) { /* تجاهل */ } return; }
     }
     if (onLesson()) return;
+    // v50: رسالة المجموعة أول ما يدخل (خامس مرة + خلّص أول حصة) — قبل الإشعارات
+    if (!sessionStorage.getItem('tm_nudge_done')) {
+        const pn = pickNudge(data, true);
+        if (pn) {
+            try { sessionStorage.setItem('tm_nudge_done', '1'); } catch (e) { /* تجاهل */ }
+            const tryShow = (left) => { if (!document.querySelector('.modal.active')) showNudge(pn); else if (left > 0) setTimeout(() => tryShow(left - 1), 1500); };
+            setTimeout(() => tryShow(6), 1200);
+            if (anns.length) mountBanner(anns);   // الإشعارات تفضل موجودة كشريط في الرئيسية
+            return;
+        }
+    }
     const fresh = anns.filter((a) => !a.seen && a.show_in_app !== false);
     if (fresh.length) {
         let i = 0;

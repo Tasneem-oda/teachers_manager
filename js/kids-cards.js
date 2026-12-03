@@ -3,9 +3,13 @@
  * كل سورة لوحة ملوّنة: يافطة باسم السورة ← الآيات في ورقة قديمة ← «معنى السورة» كروت مرقّمة لكل آية برسمة ومعنى بسيط
  * ← «خلاصة السورة» و«ماذا نتعلم من السورة؟». تتطبع أو تتبعت لينك للطالب (من غير تسجيل دخول)
  */
-import { CARDS, CARD_SURAHS } from './kids-cards-data.js?v=68';
-import { KIDS, SURAH_NAMES, AYAHS } from './kids-tafsir-data.js?v=68';
-import { surahText } from './tafsir.js?v=68';
+import { CARDS, CARD_SURAHS } from './kids-cards-data.js?v=69';
+import { KIDS, SURAH_NAMES, AYAHS } from './kids-tafsir-data.js?v=69';
+import { surahText } from './tafsir.js?v=69';
+import { imgFor } from './kids-img.js?v=69';
+
+/** صورة حقيقية للرسمة (ولو مش موجودة: الإيموجي) */
+const pic = (em, cls = '') => { const u = imgFor(em); return u ? `<img class="kc-im ${cls}" src="${u}" alt="" loading="lazy" decoding="async" draggable="false">` : `<span class="kc-em ${cls}">${em}</span>`; };
 
 const ar = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -33,7 +37,7 @@ export function mountKidsCards(root) {
             <a class="kc-ib kc-other" href="kids-tafsir.html" title="تفسير القرآن للأطفال بالأجزاء"><span aria-hidden="true">📖</span><span class="kc-hide-xs">بالأجزاء</span></a>
             <button type="button" class="kc-ib" data-a="fs-" aria-label="تصغير الخط">ص-</button>
             <button type="button" class="kc-ib" data-a="fs+" aria-label="تكبير الخط">ك+</button>
-            <button type="button" class="kc-ib" data-a="print" aria-label="اطبع"><span aria-hidden="true">🖨️</span><span class="kc-hide-xs">اطبع</span></button>
+            <button type="button" class="kc-ib kc-print" data-a="print" aria-label="اطبع"><span aria-hidden="true">🖨️</span><span class="kc-hide-xs">اطبع</span></button>
             <button type="button" class="kc-ib" data-a="share" aria-label="انسخ لينك الصفحة"><span aria-hidden="true">🔗</span><span class="kc-hide-xs">شارك</span></button>
         </header>
         <main class="kc-main" data-main tabindex="-1"></main>
@@ -46,7 +50,7 @@ export function mountKidsCards(root) {
         const list = orderedSurahs();
         main.innerHTML = `
             <section class="kc-hero">
-                <span class="kc-deco kc-d1" aria-hidden="true">🌼</span><span class="kc-deco kc-d2" aria-hidden="true">🕌</span><span class="kc-deco kc-d3" aria-hidden="true">🌸</span>
+                <span class="kc-deco kc-d1" aria-hidden="true">${pic('🌼')}</span><span class="kc-deco kc-d2" aria-hidden="true">${pic('🕌')}</span><span class="kc-deco kc-d3" aria-hidden="true">${pic('🌸')}</span>
                 <div class="kc-sign kc-sign-sm"><b>القرآن المصوّر</b></div>
                 <div class="kc-ribbon">معاني السور ببساطة للأطفال 🤍</div>
                 <p>الفاتحة وجزء عمّ: كل آية ليها كارت برسمة ومعنى سهل، وفي الآخر خلاصة السورة ونتعلم منها إيه.</p>
@@ -57,7 +61,7 @@ export function mountKidsCards(root) {
             </section>
             <div class="kc-listhead"><h2>السور</h2><button type="button" class="kc-chip" data-a="order">${pref.order === 'naba' ? '↕️ رتّب من الناس' : '↕️ رتّب من النبأ'}</button></div>
             <div class="kc-grid">${list.map((s, i) => `<a class="kc-tile t-${TONES[i % TONES.length]}" href="#s=${s}">
-                <span class="kc-tem" aria-hidden="true">${KIDS[s - 1][4]}</span>
+                <span class="kc-tem" aria-hidden="true">${pic(KIDS[s - 1][4])}</span>
                 <span class="kc-tt"><b>سورة ${esc(SURAH_NAMES[s - 1])}</b><small>${ayat(AYAHS[s - 1])}</small></span>
             </a>`).join('')}</div>
             ${foot()}`;
@@ -76,8 +80,8 @@ export function mountKidsCards(root) {
         const next = i < list.length - 1 ? list[i + 1] : 0;
         main.innerHTML = `
             <article class="kc-poster" aria-label="سورة ${esc(name)}">
-                <span class="kc-deco kc-d2" aria-hidden="true">🕌</span>
-                <span class="kc-deco kc-kid" aria-hidden="true">🧕</span>
+                <span class="kc-deco kc-d2" aria-hidden="true">${pic('🕌')}</span>
+                <span class="kc-deco kc-kid" aria-hidden="true">${pic('🧕')}</span>
                 <div class="kc-sign"><b>سورة ${esc(name)}</b></div>
                 <div class="kc-ribbon">معناها ببساطة للأطفال 🤍</div>
                 <section class="kc-scroll" aria-label="آيات السورة">
@@ -87,11 +91,11 @@ export function mountKidsCards(root) {
                 <h2 class="kc-pill">🌼 معنى السورة</h2>
                 <div class="kc-cards">${cards.map(([em, tx], j) => `<div class="kc-card t-${TONES[j % TONES.length]}">
                     <span class="kc-no">${ar(j + 1)}</span>
-                    <span class="kc-pic" aria-hidden="true">${em}</span>
+                    <span class="kc-pic" aria-hidden="true">${pic(em)}</span>
                     <p class="kc-say">${esc(tx)}</p>
                 </div>`).join('')}</div>
                 <div class="kc-bottom">
-                    <section class="kc-sum"><h3 class="kc-tag">خلاصة السورة</h3><p>${esc(k[2])}</p><span class="kc-deco kc-boy" aria-hidden="true">👦📖</span></section>
+                    <section class="kc-sum"><h3 class="kc-tag">خلاصة السورة</h3><p>${esc(k[2])}</p><span class="kc-deco kc-boy" aria-hidden="true">${pic('👦')}${pic('📖', 'kc-im-sm')}</span></section>
                     <section class="kc-learn"><h3 class="kc-pill kc-pill-sm">ماذا نتعلم من السورة؟</h3><ul>${k[3].map((l) => `<li>${esc(l)}</li>`).join('')}</ul></section>
                 </div>
                 <p class="kc-meta">${esc(k[1])} · ${ayat(AYAHS[s - 1])} · معنى اسمها: ${esc(k[0].split(':').slice(1).join(':').trim() || k[0])}</p>
