@@ -292,3 +292,4 @@ html[dir="rtl"] select.fx-sort { padding: 0 .75rem 0 2rem !important; }
 .up-ana b { font-size: .9rem; }
 .up-ana small { color: var(--text-secondary, #6b6475); font-size: .78rem; line-height: 1.6; }
 .up-ana:has(input:checked) { border-color: var(--primary); }
+.fx-tile.kids-tf .fx-ico { background: linear-gradient(180deg, #FFF6E5, #FDEBD3); }
