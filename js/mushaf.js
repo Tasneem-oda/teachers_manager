@@ -8,9 +8,9 @@
  * v40: أدوات الشرح كلها (نفس أدوات الكتب): قلم/هايلايتر/أشكال/كتابة/علامات/ليزر/كشاف/مسطرة/زوم على جزء/قص آيات للسبورة/
  *      ملء الشاشة/إخفاء مؤقت/السبورة + تكبير الصفحات (أزرار، Ctrl+عجلة، قرص بصباعين، ضغطتين) + بحث في الآيات والذهاب لآية.
  */
-import { PresentTools } from './present-tools.js?v=69';
-import { isWhiteboardOpen } from './whiteboard.js?v=69';
-import { TAFSIRS, tafsirById, currentTafsir, setTafsir, pageTafsir, prefetchPages } from './tafsir.js?v=69';
+import { PresentTools } from './present-tools.js?v=70';
+import { isWhiteboardOpen } from './whiteboard.js?v=70';
+import { TAFSIRS, tafsirById, currentTafsir, setTafsir, pageTafsir, prefetchPages } from './tafsir.js?v=70';
 
 const QCF_BASES = ['https://cdn.jsdelivr.net/npm/quran-qcf4@1.1.0', 'https://cdn.jsdelivr.net/gh/MohamadHajjRabee/quran-qcf4@main'];
 const TEXT_API = 'https://api.alquran.cloud/v1/page';
@@ -62,7 +62,7 @@ async function ensureFont(font) {
     if (!font || fontsLoaded.has(font)) return true;
     const base = qcfBase || QCF_BASES[0];
     const f = new FontFace(font, `url(${base}/fonts-woff2/${fontFile(font)}.woff2) format("woff2"), url(${base}/fonts/${fontFile(font)}.ttf) format("truetype")`, { display: 'block' });
-    await Promise.race([f.load(), new Promise((_, rej) => setTimeout(() => rej(new Error('font timeout')), 20000))]);
+    await Promise.race([f.load(), new Promise((_, rej) => setTimeout(() => rej(new Error('font timeout')), 40000))]);
     document.fonts.add(f);
     fontsLoaded.add(font);
     return true;
@@ -88,7 +88,8 @@ async function loadPage(n, mode = state.mode) {
                 await Promise.all([...fonts].map(ensureFont));
                 return { kind: 'qcf', data: j };
             } catch (e) {
-                // خطوط المصحف ماتحمّلتش: النص العثماني لنفس الصفحة
+                // خطوط المصحف ماتحمّلتش: النص العثماني لنفس الصفحة — ونرجع نجرّب الخط بعد دقيقة (مايتحفظش النص بداله للأبد)
+                setTimeout(() => { if (pageCache.get(key) === p) pageCache.delete(key); }, 60000);
                 return { kind: 'text', data: await textPage(n), fallback: true };
             }
         }
@@ -601,7 +602,7 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
         try { tfChip.hidden = true; } catch (e) { /* تجاهل */ }
         if (tab && tab !== dtab) { dtab = tab; $('[data-dsearch]').value = ''; }
         $('[data-drawer]').hidden = false;
-        $('[data-pop]').hidden = true;
+        $('.ms-pop').hidden = true;
         renderDrawer();
         if ((dtab === 'a' || dtab === 's') && window.matchMedia('(min-width: 700px)').matches) { try { $('[data-dsearch]').focus({ preventScroll: true }); } catch (e) { /* تجاهل */ } }
         if (dtab === 'a') loadQuranIndex().then(() => { if (!$('[data-drawer]').hidden && dtab === 'a') renderDrawer(); }).catch(() => {});
@@ -764,7 +765,7 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
             if (dtab === 'a') loadQuranIndex().then(() => { if (dtab === 'a' && !$('[data-drawer]').hidden) renderDrawer(); }).catch(() => {});
             return;
         }
-        if (!a) { if (!e.target.closest('[data-pop]')) $('[data-pop]').hidden = true; return; }
+        if (!a) { if (!e.target.closest('.ms-pop')) $('.ms-pop').hidden = true; return; }
         const act = a.dataset.a;
         if (act === 'tafsir') { if (tfOpen() && !a.classList.contains('ms-tfretry')) closeTafsir(); else openTafsir(); return; }
         if (act === 'tafsir-close') { closeTafsir(); return; }
@@ -783,13 +784,13 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
             if (i >= 0) state.marks.splice(i, 1); else state.marks.push(state.page);
             save(); header(state.page);
         } else if (act === 'settings') {
-            const pop = $('[data-pop]');
+            const pop = $('.ms-pop');
             pop.hidden = !pop.hidden;
             pop.querySelectorAll('[name="ms-mode"]').forEach((x) => { x.checked = x.value === state.mode; });
             pop.querySelector('[data-night]').checked = !!state.night;
         }
     });
-    $('[data-pop]').addEventListener('change', (e) => {
+    $('.ms-pop').addEventListener('change', (e) => {
         if (e.target.name === 'ms-mode') { state.mode = e.target.value; save(); show(state.page); }
         if (e.target.matches('[data-night]')) { V.onNight(e.target.checked); if (tools) { tools.night = state.night; tools.dock.refresh(); } }
     });
@@ -821,7 +822,7 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
         else if (e.code === 'KeyI') { e.preventDefault(); openDrawer('s'); }
         else if (e.code === 'KeyU' && !e.shiftKey) { e.preventDefault(); if (tfOpen()) closeTafsir(); else openTafsir(hlKey || undefined); }
         else if (e.key === 'Escape' && tfOpen()) { closeTafsir(); }
-        else if (e.key === 'Escape') { $('[data-pop]').hidden = true; if (zoom > 1.01) setZoom(1); else if (hlKey) { hlKey = null; applyHighlight(); } }
+        else if (e.key === 'Escape') { $('.ms-pop').hidden = true; if (zoom > 1.01) setZoom(1); else if (hlKey) { hlKey = null; applyHighlight(); } }
     });
     // ضغطتين على الصفحة: تكبير ×٢ مكانها (وضغطتين تاني ترجّع الحجم العادي)
     stage.addEventListener('dblclick', (e) => {
