@@ -1,0 +1,5 @@
+# Teachers Manager
+User-agent: *
+Allow: /
+
+Sitemap: https://teachers-manager.online/sitemap.xml
