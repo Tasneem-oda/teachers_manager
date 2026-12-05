@@ -8,9 +8,9 @@
  * v40: أدوات الشرح كلها (نفس أدوات الكتب): قلم/هايلايتر/أشكال/كتابة/علامات/ليزر/كشاف/مسطرة/زوم على جزء/قص آيات للسبورة/
  *      ملء الشاشة/إخفاء مؤقت/السبورة + تكبير الصفحات (أزرار، Ctrl+عجلة، قرص بصباعين، ضغطتين) + بحث في الآيات والذهاب لآية.
  */
-import { PresentTools } from './present-tools.js?v=71';
-import { isWhiteboardOpen } from './whiteboard.js?v=71';
-import { TAFSIRS, tafsirById, currentTafsir, setTafsir, pageTafsir, prefetchPages } from './tafsir.js?v=71';
+import { PresentTools } from './present-tools.js?v=72';
+import { isWhiteboardOpen } from './whiteboard.js?v=72';
+import { TAFSIRS, tafsirById, currentTafsir, setTafsir, pageTafsir, prefetchPages } from './tafsir.js?v=72';
 
 const QCF_BASES = ['https://cdn.jsdelivr.net/npm/quran-qcf4@1.1.0', 'https://cdn.jsdelivr.net/gh/MohamadHajjRabee/quran-qcf4@main'];
 const TEXT_API = 'https://api.alquran.cloud/v1/page';
@@ -569,15 +569,23 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
             }
         }));
         if (f && !manual) {
-            await Promise.race([loaded, new Promise((r) => setTimeout(r, 380))]);
+            // v52: الورقة ماتتقلبش على صفحة لسه بتحمّل (كانت بتبان علامة تحميل بدل الصفحة): بنستنى لحد ثانيتين ونص،
+            // ولو اتأخرت بيظهر «بنجهّز الصفحة…» فوق الصفحة الحالية
+            let waitChip = null;
+            const chipT = setTimeout(() => { if (flip === f) { waitChip = document.createElement('div'); waitChip.className = 'ms-wait'; waitChip.innerHTML = '<span class="ms-spin"></span> بنجهّز الصفحة…'; f.wrap.appendChild(waitChip); } }, 300);
+            await Promise.race([loaded, new Promise((r) => setTimeout(r, 2500))]);
+            clearTimeout(chipT);
+            if (waitChip) waitChip.remove();
             if (flip === f) { refreshFlipBack(); f.anims.forEach((a) => a.play()); f.done.then(() => { if (flip === f) endFlip(); }); }
         }
         await loaded;
         if (flip && flip === f) refreshFlipBack();
         if (my === token) applyHighlight(true);
         // تحميل اللي جاي مسبقًا
+        // تحميل مسبق لكام صفحة قدّام وورا (عشان التقليب يبان على الصفحة نفسها على طول)
         const nxt = list[list.length - 1] + 1;
-        [nxt, nxt + 1, list[0] - 1].filter((x) => x >= 1 && x <= TOTAL).forEach((x) => loadPage(x).catch(() => {}));
+        const ahead = twoUp() ? [nxt, nxt + 1, nxt + 2, nxt + 3] : [nxt, nxt + 1, nxt + 2];
+        [...ahead, list[0] - 1, list[0] - 2].filter((x) => x >= 1 && x <= TOTAL).forEach((x) => loadPage(x).catch(() => {}));
         try { window.tmTrack && window.tmTrack('mushaf_page', { page: p }); } catch (e) { /* تجاهل */ }
     }
 

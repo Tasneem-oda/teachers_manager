@@ -278,3 +278,5 @@ html, body { margin: 0; height: 100%; background: var(--ms-bg); font-family: 'IB
 .ms-cs-back { background: linear-gradient(to right, rgba(255, 252, 240, 0) 0%, rgba(255, 252, 240, .35) 45%, rgba(60, 40, 10, .18) 80%, rgba(40, 25, 5, .42) 100%); }
 .ms-night .ms-cflap { background: var(--ms-paper); }
 .ms-night .ms-cs-back { background: linear-gradient(to right, rgba(0, 0, 0, 0) 0%, rgba(255, 255, 255, .06) 45%, rgba(0, 0, 0, .3) 80%, rgba(0, 0, 0, .55) 100%); }
+.ms-wait { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 6; display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; background: rgba(31, 77, 58, .92); color: #F7EBD0; font-weight: 700; font-size: .85rem; box-shadow: 0 6px 16px rgba(0,0,0,.2); }
+.ms-wait .ms-spin { width: 14px; height: 14px; border-width: 2px; }

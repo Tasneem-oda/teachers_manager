@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=71">
+    <link rel="stylesheet" href="css/style.css?v=72">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -97,8 +97,8 @@
             .st-actions .btn { flex: 1; }
         }
     </style>
-    <link rel="stylesheet" href="css/v29.css?v=71">
-    <link rel="stylesheet" href="css/ui.css?v=71">
+    <link rel="stylesheet" href="css/v29.css?v=72">
+    <link rel="stylesheet" href="css/ui.css?v=72">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -253,17 +253,17 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=71"></script>
+    <script type="module" src="js/config.js?v=72"></script>
     <script type="module">
-        import { Auth } from './js/auth.js?v=71';
-        import { Storage, ErrorHandler, toLatinDigits } from './js/utils.js?v=71';
-        import { api } from './js/api.js?v=71';
-        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=71';
-        import { icon } from './js/icons.js?v=71';
-        import { CONFIG } from './js/config.js?v=71';
-        import { requestPermission, unlinkOnSignOut } from './js/notifications.js?v=71';
-        import { mountReminderControls } from './js/reminder-settings.js?v=71';
-        import { openDeleteAccount } from './js/account-delete.js?v=71';
+        import { Auth } from './js/auth.js?v=72';
+        import { Storage, ErrorHandler, toLatinDigits } from './js/utils.js?v=72';
+        import { api } from './js/api.js?v=72';
+        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=72';
+        import { icon } from './js/icons.js?v=72';
+        import { CONFIG } from './js/config.js?v=72';
+        import { requestPermission, unlinkOnSignOut } from './js/notifications.js?v=72';
+        import { mountReminderControls } from './js/reminder-settings.js?v=72';
+        import { openDeleteAccount } from './js/account-delete.js?v=72';
 
         // v32: الحالة الحقيقية (الجهاز متسجل فعلًا عند خدمة الإشعارات) مش بس "الإذن متاح"
         let pushHealth = null;
@@ -274,7 +274,7 @@
             el.textContent = 'جاري التأكد من الإشعارات على الجهاز ده...';
             btn.hidden = true;
             try {
-                const ph = await import('./js/push-health.js?v=71');
+                const ph = await import('./js/push-health.js?v=72');
                 pushHealth = await ph.checkPushHealth({ waitSdkMs: 10000 });
                 const t = ph.healthText(pushHealth);
                 el.innerHTML = `<b>${t.title}</b>${t.desc ? `<br><small>${t.desc}</small>` : ''}`;
@@ -293,7 +293,7 @@
             b.disabled = true;
             b.textContent = 'لحظة...';
             try {
-                const ph = await import('./js/push-health.js?v=71');
+                const ph = await import('./js/push-health.js?v=72');
                 await ph.fixNow(pushHealth || { state: 'default', p: ph.devicePlatform() }, requestPermission);
             } finally { b.disabled = false; b.textContent = label; }
             renderPushStatus();
@@ -302,7 +302,7 @@
 
         renderSidebar('settings');
         // v47: المواد + مواعيد الشغل + اختبار الشهر
-        import('./js/settings-v47.js?v=71').then((m) => m.mountV47Settings({ api })).catch(() => {});
+        import('./js/settings-v47.js?v=72').then((m) => m.mountV47Settings({ api })).catch(() => {});
         document.getElementById('ic-profile').innerHTML = icon('userCheck', { size: 18 });
         document.getElementById('ic-security').innerHTML = icon('lock', { size: 18 });
         document.getElementById('ic-notif').innerHTML = icon('bell', { size: 18 });
@@ -323,7 +323,7 @@
             links.forEach((a) => a.addEventListener('click', (e) => { const t = document.querySelector(a.getAttribute('href')); if (t) { e.preventDefault(); t.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }));
         } catch (e) { /* تجاهل */ }
         document.getElementById('btn-export').addEventListener('click', async (e) => {
-            const { downloadAllData } = await import('./js/export-data.js?v=71');
+            const { downloadAllData } = await import('./js/export-data.js?v=72');
             downloadAllData(e.currentTarget);
         });
         document.getElementById('ic-install').innerHTML = icon('download', { size: 18 });
@@ -514,10 +514,10 @@
             rep.addEventListener('change', () => save({ report_after_lesson: rep.checked }));
         })();
     </script>
-    <script src="js/pwa-install.js?v=71" defer></script>
+    <script src="js/pwa-install.js?v=72" defer></script>
     <script type="module">
         // v35: ربط جوجل درايف (للكتب) من الإعدادات
-        import * as Drive from './js/gdrive.js?v=71';
+        import * as Drive from './js/gdrive.js?v=72';
         const row = document.getElementById('drive-section');
         const btn = document.getElementById('btn-drive');
         const st = document.getElementById('drive-state');
