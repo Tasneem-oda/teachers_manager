@@ -544,9 +544,10 @@ button.sp-stat:hover { border-color: var(--primary); }
 @media (max-width: 380px) { .att-pp-grid { grid-template-columns: 1fr; } }
 
 /* v28: ابعت لينك الحصة + تقرير الحصة لولي الأمر */
-.ls-send-link { display: flex; align-items: center; gap: 0.6rem; background: #E9F8EF; border: 1px solid #BFE6CD; border-radius: 12px; padding: 0.55rem 0.7rem; margin: 0 0 0.8rem; flex-wrap: wrap; }
+.ls-send-link { display: flex; align-items: center; gap: 0.5rem; background: #E9F8EF; border: 1px solid #BFE6CD; border-radius: 12px; padding: 0.55rem 0.7rem; margin: 0 0 0.8rem; flex-wrap: nowrap; }
+.ls-send-link .ls-sl-go, .ls-send-link .ls-sl-x { flex: 0 0 auto; }
 .ls-send-link[hidden] { display: none; }
-.ls-send-link > span { flex: 1 1 180px; display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 700; color: #1E5E37; font-size: 0.9rem; }
+.ls-send-link > span { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 700; color: #1E5E37; font-size: 0.9rem; }
 .ls-send-link .ls-sl-go { margin: 0; min-height: 40px; background: var(--whatsapp, #25D366); border-color: var(--whatsapp, #25D366); color: #fff; display: inline-flex; align-items: center; gap: 0.3rem; }
 .ls-send-link .ls-sl-x { background: none; border: 0; color: #3D7A55; font-size: 1rem; cursor: pointer; min-width: 36px; min-height: 36px; }
 .ls-done-report { display: flex; flex-direction: column; gap: 0.35rem; text-align: start; background: #E9F8EF; border: 1px solid #BFE6CD; border-radius: 14px; padding: 0.85rem 0.95rem; margin: 1rem auto 0; max-width: 480px; }

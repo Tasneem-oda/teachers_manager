@@ -200,7 +200,7 @@ html, body { margin: 0; height: 100%; background: var(--ms-bg); font-family: 'IB
 .ms-cast.to-r { background: linear-gradient(to left, rgba(40, 25, 5, .28), rgba(40, 25, 5, 0) 55%); }
 .ms-cast.to-l { background: linear-gradient(to right, rgba(40, 25, 5, .28), rgba(40, 25, 5, 0) 55%); }
 .ms-flipwrap.two .ms-cast { background: linear-gradient(to right, rgba(40, 25, 5, 0) 30%, rgba(40, 25, 5, .24) 50%, rgba(40, 25, 5, 0) 70%); }
-@media (prefers-reduced-motion: reduce) { .ms-flipwrap { display: none; } }
+/* v53: التقليب بيتحكم فيه إعداد «تقليب الصفحات زي الورق» مش إعداد الجهاز */
 .ms-face { box-shadow: 0 0 22px rgba(40, 25, 5, .16); border-radius: 6px; }
 
 /* v48: التفسير */
@@ -258,3 +258,25 @@ html, body { margin: 0; height: 100%; background: var(--ms-bg); font-family: 'IB
     .ms-title small { display: none; }
     .ms-title b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.15; font-size: .86rem; }
 }
+
+/* =========================================================================
+   v52: لفّة ورق حقيقية (الورقة بتتطوي من الركن)
+   ========================================================================= */
+.ms-curlwrap.one { overflow: hidden; }
+.ms-curl { position: absolute; transform-origin: 50% 50%; }
+.ms-cin { position: absolute; inset: 0; }
+.ms-cin > .ms-page { margin: 0 !important; }
+.ms-cfront, .ms-cflapw, .ms-cclip { position: absolute; inset: 0; }
+.ms-cclip { overflow: hidden; pointer-events: none; }
+.ms-cfront { overflow: hidden; }
+.ms-cflapw { filter: drop-shadow(-6px 4px 10px rgba(40, 25, 5, .28)); pointer-events: none; }
+.ms-cflap { position: absolute; inset: 0; transform-origin: 0 0; overflow: hidden; background: var(--ms-paper); will-change: transform, clip-path; }
+.ms-cfront { will-change: clip-path; }
+.ms-cs { position: absolute; pointer-events: none; opacity: 0; display: block; }
+.ms-cs-under { background: linear-gradient(to right, rgba(40, 25, 5, 0), rgba(40, 25, 5, .38)); }
+.ms-cs-front { background: linear-gradient(to right, rgba(40, 25, 5, .30), rgba(40, 25, 5, 0)); }
+.ms-cs-back { background: linear-gradient(to right, rgba(255, 252, 240, 0) 0%, rgba(255, 252, 240, .35) 45%, rgba(60, 40, 10, .18) 80%, rgba(40, 25, 5, .42) 100%); }
+.ms-night .ms-cflap { background: var(--ms-paper); }
+.ms-night .ms-cs-back { background: linear-gradient(to right, rgba(0, 0, 0, 0) 0%, rgba(255, 255, 255, .06) 45%, rgba(0, 0, 0, .3) 80%, rgba(0, 0, 0, .55) 100%); }
+.ms-wait { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 6; display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; background: rgba(31, 77, 58, .92); color: #F7EBD0; font-weight: 700; font-size: .85rem; box-shadow: 0 6px 16px rgba(0,0,0,.2); }
+.ms-wait .ms-spin { width: 14px; height: 14px; border-width: 2px; }

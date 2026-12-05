@@ -272,3 +272,16 @@
 .att-row.att-miss .att-eval { outline: 2px solid #E0A84F; }
 @media (max-width: 560px) { .att-eval .att-lbl { min-width: 0; width: 100%; } }
 .gl-field.gl-miss textarea,.gl-field.gl-miss input{border-color:#D9822B!important;box-shadow:0 0 0 3px rgba(217,130,43,.18)}
+/* v52: حصة المجموعة على الموبايلات الصغيرة */
+.gl-top { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.gl-top > div { min-width: 0; }
+.gl-top input { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
+@media (max-width: 380px) {
+    .gl-top { grid-template-columns: 1fr; }
+    .gl-live { gap: 0.45rem; padding: 0.6rem 0.7rem 0.8rem; }
+    .gl-live-main { flex-direction: column; gap: 0; }
+    .gl-live-main b { font-size: 1.15rem; }
+    .gl-live-link { font-size: 0; padding: 0 0.55rem !important; min-width: 40px; justify-content: center; }
+    .gl-live-link svg { width: 18px; height: 18px; }
+    .gl-live-ai { padding: 0 0.6rem !important; font-size: 0.85rem; }
+}

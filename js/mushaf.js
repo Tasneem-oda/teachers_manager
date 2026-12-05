@@ -8,9 +8,9 @@
  * v40: أدوات الشرح كلها (نفس أدوات الكتب): قلم/هايلايتر/أشكال/كتابة/علامات/ليزر/كشاف/مسطرة/زوم على جزء/قص آيات للسبورة/
  *      ملء الشاشة/إخفاء مؤقت/السبورة + تكبير الصفحات (أزرار، Ctrl+عجلة، قرص بصباعين، ضغطتين) + بحث في الآيات والذهاب لآية.
  */
-import { PresentTools } from './present-tools.js?v=70';
-import { isWhiteboardOpen } from './whiteboard.js?v=70';
-import { TAFSIRS, tafsirById, currentTafsir, setTafsir, pageTafsir, prefetchPages } from './tafsir.js?v=70';
+import { PresentTools } from './present-tools.js?v=73';
+import { isWhiteboardOpen } from './whiteboard.js?v=73';
+import { TAFSIRS, tafsirById, currentTafsir, setTafsir, pageTafsir, prefetchPages } from './tafsir.js?v=73';
 
 const QCF_BASES = ['https://cdn.jsdelivr.net/npm/quran-qcf4@1.1.0', 'https://cdn.jsdelivr.net/gh/MohamadHajjRabee/quran-qcf4@main'];
 const TEXT_API = 'https://api.alquran.cloud/v1/page';
@@ -296,6 +296,7 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
             <label><input type="radio" name="ms-mode" value="qcf"> مصحف المدينة (زي المطبوع بالظبط)</label>
             <label><input type="radio" name="ms-mode" value="text"> نص عثماني (أخف على النت الضعيف)</label>
             <label><input type="checkbox" data-night> الوضع الليلي</label>
+            <label><input type="checkbox" data-flipset> تقليب الصفحات زي الورق</label>
         </div>`;
     const $ = (s) => root.querySelector(s);
     const spread = $('[data-spread]');
@@ -359,8 +360,9 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
     // ------------------------------------------------------------------ v41: تقليب ورق طبيعي
     // الورقة بتتلف حوالين كعب المصحف (زي الورق بالظبط): ضهرها بيبان وهي بتتقلب، وعليها ظل بيتغيّر مع اللفّة،
     // وظل خفيف على الصفحة اللي تحتها. على الموبايل الورقة بتمشي مع الصباع ولو سبتها قبل النص بترجع مكانها.
-    const reduceMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const FLIP_MS = 640;
+    // v53: التقليب شغّال افتراضيًا حتى لو الجهاز مفعّل «تقليل الحركة» (كان بيلغي التقليب بصمت على أجهزة كتير)؛ يتقفل من الإعدادات بس
+    const reduceMotion = () => state.flip === false;
+    const FLIP_MS = 720;
     let flip = null;   // { wrap, anims, done, manual }
     const canFlip = () => !reduceMotion() && zoom <= 1.01 && typeof Element !== 'undefined' && !!Element.prototype.animate;
     function endFlip() {
@@ -389,79 +391,138 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
         const sh = document.createElement('i'); sh.className = 'ms-fshade'; f.appendChild(sh);
         return f;
     }
+    // ------------------------------------------------------------------ v52: لفّة ورق حقيقية (الورقة بتتطوي من الركن زي المصحف الورق)
+    // الفكرة: خط الطيّ = العمود المنصّف بين ركن الصفحة ومكان الصباع. الجزء اللي ناحية الركن بيتعكس على الخط
+    // (فيبان ضهر الورقة)، والجزء اللي ناحية الكعب يفضل مكانه، وتحت الاتنين الصفحة الجديدة. وعليهم ظلال بتتغيّر مع اللفّة.
+    /** قصّ مستطيل الصفحة بنص مستوى: side=+1 يسيب ناحية الكعب، -1 ناحية الركن */
+    function clipRect(W, H, M, n, side) {
+        const pts = [[0, 0], [W, 0], [W, H], [0, H]];
+        const f = (q) => side * ((q[0] - M[0]) * n[0] + (q[1] - M[1]) * n[1]);
+        const out = [];
+        for (let i = 0; i < 4; i++) {
+            const a = pts[i], b = pts[(i + 1) % 4];
+            const fa = f(a), fb = f(b);
+            if (fa >= 0) out.push(a);
+            if ((fa >= 0) !== (fb >= 0)) { const t = fa / (fa - fb); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
+        }
+        return out;
+    }
+    const poly = (pts) => (pts.length >= 3 ? `polygon(${pts.map((q) => `${q[0].toFixed(1)}px ${q[1].toFixed(1)}px`).join(',')})` : 'polygon(0 0,0 0,0 0)');
+    /** شريط ظل على طول خط الطيّ (sideSign: ناحية الركن -1 / ناحية الكعب +1) */
+    function placeStripe(el, M, n, width, sideSign, W, H) {
+        const L = Math.hypot(W, H) * 2.2;
+        const ang = Math.atan2(n[1], n[0]) * 180 / Math.PI;   // اتجاه العمودي على الخط
+        Object.assign(el.style, { width: `${width}px`, height: `${L}px`, left: `${M[0] - (sideSign > 0 ? 0 : width)}px`, top: `${M[1] - L / 2}px`,
+            transformOrigin: `${sideSign > 0 ? 0 : width}px ${L / 2}px`, transform: `rotate(${ang}deg)` });
+    }
+    /** محرّك بنفس واجهة Animation (play/pause/currentTime/playbackRate/finished/cancel) عشان كود السحب يفضل زي ما هو */
+    function makeDriver(render, ms, ease) {
+        let t = 0, rate = 1, playing = true, raf = 0, last = 0, done = false, resolve;
+        const finished = new Promise((r) => { resolve = r; });
+        const draw = () => render(Math.max(0, Math.min(1, ease(t / ms))));
+        const tick = (now) => {
+            if (!playing || done) return;
+            const dt = last ? Math.min(64, now - last) : 16; last = now;
+            t += dt * rate;
+            if (t >= ms || t <= 0) { t = Math.max(0, Math.min(ms, t)); draw(); done = true; resolve(); return; }
+            draw(); raf = requestAnimationFrame(tick);
+        };
+        const d = {
+            get currentTime() { return t; },
+            set currentTime(v) { t = Math.max(0, Math.min(ms, Number(v) || 0)); draw(); },
+            get playbackRate() { return rate; },
+            set playbackRate(v) { rate = Number(v) || 1; },
+            play() { if (done) return; playing = true; last = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); },
+            pause() { playing = false; cancelAnimationFrame(raf); },
+            cancel() { playing = false; cancelAnimationFrame(raf); if (!done) { done = true; resolve(); } },
+            finished
+        };
+        draw();
+        raf = requestAnimationFrame(tick);
+        return d;
+    }
     /**
-     * بيبني الورقة اللي بتتقلب. dir>0 = الصفحة اللي بعدها (الورقة بتتلف لليمين حوالين كعبها اليمين)،
+     * بيبني الورقة اللي بتتقلب. dir>0 = اللي بعدها (الورقة بتتطوي من حرفها الشمال ناحية الكعب اليمين)،
      * dir<0 = اللي قبلها (عكسها). olds = نسخة الصفحات القديمة، والجديدة موجودة خلاص في الـ spread تحت.
+     * corner: 'b' الركن اللي تحت (افتراضي) أو 't' اللي فوق (لو الصباع بدأ في نص الصفحة الفوقاني)
      */
-    function buildFlip(olds, dir, manual) {
+    function buildFlip(olds, dir, manual, corner = 'b') {
         endFlip();
         const news = Array.from(spread.querySelectorAll('.ms-page'));
         if (!olds.length || !news.length) return null;
         const two = olds.length === 2 && news.length === 2;
-        const wrap = document.createElement('div');
-        wrap.className = 'ms-flipwrap';
-        const leaf = document.createElement('div');
-        leaf.className = 'ms-leaf';
-        let leafBox, origin, from, to, front, back, under = null;
-        const newClone = (i) => { const c = news[i].cloneNode(true); c.classList.add('ms-clone'); return c; };
         const sr = spread.getBoundingClientRect();
         const boxOf = (el) => { const r = el.getBoundingClientRect(); return { x: r.left - sr.left, y: r.top - sr.top, w: r.width, h: r.height }; };
+        const newClone = (i) => { const c = news[i].cloneNode(true); c.classList.add('ms-clone'); return c; };
+        const wrap = document.createElement('div');
+        wrap.className = 'ms-flipwrap ms-curlwrap';
+        if (!two) wrap.classList.add('one');
+        // leafBox = مكان الورقة اللي بتتقلب، mirror = الكعب ناحية الشمال (بنعكس الحسابات)، reverse = الورقة راجعة (اللي قبلها في صفحة واحدة)
+        let leafBox, front, back, under = null, mirror = false, reverse = false;
         if (dir > 0) {
-            if (two) {   // الصفحة الشمال بتتقلب على اليمين، وضهرها هو الصفحة اليمين الجديدة
-                const L = olds[1], R = olds[0];
-                under = R; leafBox = L; origin = 'right center'; from = 0; to = 180;
-                front = L.el; back = newClone(0);
-            } else {     // صفحة واحدة: بتتلف من حرفها الشمال لحد ما تختفي على اليمين
-                const O = olds[0];
-                leafBox = O; origin = 'right center'; from = 0; to = 180;
-                front = O.el; back = blankPaper();
-            }
-        } else {
-            if (two) {   // الصفحة اليمين بترجع على الشمال، وضهرها هو الصفحة الشمال الجديدة
-                const L = olds[1], R = olds[0];
-                under = L; leafBox = R; origin = 'left center'; from = 0; to = -180;
-                front = R.el; back = newClone(1);
-            } else {     // صفحة واحدة: الصفحة اللي قبلها بتيجي من اليمين وتنزل فوق
-                const O = olds[0];
-                under = O; leafBox = boxOf(news[0]); origin = 'right center'; from = 180; to = 0;
-                front = newClone(0); back = blankPaper();
-            }
-        }
+            if (two) { const L = olds[1], R = olds[0]; under = R; leafBox = L; front = L.el; back = newClone(0); }
+            else { const O = olds[0]; leafBox = O; front = O.el; back = blankPaper(); }
+        } else if (two) { const L = olds[1], R = olds[0]; under = L; leafBox = R; front = R.el; back = newClone(1); mirror = true; }
+        else { const O = olds[0]; under = O; leafBox = boxOf(news[0]); front = newClone(0); back = blankPaper(); reverse = true; }
+        const W = leafBox.w, H = leafBox.h;
         if (under) { const u = under.el; u.classList.add('ms-under'); place(u, under); wrap.appendChild(u); }
-        place(leaf, leafBox);
-        leaf.style.transformOrigin = origin;
-        leaf.dataset.o = origin.startsWith('right') ? 'r' : 'l';
-        wrap.classList.toggle('two', two);
-        const ff = face('ms-front', front);
-        const bf = face('ms-back', back);
-        leaf.appendChild(ff); leaf.appendChild(bf);
-        // ظل الورقة على الصفحة اللي تحتها (ناحية الكعب)
-        const cast = document.createElement('i');
-        cast.className = `ms-cast ${(dir > 0) ? 'to-r' : 'to-l'}`;
-        place(cast, two ? { x: 0, y: leafBox.y, w: sr.width, h: leafBox.h } : leafBox);
-        wrap.appendChild(cast);
-        wrap.appendChild(leaf);
+        // جروب الورقة بمقاسها ومكانها، ولو الكعب شمال بنعكسه كله (والمحتوى جواه بيتعكس تاني فيرجع مظبوط)
+        const g = document.createElement('div');
+        g.className = 'ms-curl';
+        place(g, leafBox);
+        if (mirror) g.style.transform = 'scaleX(-1)';
+        const inner = (el, flipX) => { const w = document.createElement('div'); w.className = 'ms-cin'; if (flipX) w.style.transform = 'scaleX(-1)'; el.style.width = '100%'; el.style.height = '100%'; w.appendChild(el); return w; };
+        // ظل على الصفحة اللي تحت (بيبان في الحتة اللي اتكشفت جنب خط الطيّ)
+        const ushade = document.createElement('i'); ushade.className = 'ms-cs ms-cs-under';
+        const uclip = document.createElement('div'); uclip.className = 'ms-cclip'; uclip.appendChild(ushade);
+        const fr = document.createElement('div'); fr.className = 'ms-cfront'; fr.appendChild(inner(front, mirror));
+        const fshade = document.createElement('i'); fshade.className = 'ms-cs ms-cs-front'; fr.appendChild(fshade);
+        const flapW = document.createElement('div'); flapW.className = 'ms-cflapw';
+        const flap = document.createElement('div'); flap.className = 'ms-cflap';
+        // ضهر الورقة: بيتعكس على خط الطيّ، فبنعكس المحتوى قبلها عشان يتقري صح
+        flap.appendChild(inner(back, !mirror));
+        const bshade = document.createElement('i'); bshade.className = 'ms-cs ms-cs-back'; flap.appendChild(bshade);
+        flapW.appendChild(flap);
+        g.appendChild(uclip); g.appendChild(fr); g.appendChild(flapW);
+        wrap.appendChild(g);
         spread.appendChild(wrap);
         spread.classList.add('ms-flipping');
-        const ease = manual ? 'linear' : 'cubic-bezier(.35,.05,.25,1)';
-        const opts = { duration: FLIP_MS, easing: ease, fill: 'both' };
-        const mid = (from + to) / 2;
-        // صفحة واحدة: النص التاني من اللفّة بيبقى برّه الصفحة، فبنخلّي الجزء اللي باين (لحد ٩٠°) ياخد معظم الوقت
-        const mo = two ? 0.5 : (from === 0 ? 0.68 : 0.32);
-        const persp = two ? 2400 : 1600;
-        const anims = [
-            leaf.animate([
-                { transform: `perspective(${persp}px) rotateY(${from}deg)` },
-                { transform: `perspective(${persp}px) rotateY(${mid}deg) scale(1.012)`, offset: mo },
-                { transform: `perspective(${persp}px) rotateY(${to}deg)` }
-            ], opts),
-            ff.querySelector('.ms-fshade').animate(from === 0 ? [{ opacity: 0 }, { opacity: 0.6, offset: mo }, { opacity: 0.6 }] : [{ opacity: 0.6 }, { opacity: 0.6, offset: mo }, { opacity: 0 }], opts),
-            bf.querySelector('.ms-fshade').animate([{ opacity: 0.55 }, { opacity: 0.4, offset: mo }, { opacity: 0 }], opts),
-            cast.animate([{ opacity: 0 }, { opacity: 1, offset: mo }, { opacity: 0 }], opts)
-        ];
-        const f = { wrap, anims, manual, back: bf, two, dir };
-        f.done = Promise.all(anims.map((a) => a.finished)).catch(() => {});
-        if (manual) anims.forEach((a) => a.pause());
+        const cy = corner === 't' ? 0 : H;
+        const lift = corner === 't' ? 1 : -1;
+        const render = (p) => {
+            const t = reverse ? 1 - p : p;
+            const k = Math.sin(Math.PI * Math.min(1, t)) ;
+            const D = [2 * W * t, cy + lift * H * 0.2 * k];
+            const C = [0, cy];
+            const dx = D[0] - C[0], dy = D[1] - C[1];
+            const len = Math.hypot(dx, dy);
+            if (len < 0.5) {
+                fr.style.clipPath = 'none'; flap.style.clipPath = poly([]); flapW.style.opacity = '0'; ushade.style.opacity = '0'; fshade.style.opacity = '0'; return;
+            }
+            const n = [dx / len, dy / len];
+            const M = [(C[0] + D[0]) / 2, (C[1] + D[1]) / 2];
+            fr.style.clipPath = poly(clipRect(W, H, M, n, 1));
+            const fl = clipRect(W, H, M, n, -1);
+            flap.style.clipPath = poly(fl);
+            // انعكاس على خط الطيّ: x' = x - 2((x-M)·n)n
+            const a = 1 - 2 * n[0] * n[0], b = -2 * n[0] * n[1], d = 1 - 2 * n[1] * n[1];
+            const md = 2 * (M[0] * n[0] + M[1] * n[1]);
+            flap.style.transform = `matrix(${a},${b},${b},${d},${md * n[0]},${md * n[1]})`;
+            flapW.style.opacity = fl.length >= 3 ? '1' : '0';
+            const sw = Math.max(18, Math.min(W * 0.35, len * 0.45));
+            placeStripe(bshade, M, n, sw, -1, W, H);
+            placeStripe(ushade, M, n, sw * 1.2, -1, W, H);
+            placeStripe(fshade, M, n, sw * 0.6, 1, W, H);
+            const vis = Math.min(1, k * 1.6 + 0.15);
+            bshade.style.opacity = String(0.9 * vis);
+            ushade.style.opacity = String(0.8 * vis);
+            fshade.style.opacity = String(0.55 * vis);
+        };
+        const ease = manual ? (x) => x : (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+        const drv = makeDriver(render, FLIP_MS, ease);
+        const f = { wrap, anims: [drv], manual, back: flap, two, dir };
+        f.done = drv.finished.catch(() => {});
+        if (manual) drv.pause();
         flip = f;
         return f;
     }
@@ -474,7 +535,7 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
         });
     }
 
-    async function show(p, dir = 0, { hl = null, manual = false } = {}) {
+    async function show(p, dir = 0, { hl = null, manual = false, corner = 'b' } = {}) {
         p = Math.max(1, Math.min(TOTAL, Number(p) || 1));
         if (hl !== null) hlKey = hl || null;
         else if (!pagesFor(p).includes(state.page)) hlKey = null;
@@ -492,7 +553,7 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
         let f = null;
         if (olds) {
             // بنستنى المحتوى الجديد شوية (عادة متحمّل مسبقًا) عشان ضهر الورقة يبان مكتوب
-            f = buildFlip(olds, dir, manual);
+            f = buildFlip(olds, dir, manual, corner);
             if (f && !manual) f.anims.forEach((a) => a.pause());
         }
         const loaded = Promise.all(list.map(async (n) => {
@@ -510,15 +571,23 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
             }
         }));
         if (f && !manual) {
-            await Promise.race([loaded, new Promise((r) => setTimeout(r, 380))]);
+            // v52: الورقة ماتتقلبش على صفحة لسه بتحمّل (كانت بتبان علامة تحميل بدل الصفحة): بنستنى لحد ثانيتين ونص،
+            // ولو اتأخرت بيظهر «بنجهّز الصفحة…» فوق الصفحة الحالية
+            let waitChip = null;
+            const chipT = setTimeout(() => { if (flip === f) { waitChip = document.createElement('div'); waitChip.className = 'ms-wait'; waitChip.innerHTML = '<span class="ms-spin"></span> بنجهّز الصفحة…'; f.wrap.appendChild(waitChip); } }, 300);
+            await Promise.race([loaded, new Promise((r) => setTimeout(r, 2500))]);
+            clearTimeout(chipT);
+            if (waitChip) waitChip.remove();
             if (flip === f) { refreshFlipBack(); f.anims.forEach((a) => a.play()); f.done.then(() => { if (flip === f) endFlip(); }); }
         }
         await loaded;
         if (flip && flip === f) refreshFlipBack();
         if (my === token) applyHighlight(true);
         // تحميل اللي جاي مسبقًا
+        // تحميل مسبق لكام صفحة قدّام وورا (عشان التقليب يبان على الصفحة نفسها على طول)
         const nxt = list[list.length - 1] + 1;
-        [nxt, nxt + 1, list[0] - 1].filter((x) => x >= 1 && x <= TOTAL).forEach((x) => loadPage(x).catch(() => {}));
+        const ahead = twoUp() ? [nxt, nxt + 1, nxt + 2, nxt + 3] : [nxt, nxt + 1, nxt + 2];
+        [...ahead, list[0] - 1, list[0] - 2].filter((x) => x >= 1 && x <= TOTAL).forEach((x) => loadPage(x).catch(() => {}));
         try { window.tmTrack && window.tmTrack('mushaf_page', { page: p }); } catch (e) { /* تجاهل */ }
     }
 
@@ -788,10 +857,12 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
             pop.hidden = !pop.hidden;
             pop.querySelectorAll('[name="ms-mode"]').forEach((x) => { x.checked = x.value === state.mode; });
             pop.querySelector('[data-night]').checked = !!state.night;
+            pop.querySelector('[data-flipset]').checked = state.flip !== false;
         }
     });
     $('.ms-pop').addEventListener('change', (e) => {
         if (e.target.name === 'ms-mode') { state.mode = e.target.value; save(); show(state.page); }
+        if (e.target.matches('[data-flipset]')) { state.flip = e.target.checked; save(); }
         if (e.target.matches('[data-night]')) { V.onNight(e.target.checked); if (tools) { tools.night = state.night; tools.dock.refresh(); } }
     });
     $('[data-dsearch]').addEventListener('input', renderDrawer);
@@ -834,7 +905,15 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
     const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
     // الورقة بتمشي مع الصباع: من اليمين للشمال = اللي بعدها، والعكس = اللي قبلها
     let drag = null;   // { dir, from, f, w }
+    // v52: الصفحة اللي تحت الصباع بتتشال وتتبني من جديد أول ما الورقة تبدأ تتقلب، والمتصفح بيبعت باقي حركة الصباع
+    // للعنصر القديم (اللي اتشال) فماكانتش بتوصل للمصحف — فالورقة كانت بتقف. بنسمع على العنصر نفسه كمان.
+    let touchTgt = null;
+    const onTgtMove = (e) => { if (touchTgt && !touchTgt.isConnected) onTouchMove(e); };
+    const onTgtEnd = (e) => { if (touchTgt && !touchTgt.isConnected) onTouchEnd(e); };
     stage.addEventListener('touchstart', (e) => {
+        if (touchTgt) { touchTgt.removeEventListener('touchmove', onTgtMove); touchTgt.removeEventListener('touchend', onTgtEnd); touchTgt.removeEventListener('touchcancel', onTgtEnd); }
+        touchTgt = e.target;
+        try { touchTgt.addEventListener('touchmove', onTgtMove, { passive: true }); touchTgt.addEventListener('touchend', onTgtEnd, { passive: true }); touchTgt.addEventListener('touchcancel', onTgtEnd, { passive: true }); } catch (er) { /* تجاهل */ }
         if (e.touches.length === 2) { multi = true; pinch = { d: dist(e.touches), z: zoom }; if (drag) cancelDrag(); return; }
         if (e.touches.length === 1) { multi = false; const t = e.touches[0]; sx = t.clientX; sy = t.clientY; st = Date.now(); }
     }, { passive: true });
@@ -844,7 +923,7 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
         d.f.anims.forEach((a) => { a.playbackRate = -1.6; a.play(); });
         d.f.done.then(() => { if (flip === d.f) { endFlip(); show(d.from, 0); } });
     }
-    stage.addEventListener('touchmove', (e) => {
+    function onTouchMove(e) {
         if (pinch || multi || e.touches.length !== 1 || zoom > 1.01 || (tools && tools.ctrl.tool) || !canFlip()) return;
         const t = e.touches[0];
         const dx = t.clientX - sx, dy = t.clientY - sy;
@@ -853,16 +932,19 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
             const dir = dx > 0 ? 1 : -1;
             const target = targetOf(dir);
             if (!target) return;
-            drag = { dir, from: state.page, f: null, w: Math.max(200, spread.getBoundingClientRect().width * (twoUp() ? 0.5 : 1)) };
-            show(target, dir, { manual: true });
+            const srr = spread.getBoundingClientRect();
+            drag = { dir, from: state.page, f: null, w: Math.max(200, srr.width * (twoUp() ? 0.5 : 1)) };
+            // الورقة بتتمسك من الركن اللي الصباع أقرب له (فوق أو تحت)
+            show(target, dir, { manual: true, corner: sy - srr.top < srr.height / 2 ? 't' : 'b' });
             drag.f = flip;
         }
         if (drag && drag.f) {
-            const prog = Math.max(0.02, Math.min(0.98, (drag.dir > 0 ? dx : -dx) / (drag.w * 1.15)));
+            const prog = Math.max(0.02, Math.min(0.98, (drag.dir > 0 ? dx : -dx) / (drag.w * 1.6)));
             drag.f.anims.forEach((a) => { a.currentTime = prog * FLIP_MS; });
             drag.prog = prog;
         }
-    }, { passive: true });
+    }
+    stage.addEventListener('touchmove', onTouchMove, { passive: true });
     let pinchRaf = 0;
     stage.addEventListener('touchmove', (e) => {
         if (!pinch || e.touches.length !== 2) return;
@@ -872,7 +954,7 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
         cancelAnimationFrame(pinchRaf);
         pinchRaf = requestAnimationFrame(() => { if (tools) tools.zoomAround(z, cx, cy); else setZoom(z); });
     }, { passive: false });
-    stage.addEventListener('touchend', (e) => {
+    function onTouchEnd(e) {
         if (pinch) { if (e.touches.length < 2) pinch = null; return; }
         if (drag) {
             const d = drag;
@@ -890,7 +972,9 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
         const t = e.changedTouches[0];
         const dx = t.clientX - sx, dy = t.clientY - sy;
         if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4 && Date.now() - st < 800) { if (dx > 0) next(); else prev(); }
-    }, { passive: true });
+    }
+    stage.addEventListener('touchend', onTouchEnd, { passive: true });
+    stage.addEventListener('touchcancel', (e) => { if (drag) cancelDrag(); }, { passive: true });
 
     let rz = null;
     let lastTwo = twoUp();

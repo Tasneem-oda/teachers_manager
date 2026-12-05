@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=70">
+    <link rel="stylesheet" href="css/style.css?v=73">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -25,8 +25,8 @@
     <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#4B3A5A">
-    <link rel="stylesheet" href="css/lessons.css?v=70">
-    <link rel="stylesheet" href="css/groups.css?v=70">
+    <link rel="stylesheet" href="css/lessons.css?v=73">
+    <link rel="stylesheet" href="css/groups.css?v=73">
     <style>
         .loading { text-align: center; padding: 2rem; color: var(--primary); }
         .empty-state { text-align: center; padding: 2rem; color: var(--text-secondary); }
@@ -52,8 +52,8 @@
         .e-guard { background: #FAFAF7; border: 1px dashed #E2DCCB; border-radius: 12px; padding: 0.7rem 0.8rem 0.1rem; margin-bottom: 1rem; }
         .e-guard > p { margin: 0 0 0.5rem; font-size: 0.82rem; color: var(--text-secondary); }
     </style>
-    <link rel="stylesheet" href="css/v29.css?v=70">
-    <link rel="stylesheet" href="css/ui.css?v=70">
+    <link rel="stylesheet" href="css/v29.css?v=73">
+    <link rel="stylesheet" href="css/ui.css?v=73">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -255,23 +255,24 @@
     <div id="error-toast" style="display:none;"></div>
     <div id="success-toast" style="display:none;"></div>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=70"></script>
+    <script type="module" src="js/config.js?v=73"></script>
     <script type="module">
-        import { Auth } from './js/auth.js?v=70';
-        import { api } from './js/api.js?v=70';
-        import { ErrorHandler, Formatters } from './js/utils.js?v=70';
-        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=70';
-        import { icon } from './js/icons.js?v=70';
-        import { openStudentAppointments } from './js/student-appointments.js?v=70';
-        import { subjectLabel, relativeDay, formatLessonDate, lessonDetailsHtml, nextOccurrence, formatNextOccurrence, attendanceStats, isAbsenceRow, attendanceInfo, normalizeLesson } from './js/lesson-utils.js?v=70';
-        import { openAttendanceModal } from './js/attendance.js?v=70';
-        import { openMonthlyReport, openLessonReport } from './js/report.js?v=70';
-        import { isTrial, trialCardHtml, bindTrialActions } from './js/trial.js?v=70';
-        import { showTips } from './js/tips.js?v=70';
-        import { computeBilling, billingCardHtml, bindBillingActions, openBillingSetup, lessonsText, money, whatsappUrl, normalizePhone, hoursText, monthLabel } from './js/billing.js?v=70';
-        import { groupTitle, groupColorClass } from './js/groups-utils.js?v=70';
-        import { confirmDeleteStudent, confirmRemoveFromGroup, setStudentStatus } from './js/student-actions.js?v=70';
-        import { openRecordingLinkModal } from './js/recording.js?v=70';
+        import { normalizeLink, installMeetLinks } from './js/meet-link.js?v=73';
+        import { Auth } from './js/auth.js?v=73';
+        import { api } from './js/api.js?v=73';
+        import { ErrorHandler, Formatters } from './js/utils.js?v=73';
+        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=73';
+        import { icon } from './js/icons.js?v=73';
+        import { openStudentAppointments } from './js/student-appointments.js?v=73';
+        import { subjectLabel, relativeDay, formatLessonDate, lessonDetailsHtml, nextOccurrence, formatNextOccurrence, attendanceStats, isAbsenceRow, attendanceInfo, normalizeLesson } from './js/lesson-utils.js?v=73';
+        import { openAttendanceModal } from './js/attendance.js?v=73';
+        import { openMonthlyReport, openLessonReport } from './js/report.js?v=73';
+        import { isTrial, trialCardHtml, bindTrialActions } from './js/trial.js?v=73';
+        import { showTips } from './js/tips.js?v=73';
+        import { computeBilling, billingCardHtml, bindBillingActions, openBillingSetup, lessonsText, money, whatsappUrl, normalizePhone, hoursText, monthLabel } from './js/billing.js?v=73';
+        import { groupTitle, groupColorClass } from './js/groups-utils.js?v=73';
+        import { confirmDeleteStudent, confirmRemoveFromGroup, setStudentStatus } from './js/student-actions.js?v=73';
+        import { openRecordingLinkModal } from './js/recording.js?v=73';
 
         renderSidebar('students');
         renderTopHeader({ title: 'ملف الطالب', subtitle: 'كل ما يخص الطالب في مكان واحد' });
@@ -309,7 +310,7 @@
                 if (['overview', 'lessons', 'billing', 'notes', 'info'].includes(hashTab)) switchTab(hashTab);
                 // v30: حصة/دفعة اتسجلت من جهاز تاني (أو المدرس رجع للبرنامج): الملف يتحدّث لوحده
                 // (مش وقت تعديل البيانات أو الملاحظات، ولا بعد "عرض المزيد" عشان مانرجّعش القايمة لأولها)
-                import('./js/auto-refresh.js?v=70').then((m) => m.onAppResume(async () => {
+                import('./js/auto-refresh.js?v=73').then((m) => m.onAppResume(async () => {
                     const tab = document.querySelector('.sp-tab.active');
                     if (tab && ['info', 'notes'].includes(tab.dataset.tab)) return;
                     if (lessons.length > PAGE) return;
@@ -328,6 +329,7 @@
         async function loadOverview() {
             ov = await api.getStudentOverview(studentId, { limit: PAGE });
             student = ov.student || {};
+            if (student.lesson_link) student.lesson_link = normalizeLink(student.lesson_link) || student.lesson_link;   // v52
             lessons = ov.lessons || [];
             billView = computeBilling(ov.billing);
             renderAll();
@@ -846,7 +848,7 @@
             }
             return all;
         }
-        $('btn-test').addEventListener('click', async () => { if (!student) return; const mt = await import('./js/monthly-test.js?v=70'); mt.openMonthlyTest({ student: { id: student.id, name: student.name }, students: [student], subject: student.subject || '' }); });
+        $('btn-test').addEventListener('click', async () => { if (!student) return; const mt = await import('./js/monthly-test.js?v=73'); mt.openMonthlyTest({ student: { id: student.id, name: student.name }, students: [student], subject: student.subject || '' }); });
         $('btn-report').addEventListener('click', () => openMonthlyReport({ student, loadLessons: loadLessonsSince, completedTotal: (ov && ov.stats && !ov.legacy) ? Number(ov.stats.completed) || 0 : 0 }));
         // جاي من شاشة "تم حفظ الحصة" (زرار ابعت التقرير): نفتح التقرير أول ما الصفحة تجهز
         if (new URLSearchParams(window.location.search).get('report') === '1') {
@@ -879,6 +881,6 @@
 
         window.openBillingSetup = () => openBillingSetup({ student, view: billView }, billingCtx.onChange);
     </script>
-    <script src="js/pwa-install.js?v=70" defer></script>
+    <script src="js/pwa-install.js?v=73" defer></script>
 </body>
 </html>
