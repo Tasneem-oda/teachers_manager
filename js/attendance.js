@@ -6,14 +6,14 @@
  * لو فيه حصة جارية (lessonId) بتتحوّل هي نفسها لغياب بدل ما يتعمل صف جديد.
  */
 
-import { api } from './api.js?v=72';
-import { Formatters, ErrorHandler } from './utils.js?v=72';
-import { uuidv4 } from './utils.js?v=72';
-import { icon } from './icons.js?v=72';
-import { localDateISO, addDaysISO as addDaysFromToday } from './lesson-utils.js?v=72';
-import { whatsappUrl } from './billing.js?v=72';
-import { saveWithConflictCheck } from './groups-utils.js?v=72';
-import { DAY_NAMES, formatClock12, timeToMinutes } from './calendar-utils.js?v=72';
+import { api } from './api.js?v=73';
+import { Formatters, ErrorHandler } from './utils.js?v=73';
+import { uuidv4 } from './utils.js?v=73';
+import { icon } from './icons.js?v=73';
+import { localDateISO, addDaysISO as addDaysFromToday } from './lesson-utils.js?v=73';
+import { whatsappUrl } from './billing.js?v=73';
+import { saveWithConflictCheck } from './groups-utils.js?v=73';
+import { DAY_NAMES, formatClock12, timeToMinutes } from './calendar-utils.js?v=73';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 

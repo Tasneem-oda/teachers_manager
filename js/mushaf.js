@@ -8,9 +8,9 @@
  * v40: أدوات الشرح كلها (نفس أدوات الكتب): قلم/هايلايتر/أشكال/كتابة/علامات/ليزر/كشاف/مسطرة/زوم على جزء/قص آيات للسبورة/
  *      ملء الشاشة/إخفاء مؤقت/السبورة + تكبير الصفحات (أزرار، Ctrl+عجلة، قرص بصباعين، ضغطتين) + بحث في الآيات والذهاب لآية.
  */
-import { PresentTools } from './present-tools.js?v=72';
-import { isWhiteboardOpen } from './whiteboard.js?v=72';
-import { TAFSIRS, tafsirById, currentTafsir, setTafsir, pageTafsir, prefetchPages } from './tafsir.js?v=72';
+import { PresentTools } from './present-tools.js?v=73';
+import { isWhiteboardOpen } from './whiteboard.js?v=73';
+import { TAFSIRS, tafsirById, currentTafsir, setTafsir, pageTafsir, prefetchPages } from './tafsir.js?v=73';
 
 const QCF_BASES = ['https://cdn.jsdelivr.net/npm/quran-qcf4@1.1.0', 'https://cdn.jsdelivr.net/gh/MohamadHajjRabee/quran-qcf4@main'];
 const TEXT_API = 'https://api.alquran.cloud/v1/page';
@@ -296,6 +296,7 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
             <label><input type="radio" name="ms-mode" value="qcf"> مصحف المدينة (زي المطبوع بالظبط)</label>
             <label><input type="radio" name="ms-mode" value="text"> نص عثماني (أخف على النت الضعيف)</label>
             <label><input type="checkbox" data-night> الوضع الليلي</label>
+            <label><input type="checkbox" data-flipset> تقليب الصفحات زي الورق</label>
         </div>`;
     const $ = (s) => root.querySelector(s);
     const spread = $('[data-spread]');
@@ -359,7 +360,8 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
     // ------------------------------------------------------------------ v41: تقليب ورق طبيعي
     // الورقة بتتلف حوالين كعب المصحف (زي الورق بالظبط): ضهرها بيبان وهي بتتقلب، وعليها ظل بيتغيّر مع اللفّة،
     // وظل خفيف على الصفحة اللي تحتها. على الموبايل الورقة بتمشي مع الصباع ولو سبتها قبل النص بترجع مكانها.
-    const reduceMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // v53: التقليب شغّال افتراضيًا حتى لو الجهاز مفعّل «تقليل الحركة» (كان بيلغي التقليب بصمت على أجهزة كتير)؛ يتقفل من الإعدادات بس
+    const reduceMotion = () => state.flip === false;
     const FLIP_MS = 720;
     let flip = null;   // { wrap, anims, done, manual }
     const canFlip = () => !reduceMotion() && zoom <= 1.01 && typeof Element !== 'undefined' && !!Element.prototype.animate;
@@ -855,10 +857,12 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
             pop.hidden = !pop.hidden;
             pop.querySelectorAll('[name="ms-mode"]').forEach((x) => { x.checked = x.value === state.mode; });
             pop.querySelector('[data-night]').checked = !!state.night;
+            pop.querySelector('[data-flipset]').checked = state.flip !== false;
         }
     });
     $('.ms-pop').addEventListener('change', (e) => {
         if (e.target.name === 'ms-mode') { state.mode = e.target.value; save(); show(state.page); }
+        if (e.target.matches('[data-flipset]')) { state.flip = e.target.checked; save(); }
         if (e.target.matches('[data-night]')) { V.onNight(e.target.checked); if (tools) { tools.night = state.night; tools.dock.refresh(); } }
     });
     $('[data-dsearch]').addEventListener('input', renderDrawer);
