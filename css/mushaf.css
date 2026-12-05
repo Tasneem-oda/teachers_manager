@@ -280,3 +280,11 @@ html, body { margin: 0; height: 100%; background: var(--ms-bg); font-family: 'IB
 .ms-night .ms-cs-back { background: linear-gradient(to right, rgba(0, 0, 0, 0) 0%, rgba(255, 255, 255, .06) 45%, rgba(0, 0, 0, .3) 80%, rgba(0, 0, 0, .55) 100%); }
 .ms-wait { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 6; display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; background: rgba(31, 77, 58, .92); color: #F7EBD0; font-weight: 700; font-size: .85rem; box-shadow: 0 6px 16px rgba(0,0,0,.2); }
 .ms-wait .ms-spin { width: 14px; height: 14px; border-width: 2px; }
+/* v53: تحميل المصحف كله للقراءة من غير نت */
+.ms-off { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid rgba(0,0,0,.08); padding-top: 10px; font-size: .82rem; line-height: 1.6; color: #5A5148; max-width: 280px; }
+.ms-off[hidden] { display: none; }
+.ms-offbar { display: flex; justify-content: flex-start; height: 6px; border-radius: 99px; background: rgba(0,0,0,.08); overflow: hidden; }
+.ms-offbar b { display: block; flex: none; height: 100%; background: #2E7D5B; border-radius: inherit; transition: width .4s; }
+.ms-offbtn { align-self: flex-start; background: none; border: 1px solid #C9B98F; color: #6B5320; border-radius: 10px; padding: 5px 10px; font: inherit; font-size: .8rem; cursor: pointer; }
+.ms-night .ms-off { color: #CFC4A8; border-color: rgba(255,255,255,.1); }
+.ms-night .ms-offbtn { color: #E8D9AE; border-color: #6B5E3E; }

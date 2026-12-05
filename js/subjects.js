@@ -6,7 +6,7 @@
  *  - المحتوى المشترك (تأسيس، تربية إسلامية، قصص الأطفال) بيظهر للاتنين
  *  - مدرس مالوش مادة متحددة (أو "أخرى") بيشوف كل حاجة عشان مايتخبّاش عنه حاجة
  */
-import { cachedPrefs } from './prefs.js?v=73';
+import { cachedPrefs } from './prefs.js?v=74';
 
 export const SUBJECT_LIST = [
     ['quran', 'القرآن الكريم', '📖'],

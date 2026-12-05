@@ -59,10 +59,12 @@ try {
 // v30: رقم النسخة (لازم يساوي ?v= في الصفحات). لما يتغيّر:
 //  - كاش الصفحات بيتمسح (أول فتحة بعد التحديث بتجيب الصفحات الجديدة من النت)
 //  - ملفات النسخ القديمة جدًا بتتمسح من الجهاز (بنسيب النسخة اللي قبلها بس للتبديل الآمن)
-const APP_VERSION = 73;
+const APP_VERSION = 74;
 const STATIC_CACHE = 'tm-static-v1';
 const PAGE_CACHE = 'tm-pages-v' + APP_VERSION;
-const KEEP = [STATIC_CACHE, PAGE_CACHE];
+// v53: المصحف كله + التفسير (js/quran-offline-worker.js) — كاش دايم مابيتمسحش مع التحديثات ولا بيتقصّ
+const QURAN_CACHE = 'tm-quran-v1';
+const KEEP = [STATIC_CACHE, PAGE_CACHE, QURAN_CACHE, 'tm-tafsir-v1'];
 const MAX_STATIC_ENTRIES = 260;
 
 const OFFLINE_HTML = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>مفيش نت</title>
@@ -95,6 +97,20 @@ self.addEventListener('activate', (event) => {
         if (hadOld) try { for (const c of await self.clients.matchAll({ type: 'window' })) c.postMessage({ type: 'tm:sw-updated', version: APP_VERSION }); } catch (e) { /* تجاهل */ }
     })());
 });
+
+// v53: صفحات وخطوط المصحف + النص العثماني + التفسير: محتوى مابيتغيّرش، فبيترجع من الجهاز على طول
+function isQuran(url) {
+    if (url.hostname === 'cdn.jsdelivr.net') return /\/quran-qcf4@|\/spa5k\/tafsir_api@/.test(url.pathname);
+    if (url.hostname === 'api.alquran.cloud') return /^\/v1\/(page|surah)\/\d+\//.test(url.pathname);
+    return false;
+}
+async function quranFirst(req) {
+    const hit = await caches.match(req.url, { ignoreVary: true });
+    if (hit) return hit;
+    const res = await fetch(req);
+    if (res && res.ok && res.type !== 'opaque') { try { await (await caches.open(QURAN_CACHE)).put(req.url, res.clone()); } catch (e) { /* التخزين مليان */ } }
+    return res;
+}
 
 // ملفات ثابتة: من نفس الموقع (js/css/assets) أو مكتبات بنسخة ثابتة (supabase-js@2.45.4، خطوط جوجل)
 function isStatic(url) {
@@ -184,6 +200,7 @@ self.addEventListener('fetch', (event) => {
         event.respondWith(navigate(event));
         return;
     }
+    if (isQuran(url)) { event.respondWith(quranFirst(req).catch(() => fetch(req))); return; }
     if (isStatic(url)) event.respondWith(staticFirst(req).catch(() => fetch(req)));
     // الباقي (n8n، Supabase، OneSignal، جوجل) بيروح للشبكة عادي من غير تدخل
 });
