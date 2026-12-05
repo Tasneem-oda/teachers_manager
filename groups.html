@@ -17,9 +17,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=70">
-    <link rel="stylesheet" href="css/lessons.css?v=70">
-    <link rel="stylesheet" href="css/groups.css?v=70">
+    <link rel="stylesheet" href="css/style.css?v=71">
+    <link rel="stylesheet" href="css/lessons.css?v=71">
+    <link rel="stylesheet" href="css/groups.css?v=71">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -27,8 +27,8 @@
     <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#4B3A5A">
-    <link rel="stylesheet" href="css/v29.css?v=70">
-    <link rel="stylesheet" href="css/ui.css?v=70">
+    <link rel="stylesheet" href="css/v29.css?v=71">
+    <link rel="stylesheet" href="css/ui.css?v=71">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -122,22 +122,24 @@
     <div id="success-toast" style="display:none;"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=70"></script>
+    <script type="module" src="js/config.js?v=71"></script>
     <script type="module">
-        import { Auth } from './js/auth.js?v=70';
-        import { api } from './js/api.js?v=70';
-        import { ErrorHandler, Formatters } from './js/utils.js?v=70';
-        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=70';
-        import { icon } from './js/icons.js?v=70';
-        import { subjectLabel } from './js/lesson-utils.js?v=70';
-        import { groupTitle, groupColorClass, membersText, scheduleSummary, subjectOptionsHtml, mountScheduleEditor, mountStudentPicker, quickCreateStudent, saveWithConflictCheck, todayScheduleTime } from './js/groups-utils.js?v=70';
-        import { money } from './js/billing.js?v=70';
-        import { formatLessonDate } from './js/lesson-utils.js?v=70';
+        import { normalizeLink, installMeetLinks } from './js/meet-link.js?v=71';
+        import { Auth } from './js/auth.js?v=71';
+        import { api } from './js/api.js?v=71';
+        import { ErrorHandler, Formatters } from './js/utils.js?v=71';
+        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=71';
+        import { icon } from './js/icons.js?v=71';
+        import { subjectLabel } from './js/lesson-utils.js?v=71';
+        import { groupTitle, groupColorClass, membersText, scheduleSummary, subjectOptionsHtml, mountScheduleEditor, mountStudentPicker, quickCreateStudent, saveWithConflictCheck, todayScheduleTime } from './js/groups-utils.js?v=71';
+        import { money } from './js/billing.js?v=71';
+        import { formatLessonDate } from './js/lesson-utils.js?v=71';
 
         const $ = (id) => document.getElementById(id);
         const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 
         renderSidebar('groups');
+        installMeetLinks();   // v52
         renderTopHeader({ title: 'المجموعات', subtitle: 'حصص جماعية: حضور وواجب لكل الطلاب مرة واحدة' });
         $('ic-tab-students').innerHTML = icon('users', { size: 16 });
         $('ic-tab-groups').innerHTML = icon('group', { size: 16 });
@@ -155,7 +157,7 @@
             await load();
             if (new URLSearchParams(location.search).get('action') === 'new') openNew();
             // v30: تحديث تلقائي (جهاز تاني / الرجوع للبرنامج) من غير شاشة تحميل
-            import('./js/auto-refresh.js?v=70').then((m) => m.onAppResume(async () => { groups = await api.listGroups(); render(); })).catch(() => { /* تجاهل */ });
+            import('./js/auto-refresh.js?v=71').then((m) => m.onAppResume(async () => { groups = await api.listGroups(); render(); })).catch(() => { /* تجاهل */ });
         })();
 
         async function load() {
@@ -204,7 +206,7 @@
                     <div class="group-actions">
                         ${g.status === 'archived' ? '' : (g.live_session_id
                             ? `<a class="btn" href="group-lesson.html?group_id=${encodeURIComponent(g.id)}&session_id=${encodeURIComponent(g.live_session_id)}">${icon('play', { size: 15 })} كمّل الحصة</a>`
-                            : `<a class="btn" href="group-lesson.html?group_id=${encodeURIComponent(g.id)}&start=1${todayScheduleTime(g.schedules) ? `&time=${encodeURIComponent(todayScheduleTime(g.schedules))}` : ''}" ${g.members_count ? '' : 'aria-disabled="true" style="opacity:.6;pointer-events:none"'}>${icon('play', { size: 15 })} ابدأ الحصة</a>`)}
+                            : `<a class="btn" ${normalizeLink(g.lesson_link) ? `data-meet="${esc(normalizeLink(g.lesson_link))}"` : ''} href="group-lesson.html?group_id=${encodeURIComponent(g.id)}&start=1${todayScheduleTime(g.schedules) ? `&time=${encodeURIComponent(todayScheduleTime(g.schedules))}` : ''}" ${g.members_count ? '' : 'aria-disabled="true" style="opacity:.6;pointer-events:none"'}>${icon('play', { size: 15 })} ابدأ الحصة</a>`)}
                         <a class="btn btn-outline" href="group.html?id=${encodeURIComponent(g.id)}">عرض المجموعة</a>
                     </div>
                 </div>`;
@@ -288,6 +290,6 @@
             }
         });
     </script>
-    <script src="js/pwa-install.js?v=70" defer></script>
+    <script src="js/pwa-install.js?v=71" defer></script>
 </body>
 </html>
