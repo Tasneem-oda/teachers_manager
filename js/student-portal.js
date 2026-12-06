@@ -7,8 +7,8 @@
  *    الآيفون بس (قيود أبل) محتاج «إضافة للشاشة الرئيسية» الأول، والصفحة بتشرح الخطوات.
  *  - جهاز ولي أمر واحد ممكن يتابع أكتر من طالب (أخوات): كل رابط بيتحفظ على الجهاز
  */
-import { CONFIG } from './config.js?v=75';
-import { normalizeLink } from './meet-link.js?v=75';
+import { CONFIG } from './config.js?v=76';
+import { normalizeLink } from './meet-link.js?v=76';
 
 const API = `${CONFIG.N8N_WEBHOOK_BASE}/student-public`;
 const LINKS_KEY = 'tm_sd_links';
@@ -33,7 +33,8 @@ function tokenFromUrl() {
     const q = new URLSearchParams(location.search).get('t');
     return q && /^[0-9a-f]{32}$/i.test(q) ? q.toLowerCase() : null;
 }
-const pageUrl = (t) => `${SITE}/s/${t}/`;
+// v53.2: الموقع على GitHub Pages (مفيش توجيه مسارات): الرابط بقى /s/?t=<الرابط> — والشكل القديم /s/<الرابط>/ بيتحوّل من 404.html
+const pageUrl = (t) => `${SITE}/s/?t=${t}`;
 function savedLinks() { return readJSON(LINKS_KEY, []).filter((x) => x && /^[0-9a-f]{32}$/.test(x.t)); }
 function rememberLink(t, d) {
     const list = savedLinks().filter((x) => x.t !== t);
@@ -380,8 +381,8 @@ async function load() {
         app.innerHTML = `<section class="sp-card sp-hero empty"><h2>افتح الرابط اللي المدرس بعتهولك</h2><p>كل طالب ليه رابط خاص بيه من المدرس.</p></section>`;
         return;
     }
-    // الرابط القديم بصيغة ?t= : نحوّله للشكل الأساسي (عشان «الإضافة للشاشة الرئيسية» تحفظ الرابط الصح)
-    if (!/\/s\/[0-9a-f]{32}\/?$/i.test(location.pathname)) { history.replaceState(null, '', pageUrl(TOKEN)); }
+    // نخلّي العنوان بالشكل الثابت (عشان «الإضافة للشاشة الرئيسية» على الآيفون تحفظ رابط الطالب ده بالظبط)
+    if (location.pathname !== '/s/' || new URLSearchParams(location.search).get('t') !== TOKEN) { try { history.replaceState(null, '', pageUrl(TOKEN)); } catch (e) { /* تجاهل */ } }
     load();
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && TOKEN && Date.now() - lastLoad > 60000) load(); });
 })();

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>الصفحة مش موجودة — Teachers Manager</title>
+    <script>
+        // v53.2: رابط صفحة الطالب بالشكل /s/<الرابط>/ (من إشعار أو رسالة قديمة) ← /s/?t=<الرابط>
+        (function () {
+            var m = location.pathname.match(/^\/s\/([0-9a-f]{32})(\/.*)?$/i);
+            if (m) location.replace('/s/?t=' + m[1].toLowerCase());
+        })();
+    </script>
+    <style>
+        body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #FAF9F6; font-family: Tahoma, Arial, sans-serif; color: #29252D; text-align: center; padding: 24px; box-sizing: border-box; }
+        .c { max-width: 380px; } h1 { font-size: 1.3rem; color: #4B3A5A; } p { color: #6B6470; line-height: 1.8; }
+        a { display: inline-block; background: #4B3A5A; color: #fff; text-decoration: none; border-radius: 12px; padding: 12px 26px; }
+    </style>
+</head>
+<body>
+    <div class="c">
+        <h1>الصفحة دي مش موجودة</h1>
+        <p>ممكن الرابط اتكتب غلط أو الصفحة اتنقلت.</p>
+        <a href="/">الصفحة الرئيسية</a>
+    </div>
+</body>
+</html>
