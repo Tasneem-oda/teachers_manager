@@ -24,7 +24,7 @@ function store(p) {
 }
 
 async function call(body) {
-    const { api } = await import('./api.js?v=77');
+    const { api } = await import('./api.js?v=78');
     return api.teacherPrefs(body);
 }
 

@@ -1,19 +1,21 @@
 /**
- * student-portal.js — v53: صفحة الطالب (teachers-manager.online/s/<الرابط>/)
+ * student-portal.js — صفحة الطالب «حصصي» (teachers-manager.online/s/?t=<الرابط>)
  * ------------------------------------------------------------------
+ * v53.4: تصميم بنفس شكل البرنامج + اسم الطالب كامل + الحصص اللي فاتت + تقارير الشهور + الاختبارات
+ *        + زرار تنبيهات (جرس) فيه الاشتراك في التنبيهات + زرار تثبيت واحد
  *  - من غير حساب ولا باسورد: الرابط اللي المدرس بعته هو التعريف
- *  - بتعرض: الحصة الجاية + زرار «ادخل الحصة»، مواعيد الأسبوع، الواجب، رسايل المدرس (اتجاه واحد: الطالب بيقرا بس)
- *  - التذكير قبل الحصة: إشعار على الموبايل من غير تثبيت أي حاجة (أندرويد/كمبيوتر).
- *    الآيفون بس (قيود أبل) محتاج «إضافة للشاشة الرئيسية» الأول، والصفحة بتشرح الخطوات.
- *  - جهاز ولي أمر واحد ممكن يتابع أكتر من طالب (أخوات): كل رابط بيتحفظ على الجهاز
+ *  - اتجاه واحد (أمان الأطفال): الطالب بيشوف ويقرا بس، مابيبعتش رسايل
+ *  - ملاحظات المدرس الخاصة على الحصص مابتظهرش هنا
  */
-import { CONFIG } from './config.js?v=77';
-import { normalizeLink } from './meet-link.js?v=77';
+import { CONFIG } from './config.js?v=78';
+import { normalizeLink } from './meet-link.js?v=78';
 
 const API = `${CONFIG.N8N_WEBHOOK_BASE}/student-public`;
 const LINKS_KEY = 'tm_sd_links';
 const DEV_KEY = 'tm_sd_id';
 const DATA_KEY = (t) => `tm_sd_data_${t}`;
+const SEEN_KEY = (t) => `tm_sd_seen_${t}`;
+const TESTS_KEY = (t) => `tm_sd_tests_${t}`;
 const SITE = location.origin;
 const app = document.getElementById('app');
 
@@ -26,15 +28,32 @@ const pad = (n) => String(n).padStart(2, '0');
 const DAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 
-// ------------------------------------------------------------------ الرابط
+// ------------------------------------------------------------------ أيقونات (نفس أسلوب البرنامج: خط رفيع)
+const svg = (d, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC = {
+    bell: (s) => svg('<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>', s),
+    home: (s) => svg('<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>', s),
+    list: (s) => svg('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>', s),
+    chart: (s) => svg('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', s),
+    quiz: (s) => svg('<path d="M9 11l2 2 4-4"/><rect x="3" y="3" width="18" height="18" rx="3"/>', s),
+    download: (s) => svg('<path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M5 21h14"/>', s),
+    video: (s) => svg('<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-4v12l-6-4"/>', s),
+    clock: (s) => svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', s),
+    close: (s) => svg('<path d="M18 6 6 18M6 6l12 12"/>', s),
+    back: (s) => svg('<path d="m9 18 6-6-6-6"/>', s),
+    book: (s) => svg('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16"/>', s),
+    msg: (s) => svg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>', s)
+};
+
+// ------------------------------------------------------------------ الرابط والجهاز
 function tokenFromUrl() {
     const m = location.pathname.match(/\/s\/([0-9a-f]{32})\/?/i);
     if (m) return m[1].toLowerCase();
     const q = new URLSearchParams(location.search).get('t');
     return q && /^[0-9a-f]{32}$/i.test(q) ? q.toLowerCase() : null;
 }
-// v53.2: الموقع على GitHub Pages (مفيش توجيه مسارات): الرابط بقى /s/?t=<الرابط> — والشكل القديم /s/<الرابط>/ بيتحوّل من 404.html
-const pageUrl = (t) => `${SITE}/s/?t=${t}`;
+// الموقع على GitHub Pages: الرابط /s/?t=<الرابط> (والشكل القديم /s/<الرابط>/ بيتحوّل من 404.html)
+const pageUrl = (t, tab) => `${SITE}/s/?t=${t}${tab ? `&tab=${tab}` : ''}`;
 function savedLinks() { return readJSON(LINKS_KEY, []).filter((x) => x && /^[0-9a-f]{32}$/.test(x.t)); }
 function rememberLink(t, d) {
     const list = savedLinks().filter((x) => x.t !== t);
@@ -42,19 +61,17 @@ function rememberLink(t, d) {
     writeJSON(LINKS_KEY, list.slice(0, 8));
 }
 function forgetLink(t) { writeJSON(LINKS_KEY, savedLinks().filter((x) => x.t !== t)); try { localStorage.removeItem(DATA_KEY(t)); } catch (e) { /* تجاهل */ } }
-
 function deviceId() {
     let id = null;
     try { id = localStorage.getItem(DEV_KEY); } catch (e) { id = null; }
     if (id && /^sd_[A-Za-z0-9_-]{16,64}$/.test(id)) return id;
     const b = new Uint8Array(18);
-    (window.crypto || {}).getRandomValues ? crypto.getRandomValues(b) : b.forEach((_, i) => { b[i] = Math.floor(Math.random() * 256); });
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(b); else b.forEach((_, i) => { b[i] = Math.floor(Math.random() * 256); });
     id = 'sd_' + btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     try { localStorage.setItem(DEV_KEY, id); } catch (e) { /* تجاهل */ }
     return id;
 }
 
-// ------------------------------------------------------------------ السيرفر
 async function call(body, ms = 15000) {
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), ms);
@@ -73,7 +90,7 @@ async function call(body, ms = 15000) {
 // ------------------------------------------------------------------ الوقت
 let clock = { server: 0, at: 0 };
 const nowMs = () => (clock.server ? clock.server + (Date.now() - clock.at) : Date.now());
-const atMs = (date, time) => Date.parse(`${date}T${time}:00`);
+const atMs = (date, time) => Date.parse(`${date}T${time || '00:00'}:00`);
 function fmtTime(hhmm) {
     const [h, m] = String(hhmm || '').split(':').map((x) => parseInt(x, 10));
     if (!Number.isFinite(h)) return '';
@@ -85,9 +102,10 @@ function dayLabel(date) {
     const diff = Math.round((d - today) / 864e5);
     if (diff === 0) return 'النهارده';
     if (diff === 1) return 'بكرة';
+    if (diff === -1) return 'امبارح';
     return `${DAYS[d.getDay()]} ${ar(d.getDate())} ${MONTHS[d.getMonth()]}`;
 }
-function shortDate(date) {
+function fullDate(date) {
     if (!date) return '';
     const d = new Date(`${String(date).slice(0, 10)}T00:00:00`);
     return `${DAYS[d.getDay()]} ${ar(d.getDate())} ${MONTHS[d.getMonth()]}`;
@@ -108,21 +126,45 @@ function untilText(ms) {
     if (m <= 0) return 'بدأت';
     if (m < 60) return `بعد ${ar(m)} دقيقة`;
     const h = Math.floor(m / 60), r = m % 60;
+    if (h >= 24) { const d = Math.round(h / 24); return d === 1 ? 'بعد يوم' : d === 2 ? 'بعد يومين' : `بعد ${ar(d)} أيام`; }
     const hs = h === 1 ? 'ساعة' : h === 2 ? 'ساعتين' : `${ar(h)} ساعات`;
     return r ? `بعد ${hs} و${ar(r)} دقيقة` : `بعد ${hs}`;
 }
 
-// ------------------------------------------------------------------ الجهاز والإشعارات
+// ------------------------------------------------------------------ التقييمات (نفس تسميات البرنامج)
+const RATINGS = { excellent: 'ممتاز', very_good: 'جيد جدًا', good: 'جيد', fair: 'مقبول', poor: 'ضعيف' };
+const RATING_SCORE = { excellent: 5, very_good: 4, good: 3, fair: 2, poor: 1 };
+const ratingLabel = (v) => (v ? RATINGS[v] || String(v) : '');
+const isQuran = (s) => { const x = String(s || '').toLowerCase(); return x === 'quran' || x.includes('قرآن') || x.includes('قران') || x === 'tajweed'; };
+const fieldLabels = (s) => (isQuran(s) ? { memorization: 'الحفظ', recitation: 'التلاوة', revision: 'المراجعة' } : { memorization: 'الاستيعاب', recitation: 'المشاركة', revision: 'المراجعة' });
+const HW_STATUS = { done: 'اتعمل ✓', partial: 'اتعمل جزء منه', not_done: 'ماتعملش' };
+const SUBJECTS = { quran: 'القرآن الكريم', english: 'اللغة الإنجليزية', arabic: 'اللغة العربية', math: 'الرياضيات', science: 'العلوم', programming: 'البرمجة', islamic: 'التربية الإسلامية', tajweed: 'التجويد' };
+const subjectLabel = (s) => (s ? SUBJECTS[s] || (/[؀-ۿ]/.test(s) ? s : '') : '');
+const HW_LEGACY = ['done', 'partial', 'not_done'];
+function normLesson(l) {
+    const x = { ...l };
+    if (x.revision && HW_LEGACY.includes(x.revision)) { if (!x.homework_status) x.homework_status = x.revision; x.revision = null; }
+    return x;
+}
+function attendanceOf(l) {
+    if (l.status === 'completed' || (!l.status && !l.attendance)) return { key: 'present', label: 'حضر', cls: 'ok' };
+    if (l.attendance === 'absent_excused') return { key: 'excused', label: 'غياب بعذر', cls: 'warn' };
+    if (l.attendance === 'absent_unexcused') return { key: 'unexcused', label: 'غياب', cls: 'bad' };
+    if (l.attendance === 'teacher_cancelled') return { key: 'cancelled', label: 'اتأجلت / اتلغت', cls: 'muted' };
+    return { key: 'other', label: 'اتلغت', cls: 'muted' };
+}
+
+// ------------------------------------------------------------------ الإشعارات (OneSignal) — نفس خدمة البرنامج
 const ua = navigator.userAgent || '';
 const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isAndroid = /Android/i.test(ua);
 const isStandalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
-const platform = () => (isIOS ? 'ios' : /Android/i.test(ua) ? 'android' : /Windows|Macintosh|Linux/.test(ua) ? 'desktop' : 'other');
+const platform = () => (isIOS ? 'ios' : isAndroid ? 'android' : /Windows|Macintosh|Linux/.test(ua) ? 'desktop' : 'other');
 const pushSupported = () => 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
 // الجهاز ده عليه حساب مدرس: مانغيّرش تعريفه في الإشعارات (عشان إشعارات المدرس نفسه ماتقفش)
 function teacherDevice() {
     try { return Object.keys(localStorage).some((k) => /^sb-[a-z0-9]+-auth-token$/.test(k) && localStorage.getItem(k)); } catch (e) { return false; }
 }
-
 let osReady = null;
 function oneSignal() {
     if (osReady) return osReady;
@@ -157,7 +199,6 @@ function oneSignal() {
     osReady.catch(() => { osReady = null; });
     return osReady;
 }
-
 async function waitOptedIn(OS, ms = 8000) {
     const t0 = Date.now();
     while (Date.now() - t0 < ms) {
@@ -166,12 +207,9 @@ async function waitOptedIn(OS, ms = 8000) {
     }
     return false;
 }
-
 async function reportDevice(token, on) {
     try { await call({ action: 'device', token, device_id: deviceId(), push_on: !!on, platform: platform() }); return true; } catch (e) { return false; }
 }
-
-/** حالة التذكير على الجهاز ده */
 function pushState() {
     if (teacherDevice()) return 'teacher';
     if (!pushSupported()) return isIOS && !isStandalone() ? 'ios-install' : 'unsupported';
@@ -179,30 +217,27 @@ function pushState() {
     if (Notification.permission === 'granted' && readJSON(`tm_sd_push_${TOKEN}`, false)) return 'on';
     return 'off';
 }
-
-async function enablePush(btn) {
-    if (btn) { btn.disabled = true; btn.innerHTML = '<span class="sp-spin sm"></span> لحظة…'; }
+async function enablePush() {
     try {
         const OS = await oneSignal();
         await OS.Notifications.requestPermission();
-        if (Notification.permission !== 'granted') { renderPushCard(); return; }
+        if (Notification.permission !== 'granted') { refreshPushUi(); return; }
         try { if (!OS.User.PushSubscription.optedIn) await OS.User.PushSubscription.optIn(); } catch (e) { /* تجاهل */ }
         await waitOptedIn(OS);
         const ok = await reportDevice(TOKEN, true);
-        if (ok) { writeJSON(`tm_sd_push_${TOKEN}`, true); toast('✅ تمام! هيوصلك تنبيه قبل الحصة'); }
+        if (ok) { writeJSON(`tm_sd_push_${TOKEN}`, true); toast('✅ تمام! هيوصلك تنبيه قبل كل حصة'); }
         else toast('النت ضعيف… جرّب تاني بعد شوية');
     } catch (e) {
-        toast('التنبيهات مش شغالة على المتصفح ده. جرّب تفتح الرابط من Chrome.');
+        toast('التنبيهات مش شغالة على المتصفح ده. افتح الرابط من Chrome.');
     }
-    renderPushCard();
+    refreshPushUi();
 }
 async function disablePush() {
     await reportDevice(TOKEN, false);
     writeJSON(`tm_sd_push_${TOKEN}`, false);
     toast('وقفنا التنبيهات على الموبايل ده');
-    renderPushCard();
+    refreshPushUi();
 }
-// لو الإذن موجود من قبل (رجع يفتح الصفحة): نتأكد بهدوء إن الاشتراك شغّال والسيرفر عارف
 async function quietRefreshPush() {
     if (pushState() !== 'on') return;
     try {
@@ -212,52 +247,36 @@ async function quietRefreshPush() {
     } catch (e) { /* تجاهل */ }
 }
 
-// ------------------------------------------------------------------ v53.3: تثبيت «حصصي» على الموبايل
+// ------------------------------------------------------------------ التثبيت: زرار واحد
 let installEvt = null;
 let installedNow = false;
-window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; renderInstallCard(); });
-window.addEventListener('appinstalled', () => { installEvt = null; installedNow = true; toast('✅ اتثبّتت «حصصي» — هتلاقيها على الشاشة الرئيسية'); renderInstallCard(); });
-// الـ Service Worker (نفس بتاع البرنامج) لازم للتثبيت وللفتح من غير نت
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; refreshInstallUi(); });
+window.addEventListener('appinstalled', () => { installEvt = null; installedNow = true; toast('✅ اتثبّت «حصصي» — هتلاقيه على الشاشة الرئيسية'); refreshInstallUi(); });
 try { if ('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {}); }, { once: true }); } catch (e) { /* تجاهل */ }
-const isAndroid = /Android/i.test(ua);
-function installState() {
-    if (isStandalone() || installedNow) return 'installed';
-    if (isIOS) return 'ios';             // خطوات الآيفون ظاهرة في كارت التذكير (هي نفسها التثبيت)
-    if (installEvt) return 'prompt';
-    if (isAndroid) return 'android-manual';
-    return 'none';
-}
-function installCardHtml() {
-    const st = installState();
-    if (st === 'prompt') {
-        return `<section class="sp-card sp-install"><div class="sp-push-row"><span class="sp-push-ic">📲</span><div><b>ثبّت «حصصي» على الموبايل</b><p>تفتح صفحتك بضغطة من الشاشة الرئيسية زي أي تطبيق — من غير متجر ومن غير مساحة تقريبًا.</p></div></div>
-            <button type="button" class="sp-btn soft" data-install>📲 ثبّت التطبيق</button></section>`;
+const installed = () => isStandalone() || installedNow;
+async function doInstall() {
+    // أندرويد/كمبيوتر: المتصفح بيثبّت على طول من الضغطة دي
+    if (installEvt) {
+        const ev = installEvt;
+        try {
+            ev.prompt();
+            const r = await ev.userChoice;
+            if (r && r.outcome === 'accepted') installedNow = true;
+        } catch (e) { /* تجاهل */ }
+        installEvt = null;
+        refreshInstallUi();
+        return;
     }
-    if (st === 'android-manual' && !readJSON('tm_sd_install_hide', false)) {
-        return `<section class="sp-card sp-install"><div class="sp-push-row"><span class="sp-push-ic">📲</span><div><b>ثبّت «حصصي» على الموبايل</b><p>من قايمة المتصفح <b>⋮</b> فوق، اختار <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.</p></div></div>
-            <button type="button" class="sp-link" data-install-hide>تمام، فهمت</button></section>`;
-    }
-    return '';
-}
-function renderInstallCard() {
-    const el = app.querySelector('[data-install-card]');
-    if (el) el.innerHTML = installCardHtml();
-}
-async function doInstall(btn) {
-    if (!installEvt) { renderInstallCard(); return; }
-    btn.disabled = true;
-    try {
-        installEvt.prompt();
-        const r = await installEvt.userChoice;
-        if (r && r.outcome === 'accepted') installedNow = true;
-    } catch (e) { /* تجاهل */ }
-    installEvt = null;
-    renderInstallCard();
+    // الآيفون (أبل مابتسمحش بالتثبيت من زرار) أو متصفح مابيدعمش: نشرح الخطوة
+    openSheet('install');
 }
 
-// ------------------------------------------------------------------ الرسم
+// ------------------------------------------------------------------ الحالة
 let TOKEN = null;
 let DATA = null;
+let TAB = 'home';
+let openTest = null;
+let reportMonth = null;
 let tick = null;
 
 function toast(msg) {
@@ -268,6 +287,18 @@ function toast(msg) {
     clearTimeout(t._h);
     t._h = setTimeout(() => t.classList.remove('show'), 3500);
 }
+const initials = (n) => { const p = String(n || '').trim().split(/\s+/); return (p[0] || '؟').charAt(0) + (p[1] ? p[1].charAt(0) : ''); };
+
+// الإشعارات اللي جوه الصفحة (الجرس): رسايل المدرس + الاختبارات الجديدة
+function feed() {
+    const items = [];
+    ((DATA && DATA.messages) || []).forEach((m) => items.push({ kind: 'msg', id: m.id, at: m.at, title: m.all ? 'رسالة لكل الطلاب' : `رسالة من ${DATA.teacher || 'المدرس'}`, body: m.body }));
+    ((DATA && DATA.tests) || []).forEach((t) => items.push({ kind: 'test', id: t.id, at: t.at, title: 'اختبار جديد 📝', body: t.title }));
+    return items.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+}
+const seenAt = () => Number(readJSON(SEEN_KEY(TOKEN), 0)) || 0;
+const unreadCount = () => feed().filter((x) => Date.parse(x.at) > seenAt()).length;
+const testResults = () => readJSON(TESTS_KEY(TOKEN), {});
 
 function nextLesson() {
     const list = (DATA && DATA.upcoming) || [];
@@ -275,140 +306,374 @@ function nextLesson() {
     return list.find((u) => atMs(u.date, u.time) + (u.dur || 45) * 60000 > n) || null;
 }
 
+// ------------------------------------------------------------------ أجزاء الرسم
+function appBarHtml() {
+    const unread = unreadCount();
+    return `<header class="sp-bar">
+        <div class="sp-brand"><img src="/assets/icons/icon-192.png" alt="" width="30" height="30"><span>حصصي</span></div>
+        <div class="sp-bar-acts">
+            <span data-install-slot>${installBtnHtml()}</span>
+            <button type="button" class="sp-iconbtn" data-open="bell" aria-label="التنبيهات${unread ? ` (${unread} جديد)` : ''}">${IC.bell(22)}${unread ? `<span class="sp-badge">${ar(unread > 9 ? '9+' : unread)}</span>` : ''}${pushState() === 'on' ? '' : '<span class="sp-dot" title="التنبيهات مش مفعّلة"></span>'}</button>
+        </div>
+    </header>`;
+}
+function installBtnHtml() {
+    if (installed()) return '';
+    return `<button type="button" class="sp-install" data-install>${IC.download(18)}<span>ثبّت التطبيق</span></button>`;
+}
+function profileHtml() {
+    const d = DATA;
+    const subj = subjectLabel(d.subject);
+    const others = savedLinks().filter((x) => x.t !== TOKEN);
+    return `<section class="sp-profile">
+        <div class="sp-avatar" aria-hidden="true">${esc(initials(d.student))}</div>
+        <div class="sp-who"><h1>${esc(d.student || 'الطالب')}</h1><p>مع ${esc(d.teacher || 'المدرس')}${subj ? ` · ${esc(subj)}` : ''}</p></div>
+        ${others.length ? `<button type="button" class="sp-switch" data-open="switch">تبديل</button>` : ''}
+    </section>`;
+}
 function heroHtml() {
     const u = nextLesson();
-    if (!u) return `<section class="sp-card sp-hero empty"><h2>مفيش حصص في الأسبوعين الجايين</h2><p>أول ما المدرس يحط ميعاد هيظهر هنا.</p></section>`;
+    if (!u) return `<section class="sp-card sp-hero empty">${IC.clock(28)}<h2>مفيش حصص في الأسبوعين الجايين</h2><p>أول ما المدرس يحط ميعاد هيظهر هنا.</p></section>`;
     const start = atMs(u.date, u.time);
     const n = nowMs();
     const live = n >= start - 10 * 60000 && n < start + (u.dur || 45) * 60000;
     const link = normalizeLink(u.link || '');
-    const what = u.kind === 'group' && u.group ? `حصة ${esc(u.group)}` : 'حصتك الجاية';
     return `<section class="sp-card sp-hero ${live ? 'live' : ''}">
-        <div class="sp-hero-k">${live ? '🟢 الحصة دلوقتي' : what}</div>
-        <div class="sp-hero-when"><b>${dayLabel(u.date)}</b> الساعة <b>${fmtTime(u.time)}</b></div>
-        <div class="sp-hero-left" data-until>${n < start ? untilText(start - n) : 'بدأت'}</div>
-        ${link ? `<a class="sp-btn ${live ? 'primary' : 'soft'}" href="${esc(link)}" target="_blank" rel="noopener" data-join>🎥 ادخل الحصة</a>` : '<p class="sp-muted">لينك الحصة هيبعته المدرس.</p>'}
+        <div class="sp-hero-top"><span class="sp-pill ${live ? 'live' : ''}">${live ? '● الحصة دلوقتي' : (u.kind === 'group' && u.group ? `حصة ${esc(u.group)}` : 'حصتك الجاية')}</span><span class="sp-hero-left" data-until>${n < start ? untilText(start - n) : 'بدأت'}</span></div>
+        <div class="sp-hero-when"><b>${dayLabel(u.date)}</b><span>الساعة ${fmtTime(u.time)}</span></div>
+        ${link ? `<a class="sp-btn ${live ? 'primary' : 'soft'}" href="${esc(link)}" target="_blank" rel="noopener" data-join>${IC.video(20)} ادخل الحصة</a>` : '<p class="sp-muted">لينك الحصة هيبعته المدرس.</p>'}
     </section>`;
 }
-
 function pushCardHtml() {
     const st = pushState();
-    if (st === 'on') {
-        return `<section class="sp-card sp-push on"><div class="sp-push-row"><span class="sp-push-ic">🔔</span><div><b>التذكير شغّال على الموبايل ده</b><p>هيوصلك تنبيه قبل الحصة${DATA && DATA.teacher ? ` ورسايل ${esc(DATA.teacher)}` : ''}.</p></div></div>
-            <button type="button" class="sp-link" data-push-off>إيقاف التنبيهات</button></section>`;
-    }
-    if (st === 'teacher') {
-        return `<section class="sp-card sp-push"><div class="sp-push-row"><span class="sp-push-ic">ℹ️</span><div><b>الجهاز ده عليه حساب مدرس</b><p>التنبيهات بتتفعّل من موبايل الطالب أو ولي الأمر — ابعتله الرابط وهو يفعّلها من عنده.</p></div></div></section>`;
-    }
+    if (st === 'on' || st === 'teacher' || st === 'unsupported') return '';
     if (st === 'ios-install') {
-        return `<section class="sp-card sp-push"><div class="sp-push-row"><span class="sp-push-ic">🔔</span><div><b>ثبّت «حصصي» على الآيفون عشان يوصلك تنبيه قبل الحصة</b><p>خطوة واحدة بس (مرة واحدة):</p></div></div>
-            <ol class="sp-steps"><li>دوس على زرار المشاركة <span class="sp-ios-share" aria-hidden="true">⬆︎</span> تحت في Safari</li><li>اختار <b>«إضافة إلى الشاشة الرئيسية»</b></li><li>افتح <b>«حصصي»</b> من على الشاشة ودوس «فعّل التذكير»</li></ol></section>`;
+        return `<section class="sp-card sp-cta"><div class="sp-row"><span class="sp-cta-ic">${IC.bell(22)}</span><div><b>عايز تنبيه قبل كل حصة؟</b><p>على الآيفون: ثبّت «حصصي» الأول وافتحه من الشاشة الرئيسية.</p></div></div>
+            <button type="button" class="sp-btn primary" data-install>${IC.download(20)} إزاي أثبّته؟</button></section>`;
     }
     if (st === 'denied') {
-        return `<section class="sp-card sp-push warn"><div class="sp-push-row"><span class="sp-push-ic">🔕</span><div><b>التنبيهات مقفولة للصفحة دي</b><p>افتح إعدادات الموقع من علامة القفل 🔒 جنب العنوان، وخلّي «الإشعارات» مسموحة، وبعدين ارجع هنا.</p></div></div></section>`;
+        return `<section class="sp-card sp-cta warn"><div class="sp-row"><span class="sp-cta-ic">🔕</span><div><b>التنبيهات مقفولة للصفحة دي</b><p>افتح إعدادات الموقع من علامة القفل 🔒 جنب العنوان، وخلّي «الإشعارات» مسموحة.</p></div></div></section>`;
     }
-    if (st === 'unsupported') {
-        return `<section class="sp-card sp-push"><div class="sp-push-row"><span class="sp-push-ic">🔔</span><div><b>التنبيهات مش شغالة على المتصفح ده</b><p>افتح الرابط من Chrome (أو Safari على الآيفون) عشان يوصلك تذكير قبل الحصة.</p></div></div></section>`;
-    }
-    return `<section class="sp-card sp-push cta"><div class="sp-push-row"><span class="sp-push-ic">⏰</span><div><b>خلّي الموبايل يفكّرك قبل الحصة</b><p>تنبيه قبل كل حصة بالمعاد اللي المدرس محدده — من غير ما تنزّل أي تطبيق.</p></div></div>
-        <button type="button" class="sp-btn primary" data-push-on>🔔 فعّل التذكير</button></section>`;
+    return `<section class="sp-card sp-cta"><div class="sp-row"><span class="sp-cta-ic">${IC.bell(22)}</span><div><b>خلّي الموبايل يفكّرك قبل الحصة</b><p>تنبيه قبل كل حصة ورسايل المدرس — من غير ما تنزّل حاجة.</p></div></div>
+        <button type="button" class="sp-btn primary" data-push-on>${IC.bell(20)} فعّل التنبيهات</button></section>`;
 }
-function renderPushCard() {
-    const el = app.querySelector('[data-push-card]');
-    if (el) el.innerHTML = pushCardHtml();
-}
-
-function upcomingHtml() {
-    const u0 = nextLesson();
-    const rest = ((DATA && DATA.upcoming) || []).filter((u) => u !== u0 && atMs(u.date, u.time) > nowMs() - 60 * 60000).slice(0, 6);
-    if (!rest.length) return '';
-    return `<section class="sp-card"><h3>📅 المواعيد الجاية</h3><ul class="sp-list">${rest.map((u) => `<li><span>${dayLabel(u.date)}</span><b>${fmtTime(u.time)}</b>${u.kind === 'group' && u.group ? `<em>${esc(u.group)}</em>` : ''}</li>`).join('')}</ul></section>`;
-}
-
 function homeworkHtml() {
-    const hw = DATA && DATA.homework;
-    const g = (DATA && DATA.group_homework) || [];
+    const hw = DATA.homework;
+    const g = DATA.group_homework || [];
     const items = [];
     if (hw && (hw.homework || hw.next)) items.push({ title: 'من آخر حصة', date: hw.date, homework: hw.homework, next: hw.next });
     g.forEach((x) => { if (x.homework || x.next) items.push({ title: `من حصة ${x.group}`, date: x.date, homework: x.homework, next: x.next }); });
     if (!items.length) return '';
-    return `<section class="sp-card"><h3>📝 المطلوب منك</h3>${items.map((x) => `<div class="sp-hw">
-        <div class="sp-hw-h">${esc(x.title)} <span>${shortDate(x.date)}</span></div>
+    return `<section class="sp-card"><h3 class="sp-h">${IC.book(18)} المطلوب منك</h3>${items.map((x) => `<div class="sp-hw">
+        <div class="sp-hw-h">${esc(x.title)} <span>${fullDate(x.date)}</span></div>
         ${x.homework ? `<p><b>الواجب:</b> ${esc(x.homework)}</p>` : ''}${x.next ? `<p><b>الحصة الجاية:</b> ${esc(x.next)}</p>` : ''}</div>`).join('')}</section>`;
 }
-
-function messagesHtml() {
-    const list = (DATA && DATA.messages) || [];
-    if (!list.length) return `<section class="sp-card"><h3>💬 رسايل المدرس</h3><p class="sp-muted">لما المدرس يبعتلك رسالة هتظهر هنا${pushState() === 'on' ? ' ويوصلك تنبيه بيها' : ''}.</p></section>`;
-    return `<section class="sp-card"><h3>💬 رسايل ${DATA.teacher ? esc(DATA.teacher) : 'المدرس'}</h3><ul class="sp-msgs">${list.map((m) => `<li>
-        <p>${esc(m.body).replace(/\n/g, '<br>')}</p><span>${relTime(m.at)}${m.all ? ' · لكل الطلاب' : ''}</span></li>`).join('')}</ul></section>`;
+function latestMsgsHtml() {
+    const list = (DATA.messages || []).slice(0, 2);
+    if (!list.length) return '';
+    return `<section class="sp-card"><div class="sp-h-row"><h3 class="sp-h">${IC.msg(18)} رسايل ${esc(DATA.teacher || 'المدرس')}</h3>${(DATA.messages || []).length > 2 ? '<button type="button" class="sp-more" data-open="bell">الكل</button>' : ''}</div>
+        <ul class="sp-msgs">${list.map((m) => `<li><p>${esc(m.body).replace(/\n/g, '<br>')}</p><span>${relTime(m.at)}${m.all ? ' · لكل الطلاب' : ''}</span></li>`).join('')}</ul></section>`;
+}
+function upcomingHtml() {
+    const u0 = nextLesson();
+    const rest = (DATA.upcoming || []).filter((u) => u !== u0 && atMs(u.date, u.time) > nowMs() - 60 * 60000).slice(0, 6);
+    if (!rest.length) return '';
+    return `<section class="sp-card"><h3 class="sp-h">${IC.clock(18)} المواعيد الجاية</h3><ul class="sp-list">${rest.map((u) => `<li><span>${dayLabel(u.date)}</span><b>${fmtTime(u.time)}</b>${u.kind === 'group' && u.group ? `<em>${esc(u.group)}</em>` : ''}</li>`).join('')}</ul></section>`;
+}
+function homeTab() {
+    return `${heroHtml()}<div data-push-card>${pushCardHtml()}</div>${homeworkHtml()}${latestMsgsHtml()}${upcomingHtml()}`;
 }
 
+// الحصص اللي فاتت
+function lessonCardHtml(raw) {
+    const l = normLesson(raw);
+    const att = attendanceOf(l);
+    const labels = fieldLabels(DATA.subject);
+    const chips = ['memorization', 'recitation', 'revision'].filter((k) => l[k]).map((k) => `<span class="sp-chip r${RATING_SCORE[l[k]] || 0}">${labels[k]}: ${esc(ratingLabel(l[k]))}</span>`);
+    if (l.homework_status && HW_STATUS[l.homework_status]) chips.push(`<span class="sp-chip">الواجب اللي فات: ${HW_STATUS[l.homework_status]}</span>`);
+    const rows = [];
+    if (l.content) rows.push(`<p><b>اللي اتعمل:</b> ${esc(l.content)}</p>`);
+    if (l.homework) rows.push(`<p><b>الواجب:</b> ${esc(l.homework)}</p>`);
+    if (l.next) rows.push(`<p><b>للحصة الجاية:</b> ${esc(l.next)}</p>`);
+    if (l.performance) rows.push(`<p><b>رأي المدرس:</b> ${esc(l.performance)}</p>`);
+    return `<article class="sp-card sp-lesson ${att.cls}">
+        <div class="sp-lesson-h">
+            <div class="sp-lesson-date"><b>${fullDate(l.date)}</b><span>${l.time ? fmtTime(l.time) : ''}${l.group ? ` · ${esc(l.group)}` : ''}</span></div>
+            <div class="sp-lesson-tags">${l.num ? `<span class="sp-num">حصة ${ar(l.num)}</span>` : ''}<span class="sp-att ${att.cls}">${att.label}</span></div>
+        </div>
+        ${chips.length ? `<div class="sp-chips">${chips.join('')}</div>` : ''}
+        ${rows.length ? `<div class="sp-lesson-b">${rows.join('')}</div>` : (att.key === 'present' ? '<p class="sp-muted">مفيش تفاصيل متسجلة للحصة دي.</p>' : '')}
+        ${l.rec ? `<a class="sp-rec" href="${esc(l.rec)}" target="_blank" rel="noopener">${IC.video(16)} تسجيل الحصة</a>` : ''}
+    </article>`;
+}
+function historyTab() {
+    const list = DATA.lessons || [];
+    if (!list.length) return `<section class="sp-card sp-empty">${IC.list(28)}<h2>لسه مفيش حصص متسجلة</h2><p>بعد كل حصة، المدرس بيسجّل اللي اتعمل والواجب وهيظهر هنا.</p></section>`;
+    const done = list.filter((l) => attendanceOf(l).key === 'present').length;
+    return `<div class="sp-sec-h"><h2>حصصي اللي فاتت</h2><span>${ar(done)} حصة حضور من آخر ${ar(list.length)}</span></div>${list.map(lessonCardHtml).join('')}`;
+}
+
+// التقارير (بنفس حسابات تقرير الشهر اللي المدرس بيبعته)
+const monthKey = (date) => String(date || '').slice(0, 7);
+function monthName(key) { const [y, m] = key.split('-').map(Number); return `${MONTHS[m - 1]} ${ar(y)}`; }
+const mode = (vals) => { const c = {}; vals.filter(Boolean).forEach((v) => { c[v] = (c[v] || 0) + 1; }); let best = null; Object.keys(c).forEach((k) => { if (!best || c[k] > c[best]) best = k; }); return best; };
+function reportsTab() {
+    const lessons = (DATA.lessons || []).map(normLesson);
+    const months = [...new Set(lessons.map((l) => monthKey(l.date)).filter(Boolean))].sort().reverse().slice(0, 6);
+    if (!months.length) return `<section class="sp-card sp-empty">${IC.chart(28)}<h2>لسه مفيش تقارير</h2><p>التقرير بيتعمل لوحده من الحصص المتسجلة كل شهر.</p></section>`;
+    if (!reportMonth || !months.includes(reportMonth)) reportMonth = months[0];
+    const ls = lessons.filter((l) => monthKey(l.date) === reportMonth);
+    const done = ls.filter((l) => attendanceOf(l).key === 'present');
+    const excused = ls.filter((l) => attendanceOf(l).key === 'excused').length;
+    const unexcused = ls.filter((l) => attendanceOf(l).key === 'unexcused').length;
+    const scheduled = done.length + excused + unexcused;
+    const pct = scheduled ? Math.round((done.length / scheduled) * 100) : 0;
+    const hw = done.filter((l) => l.homework_status);
+    const hwDone = hw.filter((l) => l.homework_status === 'done').length;
+    const hwPartial = hw.filter((l) => l.homework_status === 'partial').length;
+    const labels = fieldLabels(DATA.subject);
+    const levels = ['memorization', 'recitation', 'revision'].map((k) => ({ k, label: labels[k], v: mode(done.map((l) => l[k])) })).filter((x) => x.v);
+    const topics = done.map((l) => l.content).filter(Boolean).slice(0, 6);
+    const plan = done.find((l) => l.next);
+    const absTxt = excused || unexcused ? ` (${excused ? `${ar(excused)} بعذر` : ''}${excused && unexcused ? ' و' : ''}${unexcused ? `${ar(unexcused)} بدون` : ''})` : '';
+    return `<div class="sp-sec-h"><h2>التقارير</h2><span>بتتعمل لوحدها من الحصص</span></div>
+        <div class="sp-months" role="tablist">${months.map((m) => `<button type="button" role="tab" aria-selected="${m === reportMonth}" data-month="${m}">${monthName(m)}</button>`).join('')}</div>
+        <section class="sp-card">
+            <h3 class="sp-h">${IC.chart(18)} تقرير ${monthName(reportMonth)}</h3>
+            <div class="sp-stats">
+                <div class="sp-stat"><b>${ar(done.length)}<small>/${ar(scheduled)}</small></b><span>حصة حضور</span></div>
+                <div class="sp-stat"><b>${ar(pct)}٪</b><span>نسبة الحضور</span><i class="sp-meter"><em style="width:${pct}%"></em></i></div>
+                <div class="sp-stat"><b>${ar(excused + unexcused)}</b><span>غياب${absTxt}</span></div>
+                <div class="sp-stat"><b>${hw.length ? `${ar(hwDone)}<small>/${ar(hw.length)}</small>` : '—'}</b><span>واجبات اتعملت${hwPartial ? ` (+${ar(hwPartial)} جزئي)` : ''}</span></div>
+            </div>
+            ${levels.length ? `<div class="sp-levels">${levels.map((x) => `<div class="sp-level"><span>${x.label}</span><b class="r${RATING_SCORE[x.v] || 0}">${esc(ratingLabel(x.v))}</b></div>`).join('')}</div>` : ''}
+            ${topics.length ? `<div class="sp-rep-block"><h4>📖 اللي خلصناه</h4><ul>${topics.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}
+            ${plan ? `<div class="sp-rep-block"><h4>🎯 الخطة الجاية</h4><p>${esc(plan.next)}</p></div>` : ''}
+            ${!scheduled ? '<p class="sp-muted">مفيش حصص متسجلة في الشهر ده.</p>' : ''}
+        </section>`;
+}
+
+// الاختبارات
+function scoreCls(r) { const x = r.score / r.total; return x >= 0.8 ? 'ok' : x >= 0.5 ? 'mid' : 'low'; }
+function testsTab() {
+    const tests = DATA.tests || [];
+    if (openTest) return testViewHtml(openTest);
+    if (!tests.length) return `<section class="sp-card sp-empty">${IC.quiz(28)}<h2>لسه مفيش اختبارات</h2><p>لما المدرس يبعتلك اختبار هيظهر هنا ويوصلك تنبيه.</p></section>`;
+    const res = testResults();
+    return `<div class="sp-sec-h"><h2>الاختبارات</h2><span>${ar(tests.length)} اختبار من ${esc(DATA.teacher || 'المدرس')}</span></div>
+        ${tests.map((t) => {
+            const r = res[t.id];
+            const n = t.kind === 'quiz' ? ((t.payload && t.payload.questions) || []).length : 0;
+            const isNew = Date.parse(t.at) > seenAt() && !r;
+            return `<button type="button" class="sp-card sp-test" data-test="${esc(t.id)}">
+                <span class="sp-test-ic">${IC.quiz(22)}</span>
+                <span class="sp-test-b"><b>${esc(t.title)}${isNew ? ' <em class="sp-new">جديد</em>' : ''}</b><small>${relTime(t.at)}${n ? ` · ${ar(n)} سؤال` : ''}</small></span>
+                <span class="sp-test-r">${r ? `<span class="sp-score ${scoreCls(r)}">${ar(r.score)}/${ar(r.total)}</span>` : '<span class="sp-start">ابدأ</span>'}</span>
+            </button>`;
+        }).join('')}`;
+}
+function testViewHtml(id) {
+    const t = (DATA.tests || []).find((x) => x.id === id);
+    if (!t) { openTest = null; return testsTab(); }
+    const head = `<div class="sp-test-head"><button type="button" class="sp-back" data-test-back>${IC.back(18)} الاختبارات</button><h2>${esc(t.title)}</h2></div>`;
+    if (t.kind === 'text') {
+        const text = String((t.payload && t.payload.text) || '');
+        const cut = text.search(/\n\s*(?:\*\*)?\s*(?:الإجابات|الاجابات|الإجابة النموذجية)/);
+        const qs = cut > 0 ? text.slice(0, cut) : text;
+        const ans = cut > 0 ? text.slice(cut).trim() : '';
+        return `${head}<section class="sp-card"><div class="sp-text-test">${esc(qs).replace(/\n/g, '<br>')}</div>
+            ${ans ? `<details class="sp-answers"><summary>اعرض الإجابات (بعد ما تخلّص)</summary><div>${esc(ans).replace(/\n/g, '<br>')}</div></details>` : ''}</section>`;
+    }
+    const qs = (t.payload && t.payload.questions) || [];
+    const res = testResults()[t.id];
+    const LET = ['أ', 'ب', 'ج', 'د', 'هـ', 'و'];
+    const msg = res ? (scoreCls(res) === 'ok' ? 'برافو عليك! 🌟' : scoreCls(res) === 'mid' ? 'كويس — راجع الأسئلة اللي غلطت فيها 💪' : 'محتاج مراجعة شوية — تقدر تعيد 💪') : '';
+    return `${head}${res ? `<section class="sp-card sp-result ${scoreCls(res)}"><b>${ar(res.score)} من ${ar(res.total)}</b><span>${msg}</span><button type="button" class="sp-btn soft" data-test-retry>أعيد الاختبار</button></section>` : ''}
+        <form class="sp-quiz" data-quiz="${esc(t.id)}">${qs.map((q, i) => {
+            const picked = res ? res.answers[i] : null;
+            return `<fieldset class="sp-card sp-q">
+                <legend><span class="sp-qn">${ar(i + 1)}</span><span>${esc(q.q)}</span></legend>
+                ${q.options.map((op, j) => {
+                    const st = res ? (j === q.answer ? 'right' : (j === picked ? 'wrong' : '')) : '';
+                    return `<label class="sp-opt ${st}"><input type="radio" name="q${i}" value="${j}" ${picked === j ? 'checked' : ''} ${res ? 'disabled' : ''}><span class="sp-let">${LET[j] || ar(j + 1)}</span><span>${esc(op)}</span></label>`;
+                }).join('')}
+            </fieldset>`;
+        }).join('')}
+        ${res ? '' : '<button type="submit" class="sp-btn primary sp-submit">صحّح إجاباتي</button>'}</form>`;
+}
+
+function tabsHtml() {
+    const newTests = (DATA.tests || []).filter((t) => Date.parse(t.at) > seenAt() && !testResults()[t.id]).length;
+    const T = [['home', 'الرئيسية', IC.home], ['history', 'حصصي', IC.list], ['reports', 'التقارير', IC.chart], ['tests', 'الاختبارات', IC.quiz]];
+    return `<nav class="sp-tabs" role="tablist" aria-label="أقسام الصفحة">${T.map(([k, label, ic]) => `<button type="button" role="tab" aria-selected="${TAB === k}" data-tab="${k}">${ic(22)}<span>${label}</span>${k === 'tests' && newTests ? `<i class="sp-tab-badge">${ar(newTests)}</i>` : ''}</button>`).join('')}</nav>`;
+}
+function tabBody() {
+    if (TAB === 'history') return historyTab();
+    if (TAB === 'reports') return reportsTab();
+    if (TAB === 'tests') return testsTab();
+    return homeTab();
+}
 function render() {
-    const d = DATA;
-    const others = savedLinks().filter((x) => x.t !== TOKEN);
-    app.innerHTML = `
-        <header class="sp-top">
-            <div><h1>أهلاً يا ${esc(d.student || 'بطل')} 👋</h1><p>صفحتك مع ${esc(d.teacher || 'المدرس')}</p></div>
-            ${others.length ? `<button type="button" class="sp-chip" data-switch>👥 ${ar(others.length + 1)} طلاب</button>` : ''}
-        </header>
-        ${heroHtml()}
-        <div data-push-card>${pushCardHtml()}</div>
-        <div data-install-card>${installCardHtml()}</div>
-        ${messagesHtml()}
-        ${homeworkHtml()}
-        ${upcomingHtml()}
-        <footer class="sp-foot"><p>🔒 الصفحة دي خاصة بيك — ماتبعتش الرابط لحد غيرك.</p><p class="sp-brand">Teachers Manager</p></footer>`;
+    app.innerHTML = `${appBarHtml()}<main class="sp-main">${profileHtml()}<div class="sp-tabbody" data-body>${tabBody()}</div>
+        <footer class="sp-foot"><p>🔒 الصفحة دي خاصة بيك — ماتبعتش الرابط لحد غيرك.</p><p class="sp-made">Teachers Manager</p></footer></main>${tabsHtml()}`;
     clearInterval(tick);
     tick = setInterval(() => {
+        if (TAB !== 'home') return;
         const el = app.querySelector('[data-until]');
         const u = nextLesson();
         if (!el || !u) return;
         const start = atMs(u.date, u.time);
         const n = nowMs();
-        // الحصة بدأت أو خلصت: نعيد الرسم (زرار «ادخل الحصة» يبقى أساسي، أو الحصة اللي بعدها تظهر)
-        if ((n >= start - 10 * 60000 && !app.querySelector('.sp-hero.live')) || n > start + (u.dur || 45) * 60000) { render(); return; }
+        if ((n >= start - 10 * 60000 && !app.querySelector('.sp-hero.live')) || n > start + (u.dur || 45) * 60000) { renderBody(); return; }
         el.textContent = n < start ? untilText(start - n) : 'بدأت';
     }, 30000);
 }
-
-function chooserHtml(list, title) {
-    return `<header class="sp-top"><div><h1>${title}</h1><p>اختار الطالب</p></div></header>
-        <section class="sp-card"><ul class="sp-choose">${list.map((x) => `<li><a href="${esc(pageUrl(x.t))}"><b>${esc(x.name || 'طالب')}</b><span>مع ${esc(x.teacher || 'المدرس')}</span></a></li>`).join('')}</ul></section>`;
+function renderBody() {
+    const b = app.querySelector('[data-body]');
+    if (b) b.innerHTML = tabBody();
+    const nav = app.querySelector('.sp-tabs');
+    if (nav) nav.outerHTML = tabsHtml();
+}
+function refreshPushUi() {
+    const c = app.querySelector('[data-push-card]');
+    if (c) c.innerHTML = pushCardHtml();
+    const bar = app.querySelector('.sp-bar');
+    if (bar) bar.outerHTML = appBarHtml();
+    const row = document.querySelector('.sp-sheet[data-kind="bell"] [data-push-row]');
+    if (row) row.innerHTML = pushRowHtml();
+}
+function refreshInstallUi() {
+    const s = app.querySelector('[data-install-slot]');
+    if (s) s.innerHTML = installBtnHtml();
 }
 
-function errorHtml(code) {
-    if (code === 'LINK_INVALID') {
-        return `<section class="sp-card sp-hero empty"><h2>الرابط ده مابقاش شغّال</h2><p>ممكن المدرس عمل رابط جديد. اطلب منه يبعتلك الرابط تاني.</p></section>`;
+// ------------------------------------------------------------------ النوافذ (الجرس / التثبيت / تبديل الطالب)
+function pushRowHtml() {
+    const st = pushState();
+    const row = (title, desc, ctrl) => `<div class="sp-push-row"><div><b>${title}</b><p>${desc}</p></div>${ctrl}</div>`;
+    if (st === 'on') return row('التنبيهات شغّالة على الموبايل ده', 'تذكير قبل كل حصة + رسايل واختبارات المدرس', '<button type="button" class="sp-switchbtn on" data-push-off role="switch" aria-checked="true" aria-label="إيقاف التنبيهات"><i></i></button>');
+    if (st === 'off') return row('التنبيهات مقفولة', 'فعّلها عشان يوصلك تذكير قبل الحصة', '<button type="button" class="sp-switchbtn" data-push-on role="switch" aria-checked="false" aria-label="تفعيل التنبيهات"><i></i></button>');
+    if (st === 'ios-install') return row('ثبّت «حصصي» الأول', 'على الآيفون التنبيهات بتشتغل من التطبيق المثبّت بس', '<button type="button" class="sp-btn soft sm" data-install>إزاي؟</button>');
+    if (st === 'denied') return row('التنبيهات مقفولة من المتصفح', 'من علامة القفل 🔒 جنب العنوان ← الإشعارات ← سماح', '');
+    if (st === 'teacher') return row('الجهاز ده عليه حساب مدرس', 'التنبيهات بتتفعّل من موبايل الطالب أو ولي الأمر', '');
+    return row('التنبيهات مش متاحة هنا', 'افتح الرابط من Chrome أو Safari', '');
+}
+function sheetHtml(kind) {
+    const head = (title) => `<div class="sp-sheet-h"><h2>${title}</h2><button type="button" class="sp-iconbtn" data-close aria-label="إغلاق">${IC.close(20)}</button></div>`;
+    if (kind === 'bell') {
+        const items = feed();
+        const seen = seenAt();
+        return `${head('التنبيهات')}<div class="sp-push-box" data-push-row>${pushRowHtml()}</div>
+            ${items.length ? `<ul class="sp-feed">${items.map((x) => `<li class="${Date.parse(x.at) > seen ? 'new' : ''}" ${x.kind === 'test' ? `data-goto-test="${esc(x.id)}"` : ''}>
+                <span class="sp-feed-ic ${x.kind}">${x.kind === 'test' ? IC.quiz(18) : IC.msg(18)}</span>
+                <div><b>${esc(x.title)}</b><p>${esc(x.body).replace(/\n/g, '<br>')}</p><span>${relTime(x.at)}</span></div></li>`).join('')}</ul>`
+        : '<p class="sp-muted sp-feed-empty">مفيش تنبيهات لسه. رسايل المدرس واختباراته هتظهر هنا.</p>'}`;
     }
-    return `<section class="sp-card sp-hero empty"><h2>📶 مش قادرين نوصل للسيرفر</h2><p>اتأكد من النت وجرّب تاني.</p><button type="button" class="sp-btn soft" data-retry>جرّب تاني</button></section>`;
+    if (kind === 'install') {
+        const steps = isIOS
+            ? '<ol class="sp-steps"><li>دوس زرار المشاركة <span class="sp-key">⬆︎</span> تحت في Safari</li><li>اختار <b>«إضافة إلى الشاشة الرئيسية»</b></li><li>دوس <b>«إضافة»</b> — وافتح «حصصي» من الأيقونة</li></ol>'
+            : '<ol class="sp-steps"><li>دوس على قايمة المتصفح <span class="sp-key">⋮</span> فوق</li><li>اختار <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b></li><li>افتح «حصصي» من الأيقونة على الشاشة</li></ol>';
+        return `${head('ثبّت «حصصي»')}<p class="sp-muted">${isIOS ? 'أبل مابتسمحش بالتثبيت بزرار، فهي خطوة واحدة من Safari (مرة واحدة بس):' : 'المتصفح ده مابيدعمش التثبيت بزرار، فهي خطوة واحدة:'}</p>${steps}`;
+    }
+    if (kind === 'switch') {
+        const list = savedLinks();
+        return `${head('اختار الطالب')}<ul class="sp-choose">${list.map((x) => `<li><a href="${esc(pageUrl(x.t))}" class="${x.t === TOKEN ? 'cur' : ''}"><span class="sp-avatar sm">${esc(initials(x.name))}</span><span><b>${esc(x.name || 'طالب')}</b><small>مع ${esc(x.teacher || 'المدرس')}</small></span></a></li>`).join('')}</ul>`;
+    }
+    return '';
+}
+function openSheet(kind) {
+    closeSheet();
+    const wrap = document.createElement('div');
+    wrap.className = 'sp-sheet-wrap';
+    wrap.innerHTML = `<div class="sp-sheet" data-kind="${kind}" role="dialog" aria-modal="true">${sheetHtml(kind)}</div>`;
+    document.body.appendChild(wrap);
+    document.body.classList.add('sp-noscroll');
+    requestAnimationFrame(() => wrap.classList.add('open'));
+    wrap.addEventListener('click', (e) => {
+        if (e.target === wrap || e.target.closest('[data-close]')) { closeSheet(); return; }
+        onClick(e);
+    });
+    if (kind === 'bell') {
+        // اتشافت: الشارة تختفي (اللي جديد بيفضل متعلّم لحد ما النافذة تتقفل)
+        const latest = feed()[0];
+        if (latest) writeJSON(SEEN_KEY(TOKEN), Math.max(seenAt(), Date.parse(latest.at)));
+    }
+}
+function closeSheet() {
+    const w = document.querySelector('.sp-sheet-wrap');
+    if (!w) return;
+    w.remove();
+    document.body.classList.remove('sp-noscroll');
+    if (DATA) { const bar = app.querySelector('.sp-bar'); if (bar) bar.outerHTML = appBarHtml(); }
 }
 
-// ------------------------------------------------------------------ التشغيل
-app.addEventListener('click', (e) => {
-    const t = e.target.closest('button, a');
+// ------------------------------------------------------------------ التفاعل
+function onClick(e) {
+    const t = e.target.closest('button, a, [data-goto-test]');
     if (!t) return;
-    if (t.matches('[data-push-on]')) { e.preventDefault(); enablePush(t); }
+    if (t.matches('[data-push-on]')) { e.preventDefault(); t.disabled = true; enablePush(); }
     else if (t.matches('[data-push-off]')) { e.preventDefault(); disablePush(); }
+    else if (t.matches('[data-install]')) { e.preventDefault(); doInstall(); }
+    else if (t.matches('[data-open]')) { e.preventDefault(); openSheet(t.dataset.open); }
     else if (t.matches('[data-retry]')) { e.preventDefault(); load(); }
-    else if (t.matches('[data-install]')) { e.preventDefault(); doInstall(t); }
-    else if (t.matches('[data-install-hide]')) { e.preventDefault(); writeJSON('tm_sd_install_hide', true); renderInstallCard(); }
-    else if (t.matches('[data-switch]')) { e.preventDefault(); app.innerHTML = chooserHtml(savedLinks(), 'أهلاً 👋'); }
+    else if (t.matches('[data-tab]')) { e.preventDefault(); setTab(t.dataset.tab); }
+    else if (t.matches('[data-month]')) { e.preventDefault(); reportMonth = t.dataset.month; renderBody(); }
+    else if (t.matches('[data-test]')) { e.preventDefault(); openTest = t.dataset.test; renderBody(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    else if (t.matches('[data-test-back]')) { e.preventDefault(); openTest = null; renderBody(); }
+    else if (t.matches('[data-test-retry]')) {
+        e.preventDefault();
+        const r = testResults(); delete r[openTest]; writeJSON(TESTS_KEY(TOKEN), r);
+        renderBody();
+    } else if (t.matches('[data-goto-test]')) { e.preventDefault(); closeSheet(); openTest = t.dataset.gotoTest; setTab('tests', true); }
+}
+function setTab(k, keepTest) {
+    TAB = ['home', 'history', 'reports', 'tests'].includes(k) ? k : 'home';
+    if (!keepTest) openTest = null;
+    try { history.replaceState(null, '', pageUrl(TOKEN, TAB === 'home' ? '' : TAB)); } catch (e) { /* تجاهل */ }
+    renderBody();
+    window.scrollTo({ top: 0 });
+}
+app.addEventListener('click', onClick);
+app.addEventListener('submit', (e) => {
+    const f = e.target.closest('[data-quiz]');
+    if (!f) return;
+    e.preventDefault();
+    const t = (DATA.tests || []).find((x) => x.id === f.dataset.quiz);
+    if (!t) return;
+    const qs = (t.payload && t.payload.questions) || [];
+    const answers = qs.map((_, i) => { const c = f.querySelector(`input[name="q${i}"]:checked`); return c ? Number(c.value) : null; });
+    const missing = answers.findIndex((a) => a == null);
+    if (missing >= 0) {
+        toast(`فاضل سؤال ${ar(missing + 1)} من غير إجابة`);
+        const fs = f.querySelectorAll('.sp-q')[missing];
+        if (fs) fs.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+    }
+    const score = answers.filter((a, i) => a === qs[i].answer).length;
+    const r = testResults(); r[t.id] = { score, total: qs.length, answers, at: Date.now() }; writeJSON(TESTS_KEY(TOKEN), r);
+    renderBody();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
 });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
 
+// ------------------------------------------------------------------ التحميل
+function errorHtml(code) {
+    if (code === 'LINK_INVALID') return '<main class="sp-main"><section class="sp-card sp-empty"><h2>الرابط ده مابقاش شغّال</h2><p>ممكن المدرس عمل رابط جديد. اطلب منه يبعتلك الرابط تاني.</p></section></main>';
+    return '<main class="sp-main"><section class="sp-card sp-empty"><h2>📶 مش قادرين نوصل للسيرفر</h2><p>اتأكد من النت وجرّب تاني.</p><button type="button" class="sp-btn soft" data-retry>جرّب تاني</button></section></main>';
+}
 let lastLoad = 0;
 async function load() {
     lastLoad = Date.now();
     const cached = readJSON(DATA_KEY(TOKEN), null);
-    if (cached && cached.data) { DATA = cached.data; clock = { server: Date.parse(`${DATA.now}:00`) || 0, at: cached.at || Date.now() }; render(); }
+    if (cached && cached.data && !DATA) { DATA = cached.data; clock = { server: Date.parse(`${DATA.now}:00`) || 0, at: cached.at || Date.now() }; render(); }
     try {
         const j = await call({ action: 'view', token: TOKEN });
         DATA = j.data || {};
         clock = { server: Date.parse(`${DATA.now}:00`) || 0, at: Date.now() };
         writeJSON(DATA_KEY(TOKEN), { at: Date.now(), data: DATA });
         rememberLink(TOKEN, DATA);
-        try { document.title = `حصص ${DATA.student || ''}`.trim(); } catch (e) { /* تجاهل */ }
-        render();
+        try { document.title = `حصصي — ${DATA.student || ''}`.trim(); } catch (e) { /* تجاهل */ }
+        if (document.querySelector('.sp-sheet-wrap')) { renderBody(); refreshPushUi(); } else render();
         quietRefreshPush();
     } catch (e) {
         if (e.code === 'LINK_INVALID') { forgetLink(TOKEN); app.innerHTML = errorHtml('LINK_INVALID'); return; }
@@ -418,17 +683,22 @@ async function load() {
 }
 
 (function start() {
+    const params = new URLSearchParams(location.search);
     TOKEN = tokenFromUrl();
+    const tab = params.get('tab');
     if (!TOKEN) {
-        // فتح من إشعار رسالة (/s/) أو من غير رابط: آخر طالب اتفتح على الجهاز
+        // فتح من إشعار أو من التطبيق المثبّت (/s/): آخر طالب اتفتح على الجهاز
         const list = savedLinks();
-        if (list.length === 1) { location.replace(pageUrl(list[0].t)); return; }
-        if (list.length > 1) { app.innerHTML = chooserHtml(list, 'أهلاً 👋'); return; }
-        app.innerHTML = `<section class="sp-card sp-hero empty"><h2>افتح الرابط اللي المدرس بعتهولك</h2><p>كل طالب ليه رابط خاص بيه من المدرس.</p></section>`;
+        if (list.length === 1) { location.replace(pageUrl(list[0].t, tab)); return; }
+        if (list.length > 1) {
+            app.innerHTML = `<main class="sp-main"><section class="sp-card"><h2 class="sp-h">اختار الطالب</h2><ul class="sp-choose">${list.map((x) => `<li><a href="${esc(pageUrl(x.t, tab))}"><span class="sp-avatar sm">${esc(initials(x.name))}</span><span><b>${esc(x.name || 'طالب')}</b><small>مع ${esc(x.teacher || 'المدرس')}</small></span></a></li>`).join('')}</ul></section></main>`;
+            return;
+        }
+        app.innerHTML = '<main class="sp-main"><section class="sp-card sp-empty"><h2>افتح الرابط اللي المدرس بعتهولك</h2><p>كل طالب ليه رابط خاص بيه من المدرس.</p></section></main>';
         return;
     }
-    // نخلّي العنوان بالشكل الثابت (عشان «الإضافة للشاشة الرئيسية» على الآيفون تحفظ رابط الطالب ده بالظبط)
-    if (location.pathname !== '/s/' || new URLSearchParams(location.search).get('t') !== TOKEN) { try { history.replaceState(null, '', pageUrl(TOKEN)); } catch (e) { /* تجاهل */ } }
+    TAB = ['history', 'reports', 'tests'].includes(tab) ? tab : 'home';
+    try { history.replaceState(null, '', pageUrl(TOKEN, TAB === 'home' ? '' : TAB)); } catch (e) { /* تجاهل */ }
     load();
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && TOKEN && Date.now() - lastLoad > 60000) load(); });
 })();
