@@ -11,3 +11,6 @@ node_modules
 # v35.3: صفحات الاختبار (أي ملف html بيبدأ بـ _)
 _*.html
 tests
+# v53.1: كود الـ Worker نفسه (رابط صفحة الطالب)
+worker.js
+_redirects
