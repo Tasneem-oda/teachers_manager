@@ -1,5 +1,7 @@
 # Teachers Manager
 User-agent: *
 Allow: /
+# صفحات الطلاب الخاصة (رابط كل طالب)
+Disallow: /s/
 
 Sitemap: https://teachers-manager.online/sitemap.xml

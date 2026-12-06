@@ -17,9 +17,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=74">
-    <link rel="stylesheet" href="css/lessons.css?v=74">
-    <link rel="stylesheet" href="css/groups.css?v=74">
+    <link rel="stylesheet" href="css/style.css?v=75">
+    <link rel="stylesheet" href="css/lessons.css?v=75">
+    <link rel="stylesheet" href="css/groups.css?v=75">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -72,8 +72,8 @@
         }
         @media (prefers-reduced-motion: reduce) { .wa-cta { transition: none; } .wa-cta:hover { transform: none; } }
     </style>
-    <link rel="stylesheet" href="css/v29.css?v=74">
-    <link rel="stylesheet" href="css/ui.css?v=74">
+    <link rel="stylesheet" href="css/v29.css?v=75">
+    <link rel="stylesheet" href="css/ui.css?v=75">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -204,34 +204,34 @@
     <div id="success-toast" style="display:none;"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=74"></script>
+    <script type="module" src="js/config.js?v=75"></script>
     <script type="module">
-        import { normalizeLink, installMeetLinks } from './js/meet-link.js?v=74';
-        import { Auth } from './js/auth.js?v=74';
-        import { api } from './js/api.js?v=74';
-        import { isTrial, trialState, trialDate, bindTrialActions } from './js/trial.js?v=74';
-        import { ErrorHandler, Formatters, TimeUtils } from './js/utils.js?v=74';
-        import { renderSidebar, renderTopHeader, renderTrialBanner } from './js/sidebar.js?v=74';
-        import { icon } from './js/icons.js?v=74';
-        import { renderOnboarding } from './js/onboarding.js?v=74';
-        import { openAttendanceModal } from './js/attendance.js?v=74';
-        import { ATTENDANCE } from './js/lesson-utils.js?v=74';
-        import { computeBilling, openReminder, lessonsText, buildReminder, parentPhone, openBulkReminders } from './js/billing.js?v=74';
-        import { showTips } from './js/tips.js?v=74';
-        import { renderIncomeCard, openIncomeModal } from './js/income.js?v=74';
-        import { eventItem, itemsOn, formatRange, EVENT_COLORS } from './js/calendar-utils.js?v=74';
-        import { LiveLesson, notifyLiveLessonChanged } from './js/live-lesson.js?v=74';
-        import { mountReminderSetupCard } from './js/reminder-settings.js?v=74';
-        import { requestPermission } from './js/notifications.js?v=74';
-        import { groupTitle, groupColorClass, membersText, monthLabel } from './js/groups-utils.js?v=74';
-        import { searchFeatures, featureHtml, runFeatureAction, ensureSearchCss, normAr } from './js/feature-search.js?v=74';
-        import { whatsappUrl } from './js/billing.js?v=74';
-        import { once, dayAfterFirstLesson, ensureLessonFlag } from './js/guide.js?v=74';
+        import { normalizeLink, installMeetLinks } from './js/meet-link.js?v=75';
+        import { Auth } from './js/auth.js?v=75';
+        import { api } from './js/api.js?v=75';
+        import { isTrial, trialState, trialDate, bindTrialActions } from './js/trial.js?v=75';
+        import { ErrorHandler, Formatters, TimeUtils } from './js/utils.js?v=75';
+        import { renderSidebar, renderTopHeader, renderTrialBanner } from './js/sidebar.js?v=75';
+        import { icon } from './js/icons.js?v=75';
+        import { renderOnboarding } from './js/onboarding.js?v=75';
+        import { openAttendanceModal } from './js/attendance.js?v=75';
+        import { ATTENDANCE } from './js/lesson-utils.js?v=75';
+        import { computeBilling, openReminder, lessonsText, buildReminder, parentPhone, openBulkReminders } from './js/billing.js?v=75';
+        import { showTips } from './js/tips.js?v=75';
+        import { renderIncomeCard, openIncomeModal } from './js/income.js?v=75';
+        import { eventItem, itemsOn, formatRange, EVENT_COLORS } from './js/calendar-utils.js?v=75';
+        import { LiveLesson, notifyLiveLessonChanged } from './js/live-lesson.js?v=75';
+        import { mountReminderSetupCard } from './js/reminder-settings.js?v=75';
+        import { requestPermission } from './js/notifications.js?v=75';
+        import { groupTitle, groupColorClass, membersText, monthLabel } from './js/groups-utils.js?v=75';
+        import { searchFeatures, featureHtml, runFeatureAction, ensureSearchCss, normAr } from './js/feature-search.js?v=75';
+        import { whatsappUrl } from './js/billing.js?v=75';
+        import { once, dayAfterFirstLesson, ensureLessonFlag } from './js/guide.js?v=75';
 
         renderSidebar('dashboard');
         installMeetLinks();   // v52: «ابدأ الحصة» للمجموعة بيفتح رابطها
         // v47: كارت اختبار الشهر + مزامنة التفضيلات (المواد/المواعيد/التذكير)
-        import('./js/monthly-test.js?v=74').then((mt) => { mt.mountTestCard(document.getElementById('test-card')); if (new URLSearchParams(location.search).get('test') === '1') setTimeout(() => mt.openMonthlyTest(), 500); import('./js/prefs.js?v=74').then((p) => p.getPrefs()).catch(() => {}); }).catch(() => {});
+        import('./js/monthly-test.js?v=75').then((mt) => { mt.mountTestCard(document.getElementById('test-card')); if (new URLSearchParams(location.search).get('test') === '1') setTimeout(() => mt.openMonthlyTest(), 500); import('./js/prefs.js?v=75').then((p) => p.getPrefs()).catch(() => {}); }).catch(() => {});
 
         // بيانات آخر تحميل للوحة التحكم - نحتفظ بيها هنا عشان زرار
         // "فتح المساعد الذكي" يقدر يقرر يوديك على شات حصة النهاردة مباشرة
@@ -856,16 +856,16 @@
         }
         window.addEventListener('tm:schedules-changed', () => { loadDashboard(); });
         // v29.8: لو اتسجّلت حصة من جهاز تاني (أو المدرس رجع للبرنامج) الرئيسية تتحدّث لوحدها
-        import('./js/auto-refresh.js?v=74').then((m) => m.onAppResume(() => loadDashboard())).catch(() => { /* تجاهل */ });
+        import('./js/auto-refresh.js?v=75').then((m) => m.onAppResume(() => loadDashboard())).catch(() => { /* تجاهل */ });
 
         (async () => {
             const authInfo = await Auth.requireAuth();
             if (!authInfo) return;
             // v29: أول دخول بحساب جوجل: سؤال المادة + الموبايل
-            try { const { maybeCompleteProfile } = await import('./js/complete-profile.js?v=74'); maybeCompleteProfile(authInfo.profile, authInfo.session); } catch (e) { /* تجاهل */ }
+            try { const { maybeCompleteProfile } = await import('./js/complete-profile.js?v=75'); maybeCompleteProfile(authInfo.profile, authInfo.session); } catch (e) { /* تجاهل */ }
             await loadDashboard();
         })();
     </script>
-    <script src="js/pwa-install.js?v=74" defer></script>
+    <script src="js/pwa-install.js?v=75" defer></script>
 </body>
 </html>

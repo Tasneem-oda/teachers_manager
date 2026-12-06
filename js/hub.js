@@ -6,8 +6,8 @@
  * - رسالة تلقائية واحدة بالكتير في الجلسة (زي: انضم لمجموعة المدرسين بعد أول حصة)
  * - مابيظهرش أي حاجة في صفحة الحصة (المدرس بيشرح)
  */
-import { CONFIG } from './config.js?v=74';
-import { api } from './api.js?v=74';
+import { CONFIG } from './config.js?v=75';
+import { api } from './api.js?v=75';
 
 const SS_KEY = 'tm_hub_hello_v1';
 const LS_SHOWN = 'tm_journey_local_v1';
@@ -277,7 +277,7 @@ export function openContact() {
         const it = e.target.closest('[data-ct]');
         if (!it) return;
         track('contact_click', { kind: it.dataset.ct });
-        if (it.dataset.ct === 'suggest') { close(); import('./suggestions.js?v=74').then((s) => s.openSuggestionModal && s.openSuggestionModal()).catch(() => {}); return; }
+        if (it.dataset.ct === 'suggest') { close(); import('./suggestions.js?v=75').then((s) => s.openSuggestionModal && s.openSuggestionModal()).catch(() => {}); return; }
         if (it.dataset.ct === 'community') markLocal('community', { done: 'done' });
         setTimeout(close, 300);
     });
