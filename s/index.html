@@ -11,16 +11,18 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="حصصي">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <!-- مفيش manifest هنا عن قصد: الآيفون بيحفظ العنوان الحالي (فيه رابط الطالب) لما يتضاف للشاشة الرئيسية، و apple-mobile-web-app-capable بيفتحه كتطبيق -->
+    <!-- v53.3: ملف التثبيت بيتضاف لكل الأجهزة ما عدا الآيفون (الآيفون بيحفظ العنوان الحالي اللي فيه رابط الطالب، و apple-mobile-web-app-capable بيفتحه كتطبيق؛
+         لو اتضاف هناك هيفتح /s/ من غير الرابط لأن تخزين الآيفون للتطبيقات المثبّتة منفصل عن Safari) -->
+    <script>(function(){var ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);if(!ios){var l=document.createElement('link');l.rel='manifest';l.href='/s/manifest.webmanifest';document.head.appendChild(l);}})();</script>
     <link rel="icon" href="/assets/icons/favicon-32.png">
     <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
-    <link rel="stylesheet" href="/css/student-portal.css?v=76">
+    <link rel="stylesheet" href="/css/student-portal.css?v=77">
 </head>
 <body>
     <main class="sp-wrap" id="app" aria-live="polite">
         <div class="sp-loading"><span class="sp-spin"></span> بنجهّز صفحتك…</div>
     </main>
     <script>window.__tmGuestOk = true; window.__tmNoSupabase = true;   /* صفحة الطالب مش محتاجة تسجيل دخول */</script>
-    <script type="module" src="/js/student-portal.js?v=76"></script>
+    <script type="module" src="/js/student-portal.js?v=77"></script>
 </body>
 </html>

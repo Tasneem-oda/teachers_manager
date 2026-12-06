@@ -33,10 +33,10 @@
  * كل جزء بيفشل بصمت (من غير ما يكسر باقي الصفحة) لو لسه معمولش الإعداد بتاعه.
  * ============================================================================
  */
-import { CONFIG } from './config.js?v=76';
-import { Auth } from './auth.js?v=76';
-import { api } from './api.js?v=76';
-import { ErrorHandler } from './utils.js?v=76';
+import { CONFIG } from './config.js?v=77';
+import { Auth } from './auth.js?v=77';
+import { api } from './api.js?v=77';
+import { ErrorHandler } from './utils.js?v=77';
 
 const PROMPT_DISMISS_KEY = 'tm_notif_prompt_dismissed';
 const BADGE_CACHE_KEY = 'tm_notif_badge_cache_v1';
@@ -136,7 +136,7 @@ async function initAndLinkTeacher() {
             // v32: لو الاشتراك اتغيّر بعدين (اتلغى/رجع) السيرفر يعرف على طول
             if (ps && typeof ps.addEventListener === 'function') {
                 ps.addEventListener('change', () => {
-                    import('./push-health.js?v=76').then(async (m) => m.reportPushStatus(await m.checkPushHealth())).catch(() => { /* تجاهل */ });
+                    import('./push-health.js?v=77').then(async (m) => m.reportPushStatus(await m.checkPushHealth())).catch(() => { /* تجاهل */ });
                 });
             }
         } catch (e) { /* تجاهل */ }
@@ -153,7 +153,7 @@ async function initAndLinkTeacher() {
                         return;
                     }
                     if (data.tm_sound === true || data.tm_sound === 'true') {
-                        import('./reminder-settings.js?v=76').then((m) => m.playReminderSound()).catch(() => { /* تجاهل */ });
+                        import('./reminder-settings.js?v=77').then((m) => m.playReminderSound()).catch(() => { /* تجاهل */ });
                     }
                 } catch (e) { /* تجاهل */ }
             });
@@ -167,27 +167,34 @@ async function initAndLinkTeacher() {
  * بناء بانر بسيط (بنفس أسلوب بانر تثبيت التطبيق) بيسأل المعلم إذا كان
  * عايز يفعّل إشعارات تذكير الحصص اليومية
  */
+// v53.3: تذكير تفعيل التنبيهات أول ما المدرس يفتح البرنامج (كل مرة يفتحه لحد ما يفعّلها)
+//  - default : زرار «فعّل التنبيهات» (الإذن بيتطلب جوه الضغطة نفسها)
+//  - ios     : آيفون من Safari: لازم البرنامج يتثبّت على الشاشة الرئيسية الأول ← شرح التثبيت
+//  - denied  : التنبيهات مقفولة من المتصفح ← إزاي يفتحها (مرة في اليوم بس)
+const PAGE_NAME = () => (location.pathname.split('/').pop() || 'dashboard').replace(/\.html$/, '') || 'dashboard';
+const NO_PROMPT_PAGES = /^(lesson|group-lesson|login|signup|reset-password|index|mushaf|reader|play|kids-tafsir|kids-cards|privacy|terms)$/;
+function promptKind() {
+    const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    if (!('Notification' in window)) return ios && !standalone ? 'ios' : null;
+    if (Notification.permission === 'granted') return null;
+    if (Notification.permission === 'denied') {
+        try { if (localStorage.getItem('tm_notif_denied_day') === new Date().toDateString()) return null; } catch (e) { /* تجاهل */ }
+        return 'denied';
+    }
+    return 'default';
+}
 function showEnablePrompt() {
     if (document.getElementById('tm-notif-banner')) return;
+    if (NO_PROMPT_PAGES.test(PAGE_NAME())) return;   // مانقاطعش الحصة نفسها
 
     try {
         if (sessionStorage.getItem(PROMPT_DISMISS_KEY) === '1') return;
     } catch (e) { /* تجاهل */ }
-
-    // v35.3: المدرس الجديد: مانطلبش الإشعارات قبل ما يحدد أول ميعاد (مفيش حاجة نفكّره بيها لسه)،
-    // ومانظهرش البانر فوق نافذة الترحيب أو أي نافذة مفتوحة
-    try {
-        const c = JSON.parse(localStorage.getItem('tm_rem_sched_v1') || 'null');
-        if (!c || !(((c.schedules || []).length) || ((c.group_schedules || []).length))) return;
-        // v36: مدرس لسه ماسجّلش أول حصة: مفيش طلب إشعارات خالص (السؤال بييجي بعد أول حصة)
-        const st = (localStorage.getItem('tm_ob_state') || '').split(',');
-        if (!(localStorage.getItem('tm_has_lesson') === '1' || st.includes('lesson') || localStorage.getItem('tm_ob_lesson_done') === '1')) return;
-    } catch (e) { return; }
-    // رسالة إرشاد واحدة بس في المرة: لو فيه كارت خطوة/دعوة/تلميح ظاهر نستنى
-    if (document.querySelector('.modal.active, .tm-confirm, .onb-welcome, #tm-welcome, .ob-card, .rm-card, .gd-card, .tip-bubble, .tm-sheet')) { setTimeout(showEnablePrompt, 20000); return; }
-    // لو المتصفح أصلاً رافض الإذن أو موافق عليه بالفعل، مفيش داعي نعرض بانر
-    if (!('Notification' in window)) return;
-    if (Notification.permission === 'granted' || Notification.permission === 'denied') return;
+    // رسالة إرشاد واحدة بس في المرة: لو فيه نافذة أو كارت خطوة ظاهر نستنى شوية
+    if (document.querySelector('.modal.active, .tm-confirm, .onb-welcome, #tm-welcome, .tm-sheet')) { setTimeout(showEnablePrompt, 8000); return; }
+    const kind = promptKind();
+    if (!kind) return;
 
     if (!document.getElementById('tm-notif-banner-style')) {
         const style = document.createElement('style');
@@ -247,16 +254,22 @@ function showEnablePrompt() {
         document.head.appendChild(style);
     }
 
+    const TEXT = {
+        default: { ic: '🔔', t: 'فعّل تنبيهات الحصص', d: 'عشان يوصلك تذكير قبل كل حصة، وتنبيه الصبح بحصص النهارده — حتى والبرنامج مقفول.', b: 'فعّل التنبيهات' },
+        ios: { ic: '📲', t: 'ثبّت البرنامج عشان التنبيهات توصلك', d: 'على الآيفون التنبيهات بتشتغل بس لما تفتح البرنامج من أيقونته على الشاشة الرئيسية.', b: 'إزاي أثبّته؟' },
+        denied: { ic: '🔕', t: 'التنبيهات مقفولة على الجهاز ده', d: 'مش هيوصلك تذكير قبل الحصص. افتحها من إعدادات الموقع في المتصفح.', b: 'إزاي أفتحها؟' }
+    }[kind];
     const banner = document.createElement('div');
     banner.id = 'tm-notif-banner';
+    banner.dataset.kind = kind;
     banner.innerHTML = `
-        <div class="tm-notif-icon">🔔</div>
+        <div class="tm-notif-icon">${TEXT.ic}</div>
         <div class="tm-notif-text">
-            <p class="tm-notif-title">فعّل تذكير الحصص اليومي</p>
-            <p class="tm-notif-desc">هنبعتلك إشعار كل صباح بحصصك ومواعيدك المجدولة النهارده.</p>
+            <p class="tm-notif-title">${TEXT.t}</p>
+            <p class="tm-notif-desc">${TEXT.d}</p>
         </div>
         <div class="tm-notif-actions">
-            <button type="button" class="tm-notif-btn-enable" id="tm-notif-enable-btn">تفعيل الإشعارات</button>
+            <button type="button" class="tm-notif-btn-enable" id="tm-notif-enable-btn">${TEXT.b}</button>
             <button type="button" class="tm-notif-btn-dismiss" id="tm-notif-dismiss-btn" aria-label="إغلاق">✕</button>
         </div>
     `;
@@ -264,8 +277,23 @@ function showEnablePrompt() {
     // البانر ثابت تحت: الصفحة تاخد مسافة قدّه عشان مايغطيش آخر المحتوى
     try { document.body.style.paddingBottom = `${banner.offsetHeight + 8}px`; } catch (e) { /* تجاهل */ }
 
-    document.getElementById('tm-notif-dismiss-btn').addEventListener('click', dismissPrompt);
+    document.getElementById('tm-notif-dismiss-btn').addEventListener('click', () => {
+        if (kind === 'denied') { try { localStorage.setItem('tm_notif_denied_day', new Date().toDateString()); } catch (e) { /* تجاهل */ } }
+        dismissPrompt();
+    });
     document.getElementById('tm-notif-enable-btn').addEventListener('click', async () => {
+        if (kind === 'ios') {
+            dismissPrompt();
+            try { if (window.tmInstall && window.tmInstall.showHelp) { window.tmInstall.showHelp(); return; } } catch (e) { /* تجاهل */ }
+            ErrorHandler.showError('من Safari: دوس زرار المشاركة ⬆︎ تحت ← «إضافة إلى الشاشة الرئيسية»، وبعدين افتح البرنامج من الأيقونة وفعّل التنبيهات.', 10000);
+            return;
+        }
+        if (kind === 'denied') {
+            try { localStorage.setItem('tm_notif_denied_day', new Date().toDateString()); } catch (e) { /* تجاهل */ }
+            dismissPrompt();
+            ErrorHandler.showError('دوس علامة القفل 🔒 جنب عنوان الموقع فوق ← «الأذونات» أو «إعدادات الموقع» ← الإشعارات ← «سماح»، وبعدين حدّث الصفحة.', 12000);
+            return;
+        }
         await requestPermission();
         dismissPrompt();
     });
@@ -813,19 +841,19 @@ export async function initPushNotifications() {
         // دلوقتي: الإشعارات شغالة ومربوطة من أقل من 6 ساعات على نفس الحساب؟ مش محتاجين نحمّلها في الصفحة دي.
         const perm = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
         if (document.prerendering || document.visibilityState === 'hidden') return;
-        if (perm === 'denied') return;
+        // v53.3: التنبيهات مش مفعّلة: التذكير بيظهر أول ما يفتح البرنامج (في أي صفحة ما عدا الحصة)،
+        // ومكتبة OneSignal التقيلة مابتتحمّلش غير في الرئيسية/الإعدادات أو لما يدوس «فعّل»
+        if (perm !== 'granted') setTimeout(showEnablePrompt, 1200);
+        if (perm === 'denied' || perm === 'unsupported') return;
         if (perm === 'granted' && pushSyncFresh()) return;
         if (perm !== 'granted' && !/^(dashboard|settings)?$/.test((location.pathname.split('/').pop() || '').replace(/\.html$/, ''))) return;
         const teacherId = await startPush();
         if (!teacherId) return; // مفيش App ID متضبط أو مفيش جلسة دخول
         if (perm === 'granted') markPushSynced(teacherId);
 
-        // بانر التفعيل بيظهر بتأخير بسيط عشان ميزاحمش تحميل باقي الصفحة،
-        // ومش هيظهر أصلًا لو الإذن مفعّل/مرفوض بالفعل أو المعلم قفله قبل كده
-        setTimeout(showEnablePrompt, 2000);
         // v32: فحص إن الإشعارات واصلة فعلًا (مش بس إن الإذن متاح) + إصلاح تلقائي + تبليغ السيرفر
         setTimeout(() => {
-            import('./push-health.js?v=76').then((m) => m.runPushHealth({ requestPermission })).catch(() => { /* تجاهل */ });
+            import('./push-health.js?v=77').then((m) => m.runPushHealth({ requestPermission })).catch(() => { /* تجاهل */ });
         }, 5000);
     } catch (e) {
         // فشل تفعيل الإشعارات مش المفروض يوقف استخدام باقي البرنامج

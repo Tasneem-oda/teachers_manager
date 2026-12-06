@@ -7,8 +7,8 @@
  *    الآيفون بس (قيود أبل) محتاج «إضافة للشاشة الرئيسية» الأول، والصفحة بتشرح الخطوات.
  *  - جهاز ولي أمر واحد ممكن يتابع أكتر من طالب (أخوات): كل رابط بيتحفظ على الجهاز
  */
-import { CONFIG } from './config.js?v=76';
-import { normalizeLink } from './meet-link.js?v=76';
+import { CONFIG } from './config.js?v=77';
+import { normalizeLink } from './meet-link.js?v=77';
 
 const API = `${CONFIG.N8N_WEBHOOK_BASE}/student-public`;
 const LINKS_KEY = 'tm_sd_links';
@@ -212,6 +212,49 @@ async function quietRefreshPush() {
     } catch (e) { /* تجاهل */ }
 }
 
+// ------------------------------------------------------------------ v53.3: تثبيت «حصصي» على الموبايل
+let installEvt = null;
+let installedNow = false;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; renderInstallCard(); });
+window.addEventListener('appinstalled', () => { installEvt = null; installedNow = true; toast('✅ اتثبّتت «حصصي» — هتلاقيها على الشاشة الرئيسية'); renderInstallCard(); });
+// الـ Service Worker (نفس بتاع البرنامج) لازم للتثبيت وللفتح من غير نت
+try { if ('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {}); }, { once: true }); } catch (e) { /* تجاهل */ }
+const isAndroid = /Android/i.test(ua);
+function installState() {
+    if (isStandalone() || installedNow) return 'installed';
+    if (isIOS) return 'ios';             // خطوات الآيفون ظاهرة في كارت التذكير (هي نفسها التثبيت)
+    if (installEvt) return 'prompt';
+    if (isAndroid) return 'android-manual';
+    return 'none';
+}
+function installCardHtml() {
+    const st = installState();
+    if (st === 'prompt') {
+        return `<section class="sp-card sp-install"><div class="sp-push-row"><span class="sp-push-ic">📲</span><div><b>ثبّت «حصصي» على الموبايل</b><p>تفتح صفحتك بضغطة من الشاشة الرئيسية زي أي تطبيق — من غير متجر ومن غير مساحة تقريبًا.</p></div></div>
+            <button type="button" class="sp-btn soft" data-install>📲 ثبّت التطبيق</button></section>`;
+    }
+    if (st === 'android-manual' && !readJSON('tm_sd_install_hide', false)) {
+        return `<section class="sp-card sp-install"><div class="sp-push-row"><span class="sp-push-ic">📲</span><div><b>ثبّت «حصصي» على الموبايل</b><p>من قايمة المتصفح <b>⋮</b> فوق، اختار <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.</p></div></div>
+            <button type="button" class="sp-link" data-install-hide>تمام، فهمت</button></section>`;
+    }
+    return '';
+}
+function renderInstallCard() {
+    const el = app.querySelector('[data-install-card]');
+    if (el) el.innerHTML = installCardHtml();
+}
+async function doInstall(btn) {
+    if (!installEvt) { renderInstallCard(); return; }
+    btn.disabled = true;
+    try {
+        installEvt.prompt();
+        const r = await installEvt.userChoice;
+        if (r && r.outcome === 'accepted') installedNow = true;
+    } catch (e) { /* تجاهل */ }
+    installEvt = null;
+    renderInstallCard();
+}
+
 // ------------------------------------------------------------------ الرسم
 let TOKEN = null;
 let DATA = null;
@@ -258,7 +301,7 @@ function pushCardHtml() {
         return `<section class="sp-card sp-push"><div class="sp-push-row"><span class="sp-push-ic">ℹ️</span><div><b>الجهاز ده عليه حساب مدرس</b><p>التنبيهات بتتفعّل من موبايل الطالب أو ولي الأمر — ابعتله الرابط وهو يفعّلها من عنده.</p></div></div></section>`;
     }
     if (st === 'ios-install') {
-        return `<section class="sp-card sp-push"><div class="sp-push-row"><span class="sp-push-ic">🔔</span><div><b>عايز تنبيه قبل الحصة على الآيفون؟</b><p>الآيفون بيطلب خطوة واحدة الأول (مرة واحدة بس):</p></div></div>
+        return `<section class="sp-card sp-push"><div class="sp-push-row"><span class="sp-push-ic">🔔</span><div><b>ثبّت «حصصي» على الآيفون عشان يوصلك تنبيه قبل الحصة</b><p>خطوة واحدة بس (مرة واحدة):</p></div></div>
             <ol class="sp-steps"><li>دوس على زرار المشاركة <span class="sp-ios-share" aria-hidden="true">⬆︎</span> تحت في Safari</li><li>اختار <b>«إضافة إلى الشاشة الرئيسية»</b></li><li>افتح <b>«حصصي»</b> من على الشاشة ودوس «فعّل التذكير»</li></ol></section>`;
     }
     if (st === 'denied') {
@@ -311,6 +354,7 @@ function render() {
         </header>
         ${heroHtml()}
         <div data-push-card>${pushCardHtml()}</div>
+        <div data-install-card>${installCardHtml()}</div>
         ${messagesHtml()}
         ${homeworkHtml()}
         ${upcomingHtml()}
@@ -347,6 +391,8 @@ app.addEventListener('click', (e) => {
     if (t.matches('[data-push-on]')) { e.preventDefault(); enablePush(t); }
     else if (t.matches('[data-push-off]')) { e.preventDefault(); disablePush(); }
     else if (t.matches('[data-retry]')) { e.preventDefault(); load(); }
+    else if (t.matches('[data-install]')) { e.preventDefault(); doInstall(t); }
+    else if (t.matches('[data-install-hide]')) { e.preventDefault(); writeJSON('tm_sd_install_hide', true); renderInstallCard(); }
     else if (t.matches('[data-switch]')) { e.preventDefault(); app.innerHTML = chooserHtml(savedLinks(), 'أهلاً 👋'); }
 });
 
