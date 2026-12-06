@@ -4,11 +4,11 @@
  *  - مهلة 14 يوم: لو دخل تاني قبلها يقدر يرجّع حسابه (showDeletionScheduledGate)
  *  - بعد المهلة n8n (purge-deleted-accounts) بيمسح كل حاجة تلقائي
  */
-import { api } from './api.js?v=76';
-import { Auth } from './auth.js?v=76';
-import { ErrorHandler } from './utils.js?v=76';
-import { icon } from './icons.js?v=76';
-import { CONFIG } from './config.js?v=76';
+import { api } from './api.js?v=77';
+import { Auth } from './auth.js?v=77';
+import { ErrorHandler } from './utils.js?v=77';
+import { icon } from './icons.js?v=77';
+import { CONFIG } from './config.js?v=77';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -145,7 +145,7 @@ export function openDeleteAccount({ unlinkOnSignOut } = {}) {
         const err = body.querySelector('.ad-err');
         body.querySelector('[data-back]').addEventListener('click', step1);
         body.querySelector('[data-export]').addEventListener('click', async (e) => {
-            const { downloadAllData } = await import('./export-data.js?v=76');
+            const { downloadAllData } = await import('./export-data.js?v=77');
             downloadAllData(e.currentTarget);
         });
         body.querySelector('[data-go]').addEventListener('click', async (e) => {

@@ -6,9 +6,9 @@
  *  - mountStudentReminderSettings(el): في الإعدادات — المدرس يحدد قبل الحصة بقد إيه يوصل التذكير للطالب
  * الرسايل اتجاه واحد (المدرس → الطالب) عشان أمان الأطفال: الطالب بيقرا بس ومابيردش من البرنامج.
  */
-import { api } from './api.js?v=76';
-import { ErrorHandler, tmConfirm } from './utils.js?v=76';
-import { whatsappUrl } from './billing.js?v=76';
+import { api } from './api.js?v=77';
+import { ErrorHandler, tmConfirm } from './utils.js?v=77';
+import { whatsappUrl } from './billing.js?v=77';
 
 const SITE = 'https://teachers-manager.online';
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
