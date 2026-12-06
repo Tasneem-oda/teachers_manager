@@ -6,7 +6,7 @@
  */
 const ALQ = 'https://api.alquran.cloud/v1';
 const SPA = ['https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir', 'https://gitloaf.com/cdn/spa5k/tafsir_api/main/tafsir'];
-const CACHE = 'tm-tafsir-v1';
+const CACHE = 'tm-quran-v1';   // v53: نفس كاش المصحف الكامل (js/quran-offline-worker.js)
 const LS = 'tm_tafsir_v1';
 
 export const TAFSIRS = [
@@ -24,8 +24,7 @@ async function fetchJson(url, ms = 15000) {
     // من الكاش الأول (يفتح على طول ومن غير نت)
     try {
         if (typeof caches !== 'undefined') {
-            const c = await caches.open(CACHE);
-            const hit = await c.match(url);
+            const hit = await caches.match(url, { ignoreVary: true });   // أي كاش (القديم tm-tafsir-v1 أو الجديد)
             if (hit) return await hit.json();
         }
     } catch (e) { /* الكاش مش متاح */ }

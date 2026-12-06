@@ -166,6 +166,9 @@ export const CONFIG = {
         PLAN_GATE: '/plan-gate',
         // v47: تفضيلات المدرس (مواعيد الشغل + المواد + تذكير اختبار الشهر)
         TEACHER_PREFS: '/teacher-prefs',
+        // v53: رابط الطالب + تذكير الطالب قبل الحصة + رسايل المدرس للطلاب (n8n: student-portal / student-public)
+        STUDENT_PORTAL: '/student-portal',
+        STUDENT_PUBLIC: '/student-public',
         // v33: لعبة متشاركة مع الطالب (من غير تسجيل دخول)
         GAME_PUBLIC: '/game-public',
         // v28: تأجيل حصة ليوم/ساعة تانية - n8n/postpone-lesson.json

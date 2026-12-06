@@ -445,8 +445,22 @@
         buildBanner();
     }
 
+    // v53: تحميل المصحف كله + التفسير في الخلفية (الملف نفسه بيقرر إمتى يبدأ ومابيأثرش على الأداء)
+    function loadQuranOffline() {
+        try {
+            if (window.tmQuranOffline || document.querySelector('script[src*="quran-offline.js"]')) return;
+            const me = document.querySelector('script[src*="pwa-install.js"]');
+            const v = me && /[?&]v=(\d+)/.exec(me.src);
+            const s = document.createElement('script');
+            s.src = `js/quran-offline.js${v ? `?v=${v[1]}` : ''}`;
+            s.async = true;
+            document.head.appendChild(s);
+        } catch (e) { /* تجاهل */ }
+    }
+
     function init() {
         registerServiceWorker();
+        loadQuranOffline();
         window.tmInstall = {
             open: install,
             showHelp: openSheet,

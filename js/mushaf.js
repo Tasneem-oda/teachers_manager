@@ -8,9 +8,9 @@
  * v40: أدوات الشرح كلها (نفس أدوات الكتب): قلم/هايلايتر/أشكال/كتابة/علامات/ليزر/كشاف/مسطرة/زوم على جزء/قص آيات للسبورة/
  *      ملء الشاشة/إخفاء مؤقت/السبورة + تكبير الصفحات (أزرار، Ctrl+عجلة، قرص بصباعين، ضغطتين) + بحث في الآيات والذهاب لآية.
  */
-import { PresentTools } from './present-tools.js?v=73';
-import { isWhiteboardOpen } from './whiteboard.js?v=73';
-import { TAFSIRS, tafsirById, currentTafsir, setTafsir, pageTafsir, prefetchPages } from './tafsir.js?v=73';
+import { PresentTools } from './present-tools.js?v=75';
+import { isWhiteboardOpen } from './whiteboard.js?v=75';
+import { TAFSIRS, tafsirById, currentTafsir, setTafsir, pageTafsir, prefetchPages } from './tafsir.js?v=75';
 
 const QCF_BASES = ['https://cdn.jsdelivr.net/npm/quran-qcf4@1.1.0', 'https://cdn.jsdelivr.net/gh/MohamadHajjRabee/quran-qcf4@main'];
 const TEXT_API = 'https://api.alquran.cloud/v1/page';
@@ -78,6 +78,7 @@ async function textPage(n) {
 async function loadPage(n, mode = state.mode) {
     const key = `${mode}:${n}`;
     if (pageCache.has(key)) return pageCache.get(key);
+    try { window.tmQuranOffline && window.tmQuranOffline.yield(1500); } catch (e) { /* تجاهل */ }   // v53: التحميل في الخلفية يستنى
     const p = (async () => {
         if (mode === 'qcf') {
             try {
@@ -297,6 +298,7 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
             <label><input type="radio" name="ms-mode" value="text"> نص عثماني (أخف على النت الضعيف)</label>
             <label><input type="checkbox" data-night> الوضع الليلي</label>
             <label><input type="checkbox" data-flipset> تقليب الصفحات زي الورق</label>
+            <div class="ms-off" data-off hidden></div>
         </div>`;
     const $ = (s) => root.querySelector(s);
     const spread = $('[data-spread]');
@@ -858,7 +860,34 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
             pop.querySelectorAll('[name="ms-mode"]').forEach((x) => { x.checked = x.value === state.mode; });
             pop.querySelector('[data-night]').checked = !!state.night;
             pop.querySelector('[data-flipset]').checked = state.flip !== false;
+            renderOff();
         }
+    });
+    // v53: حالة تحميل المصحف كله + التفسير للقراءة من غير نت (js/quran-offline.js)
+    function renderOff() {
+        const box = $('[data-off]');
+        const q = window.tmQuranOffline;
+        if (!box || !q || !q.supported) { if (box) box.hidden = true; return; }
+        const s = q.state();
+        const pct = ar(s.pct);
+        let html = '';
+        if (s.status === 'complete') html = '<span>✅ المصحف والتفسير متحمّلين على جهازك (بيفتحوا من غير نت)</span>';
+        else if (s.status === 'running') html = `<span>📥 بنحمّل المصحف والتفسير في الخلفية: ${pct}٪</span><i class="ms-offbar"><b style="width:${s.pct}%"></b></i><button type="button" class="ms-offbtn" data-offact="stop">إيقاف</button>`;
+        else if (s.status === 'waiting-wifi') html = `<span>📶 المصحف والتفسير هيتحمّلوا للقراءة من غير نت أول ما تتصل بالواي فاي${s.pct ? ` (${pct}٪ جاهز)` : ''}</span><button type="button" class="ms-offbtn" data-offact="start">حمّل دلوقتي على الباقة (أقل من ١٠٠ ميجا)</button>`;
+        else if (s.status === 'nospace') html = '<span>⚠️ مساحة الجهاز مش كفاية لتحميل المصحف كله</span>';
+        else if (s.status === 'off') html = `<span>المصحف للقراءة من غير نت${s.pct ? ` (${pct}٪ جاهز)` : ''}</span><button type="button" class="ms-offbtn" data-offact="start">حمّل المصحف والتفسير (أقل من ١٠٠ ميجا)</button>`;
+        else if (s.status === 'unsupported') html = '';
+        else html = `<span>📥 المصحف والتفسير هيتحمّلوا في الخلفية للقراءة من غير نت${s.pct ? ` (${pct}٪ جاهز)` : ''}</span><button type="button" class="ms-offbtn" data-offact="start">ابدأ دلوقتي</button>`;
+        box.innerHTML = html;
+        box.hidden = !html;
+    }
+    try { if (window.tmQuranOffline) window.tmQuranOffline.onChange(() => { if (!$('.ms-pop').hidden) renderOff(); }); } catch (e) { /* تجاهل */ }
+    $('.ms-pop').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-offact]');
+        if (!b || !window.tmQuranOffline) return;
+        e.stopPropagation();
+        if (b.dataset.offact === 'start') window.tmQuranOffline.startNow(); else window.tmQuranOffline.stop();
+        renderOff();
     });
     $('.ms-pop').addEventListener('change', (e) => {
         if (e.target.name === 'ms-mode') { state.mode = e.target.value; save(); show(state.page); }

@@ -4,9 +4,9 @@
  *  - مواعيد شغلي ← اقتراح ميعاد فاضي
  *  - اختبار الشهر ← أيام التذكير (لحد 4 في الشهر) والساعة
  */
-import { Formatters, ErrorHandler, Storage } from './utils.js?v=73';
-import { cachedPrefs, getPrefs, savePrefs } from './prefs.js?v=73';
-import { SUBJECT_LIST, subjectName, teacherSubjects, applySubjectClasses } from './subjects.js?v=73';
+import { Formatters, ErrorHandler, Storage } from './utils.js?v=75';
+import { cachedPrefs, getPrefs, savePrefs } from './prefs.js?v=75';
+import { SUBJECT_LIST, subjectName, teacherSubjects, applySubjectClasses } from './subjects.js?v=75';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 const PROFILE_SUBJECTS = ['quran', 'arabic', 'english', 'math', 'science', 'programming', 'other'];   // المسموح في البروفايل
@@ -120,7 +120,7 @@ function mountWork(box) {
     draw();
     box.addEventListener('click', async (e) => {
         if (!e.target.closest('[data-s47="hours"]')) return;
-        const m = await import('./free-slots.js?v=73');
+        const m = await import('./free-slots.js?v=75');
         m.openWorkHours({ onSaved: draw });
     });
     window.addEventListener('tm:prefs', draw);
@@ -129,7 +129,7 @@ function mountWork(box) {
 // ------------------------------------------------------------------ اختبار الشهر
 function mountTest(box) {
     const draw = async () => {
-        const mt = await import('./monthly-test.js?v=73');
+        const mt = await import('./monthly-test.js?v=75');
         const tr = cachedPrefs().test_reminders || {};
         const days = new Set((tr.days && tr.days.length ? tr.days : [25]).map(Number));
         box.innerHTML = `<p class="s47-sum">كل شهر هيوصلك تذكير تعمل اختبار للطلاب، والاختبار بيتعمل <b>${esc(mt.testKindLabel())}</b>.</p>
@@ -151,7 +151,7 @@ function mountTest(box) {
             if (!on && count >= 4) { setMsg(msg, 'بحد أقصى 4 مرات في الشهر', 'bad'); return; }
             d.setAttribute('aria-pressed', String(!on)); setMsg(msg, ''); return;
         }
-        if (e.target.closest('[data-s47="try"]')) { const mt = await import('./monthly-test.js?v=73'); mt.openMonthlyTest(); return; }
+        if (e.target.closest('[data-s47="try"]')) { const mt = await import('./monthly-test.js?v=75'); mt.openMonthlyTest(); return; }
         const b = e.target.closest('[data-s47="save-test"]');
         if (!b || b.disabled) return;
         const days = [...box.querySelectorAll('[data-td][aria-pressed="true"]')].map((x) => Number(x.dataset.td)).sort((a, c) => a - c);
