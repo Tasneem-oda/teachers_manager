@@ -6,16 +6,16 @@
  *  - mountStudentReminderSettings(el): في الإعدادات — المدرس يحدد قبل الحصة بقد إيه يوصل التذكير للطالب
  * الرسايل اتجاه واحد (المدرس → الطالب) عشان أمان الأطفال: الطالب بيقرا بس ومابيردش من البرنامج.
  */
-import { api } from './api.js?v=75';
-import { ErrorHandler, tmConfirm } from './utils.js?v=75';
-import { whatsappUrl } from './billing.js?v=75';
+import { api } from './api.js?v=76';
+import { ErrorHandler, tmConfirm } from './utils.js?v=76';
+import { whatsappUrl } from './billing.js?v=76';
 
 const SITE = 'https://teachers-manager.online';
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const AR = '٠١٢٣٤٥٦٧٨٩';
 const ar = (n) => String(n).replace(/\d/g, (d) => AR[d]);
 const firstName = (n) => String(n || '').trim().split(/\s+/)[0] || '';
-export const linkUrl = (token) => `${SITE}/s/${token}/`;
+export const linkUrl = (token) => `${SITE}/s/?t=${token}`;
 
 export function minutesLabel(m) {
     if (m == null) return 'مقفول';
