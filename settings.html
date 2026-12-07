@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=83">
+    <link rel="stylesheet" href="css/style.css?v=84">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -97,8 +97,8 @@
             .st-actions .btn { flex: 1; }
         }
     </style>
-    <link rel="stylesheet" href="css/v29.css?v=83">
-    <link rel="stylesheet" href="css/ui.css?v=83">
+    <link rel="stylesheet" href="css/v29.css?v=84">
+    <link rel="stylesheet" href="css/ui.css?v=84">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -260,17 +260,18 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=83"></script>
+    <script type="module" src="js/config.js?v=84"></script>
     <script type="module">
-        import { Auth } from './js/auth.js?v=83';
-        import { Storage, ErrorHandler, toLatinDigits } from './js/utils.js?v=83';
-        import { api } from './js/api.js?v=83';
-        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=83';
-        import { icon } from './js/icons.js?v=83';
-        import { CONFIG } from './js/config.js?v=83';
-        import { requestPermission, unlinkOnSignOut } from './js/notifications.js?v=83';
-        import { mountReminderControls } from './js/reminder-settings.js?v=83';
-        import { openDeleteAccount } from './js/account-delete.js?v=83';
+        import { Auth } from './js/auth.js?v=84';
+        import { Storage, ErrorHandler, toLatinDigits } from './js/utils.js?v=84';
+        import { api } from './js/api.js?v=84';
+        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=84';
+        import { icon } from './js/icons.js?v=84';
+        import { CONFIG } from './js/config.js?v=84';
+        import { requestPermission, unlinkOnSignOut } from './js/notifications.js?v=84';
+        import { mountReminderControls } from './js/reminder-settings.js?v=84';
+        import { openDeleteAccount } from './js/account-delete.js?v=84';
+        import { mountPhoneField, checkPhoneFields, rememberCountry } from './js/phone.js?v=84';
 
         // v32: الحالة الحقيقية (الجهاز متسجل فعلًا عند خدمة الإشعارات) مش بس "الإذن متاح"
         let pushHealth = null;
@@ -281,7 +282,7 @@
             el.textContent = 'جاري التأكد من الإشعارات على الجهاز ده...';
             btn.hidden = true;
             try {
-                const ph = await import('./js/push-health.js?v=83');
+                const ph = await import('./js/push-health.js?v=84');
                 pushHealth = await ph.checkPushHealth({ waitSdkMs: 10000 });
                 const t = ph.healthText(pushHealth);
                 el.innerHTML = `<b>${t.title}</b>${t.desc ? `<br><small>${t.desc}</small>` : ''}`;
@@ -300,7 +301,7 @@
             b.disabled = true;
             b.textContent = 'لحظة...';
             try {
-                const ph = await import('./js/push-health.js?v=83');
+                const ph = await import('./js/push-health.js?v=84');
                 await ph.fixNow(pushHealth || { state: 'default', p: ph.devicePlatform() }, requestPermission);
             } finally { b.disabled = false; b.textContent = label; }
             renderPushStatus();
@@ -309,7 +310,7 @@
 
         renderSidebar('settings');
         // v47: المواد + مواعيد الشغل + اختبار الشهر
-        import('./js/settings-v47.js?v=83').then((m) => m.mountV47Settings({ api })).catch(() => {});
+        import('./js/settings-v47.js?v=84').then((m) => m.mountV47Settings({ api })).catch(() => {});
         document.getElementById('ic-profile').innerHTML = icon('userCheck', { size: 18 });
         document.getElementById('ic-security').innerHTML = icon('lock', { size: 18 });
         document.getElementById('ic-notif').innerHTML = icon('bell', { size: 18 });
@@ -330,7 +331,7 @@
             links.forEach((a) => a.addEventListener('click', (e) => { const t = document.querySelector(a.getAttribute('href')); if (t) { e.preventDefault(); t.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }));
         } catch (e) { /* تجاهل */ }
         document.getElementById('btn-export').addEventListener('click', async (e) => {
-            const { downloadAllData } = await import('./js/export-data.js?v=83');
+            const { downloadAllData } = await import('./js/export-data.js?v=84');
             downloadAllData(e.currentTarget);
         });
         document.getElementById('ic-install').innerHTML = icon('download', { size: 18 });
@@ -377,6 +378,7 @@
                 document.getElementById('name').value = profile.name || '';
                 document.getElementById('email').value = profile.email || (authInfo.session && authInfo.session.user && authInfo.session.user.email) || '';
                 document.getElementById('phone').value = profile.phone || '';
+                { const ph = mountPhoneField(document.getElementById('phone')); if (ph) ph.refresh(); }
                 // v25: أي قيمة مش موجودة في القايمة بتتضاف كخيار بدل ما الاختيار ينطّ لأول خيار ويتحفظ غلط
                 const keepValue = (sel, val, label) => {
                     if (val && ![...sel.options].some((o) => o.value === val)) sel.add(new Option(label || val, val));
@@ -395,13 +397,18 @@
             const btn = document.getElementById('profile-save');
             const errEl = document.getElementById('profile-error');
             errEl.style.display = 'none';
+            // v53.10: رقم المدرس لازم يبقى رقم واتساب حقيقي (عليه رسايل الدعم والتذكيرات)
+            const showErr = (m) => { errEl.textContent = m; errEl.style.display = 'block'; try { errEl.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (er) { /* تجاهل */ } ErrorHandler.showError(m, 7000); };
+            const phones = checkPhoneFields({ phone: document.getElementById('phone') }, showErr);
+            if (!phones) return;
+            if (document.getElementById('phone').__ph) rememberCountry(document.getElementById('phone').__ph.country());
             const data = {
                 name: document.getElementById('name').value.trim(),
-                phone: toLatinDigits(document.getElementById('phone').value).trim(),
+                phone: phones.phone ? toLatinDigits(phones.phone).trim() : '',
                 teaching_type: document.getElementById('teaching-type').value,
                 subject: document.getElementById('subject').value
             };
-            if (data.name.length < 2) { errEl.textContent = 'اكتب اسمك (حرفين على الأقل)'; errEl.style.display = 'block'; return; }
+            if (data.name.length < 2) { showErr('اكتب اسمك (حرفين على الأقل)'); return; }
             if (btn.disabled) return;
             btn.disabled = true;
             btn.textContent = 'جاري الحفظ...';
@@ -415,12 +422,14 @@
                 try { sessionStorage.removeItem('tm_profile_cache_v1'); } catch (e) { /* تجاهل */ }
                 try { localStorage.setItem('tm_teacher_subject', data.subject); } catch (e) { /* تجاهل */ }
                 document.getElementById('profile-success').style.display = 'block';
+                ErrorHandler.showSuccess('✓ اتحفظت بياناتك');
                 setTimeout(() => { document.getElementById('profile-success').style.display = 'none'; }, 3000);
             } catch (error) {
                 errEl.textContent = error && error.status === 404
                     ? 'حفظ البيانات لسه مش متاح على الخادم. كلّمنا على واتساب ونعدّلها لك فورًا.'
                     : ErrorHandler.getErrorMessage(error);
                 errEl.style.display = 'block';
+                ErrorHandler.showError(errEl.textContent, 7000);
             } finally {
                 btn.disabled = false;
                 btn.textContent = 'حفظ التغييرات';
@@ -438,11 +447,16 @@
             pErr.style.display = 'none';
             const pBtn = e.submitter || document.querySelector('#password-form [type="submit"]');
 
-            if (newPassword !== confirmPassword) {
-                pErr.textContent = 'كلمات المرور غير متطابقة';
-                pErr.style.display = 'block';
-                return;
-            }
+            // v53.10: الرسالة بتظهر جنب الزرار + تنبيه، عشان على الموبايل كانت بتظهر فوق برّه الشاشة وكأن مفيش رد
+            const pFail = (m) => {
+                pErr.textContent = m; pErr.style.display = 'block';
+                try { pErr.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (er) { /* تجاهل */ }
+                ErrorHandler.showError(m, 7000);
+            };
+            if (!noPassword && !currentPassword) { pFail('اكتب كلمة المرور الحالية'); return; }
+            if (newPassword.length < 8) { pFail('كلمة المرور الجديدة لازم تبقى 8 حروف على الأقل'); document.getElementById('new-password').focus(); return; }
+            if (newPassword !== confirmPassword) { pFail('كلمة المرور الجديدة والتأكيد مش زي بعض'); document.getElementById('confirm-password').focus(); return; }
+            if (!noPassword && newPassword === currentPassword) { pFail('كلمة المرور الجديدة هي نفس القديمة'); return; }
             if (pBtn && pBtn.disabled) return;
             if (pBtn) pBtn.disabled = true;
 
@@ -458,6 +472,8 @@
                 
                 if (result.success) {
                     document.getElementById('password-success').style.display = 'block';
+                    try { document.getElementById('password-success').scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (er) { /* تجاهل */ }
+                    ErrorHandler.showSuccess('✓ كلمة المرور اتغيرت');
                     document.getElementById('password-form').reset();
                     setTimeout(() => {
                         document.getElementById('password-success').style.display = 'none';
@@ -467,8 +483,7 @@
                 }
             } catch (error) {
                 const m = error && error.message && /[\u0600-\u06FF]/.test(error.message) ? error.message : ErrorHandler.getErrorMessage(error);
-                pErr.textContent = m;
-                pErr.style.display = 'block';
+                pFail(m);
             } finally {
                 if (pBtn) pBtn.disabled = false;
             }
@@ -496,7 +511,7 @@
         document.getElementById('btn-delete-account').addEventListener('click', () => openDeleteAccount({ unlinkOnSignOut }));
 
         // v53: تذكير الطلاب قبل الحصة
-        import('./js/student-link.js?v=83').then((m) => m.mountStudentReminderSettings(document.getElementById('student-remind-box')))
+        import('./js/student-link.js?v=84').then((m) => m.mountStudentReminderSettings(document.getElementById('student-remind-box')))
             .catch(() => { document.getElementById('student-remind-box').innerHTML = '<p class="info-text">مش قادرين نحمّل الإعدادات دي دلوقتي. جرّب تاني بعد شوية.</p>'; });
 
         // v28: إعدادات التذكير + الواتساب
@@ -525,10 +540,10 @@
             rep.addEventListener('change', () => save({ report_after_lesson: rep.checked }));
         })();
     </script>
-    <script src="js/pwa-install.js?v=83" defer></script>
+    <script src="js/pwa-install.js?v=84" defer></script>
     <script type="module">
         // v35: ربط جوجل درايف (للكتب) من الإعدادات
-        import * as Drive from './js/gdrive.js?v=83';
+        import * as Drive from './js/gdrive.js?v=84';
         const row = document.getElementById('drive-section');
         const btn = document.getElementById('btn-drive');
         const st = document.getElementById('drive-state');

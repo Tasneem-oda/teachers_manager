@@ -33,10 +33,10 @@
  * كل جزء بيفشل بصمت (من غير ما يكسر باقي الصفحة) لو لسه معمولش الإعداد بتاعه.
  * ============================================================================
  */
-import { CONFIG } from './config.js?v=83';
-import { Auth } from './auth.js?v=83';
-import { api } from './api.js?v=83';
-import { ErrorHandler } from './utils.js?v=83';
+import { CONFIG } from './config.js?v=84';
+import { Auth } from './auth.js?v=84';
+import { api } from './api.js?v=84';
+import { ErrorHandler } from './utils.js?v=84';
 
 const PROMPT_DISMISS_KEY = 'tm_notif_prompt_dismissed';
 const BADGE_CACHE_KEY = 'tm_notif_badge_cache_v1';
@@ -122,7 +122,15 @@ async function initAndLinkTeacher() {
             // الأصلي، فأصبح ملف واحد بيغطي الوظيفتين. راجع التعليق الكامل
             // أعلى sw.js لتفاصيل أكتر.
             serviceWorkerPath: 'sw.js',
-            serviceWorkerParam: { scope: '/' }
+            serviceWorkerParam: { scope: '/' },
+            // v53.10: نافذة OneSignal الجاهزة كانت بتطلع بالإنجليزي («Subscribe / Later») فوق نافذتنا العربي:
+            // بنقفل الطلب التلقائي (البرنامج بيطلب بنفسه بالعربي)، ولو ظهرت لأي سبب تبقى عربي
+            promptOptions: {
+                autoPrompt: false,
+                slidedown: { prompts: [{ type: 'push', autoPrompt: false, text: { actionMessage: 'فعّل تنبيهات Teachers Manager عشان يوصلك تنبيه قبل كل حصة', acceptButton: 'فعّل', cancelButton: 'بعدين' } }] }
+            },
+            notifyButton: { enable: false },
+            welcomeNotification: { disable: false, title: 'Teachers Manager', message: 'تمام! التنبيهات اشتغلت ✓' }
         });
         // ربط هذا المتصفح/الجهاز بمعرّف المعلم الموحّد، عشان نقدر نستهدفه
         // بالإشعار اليومي من n8n لاحقًا بنفس الـ UUID المستخدم في باقي النظام
@@ -136,7 +144,7 @@ async function initAndLinkTeacher() {
             // v32: لو الاشتراك اتغيّر بعدين (اتلغى/رجع) السيرفر يعرف على طول
             if (ps && typeof ps.addEventListener === 'function') {
                 ps.addEventListener('change', () => {
-                    import('./push-health.js?v=83').then(async (m) => m.reportPushStatus(await m.checkPushHealth())).catch(() => { /* تجاهل */ });
+                    import('./push-health.js?v=84').then(async (m) => m.reportPushStatus(await m.checkPushHealth())).catch(() => { /* تجاهل */ });
                 });
             }
         } catch (e) { /* تجاهل */ }
@@ -153,7 +161,7 @@ async function initAndLinkTeacher() {
                         return;
                     }
                     if (data.tm_sound === true || data.tm_sound === 'true') {
-                        import('./reminder-settings.js?v=83').then((m) => m.playReminderSound()).catch(() => { /* تجاهل */ });
+                        import('./reminder-settings.js?v=84').then((m) => m.playReminderSound()).catch(() => { /* تجاهل */ });
                     }
                 } catch (e) { /* تجاهل */ }
             });
@@ -999,7 +1007,7 @@ export async function initPushNotifications() {
 
         // v32: فحص إن الإشعارات واصلة فعلًا (مش بس إن الإذن متاح) + إصلاح تلقائي + تبليغ السيرفر
         setTimeout(() => {
-            import('./push-health.js?v=83').then((m) => m.runPushHealth({ requestPermission })).catch(() => { /* تجاهل */ });
+            import('./push-health.js?v=84').then((m) => m.runPushHealth({ requestPermission })).catch(() => { /* تجاهل */ });
         }, 5000);
     } catch (e) {
         // فشل تفعيل الإشعارات مش المفروض يوقف استخدام باقي البرنامج

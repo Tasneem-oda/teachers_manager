@@ -17,9 +17,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=83">
-    <link rel="stylesheet" href="css/lessons.css?v=83">
-    <link rel="stylesheet" href="css/groups.css?v=83">
+    <link rel="stylesheet" href="css/style.css?v=84">
+    <link rel="stylesheet" href="css/lessons.css?v=84">
+    <link rel="stylesheet" href="css/groups.css?v=84">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -118,8 +118,8 @@
             .student-actions .btn { min-height: 40px; font-size: .84rem; }
         }
     </style>
-    <link rel="stylesheet" href="css/v29.css?v=83">
-    <link rel="stylesheet" href="css/ui.css?v=83">
+    <link rel="stylesheet" href="css/v29.css?v=84">
+    <link rel="stylesheet" href="css/ui.css?v=84">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -313,19 +313,19 @@
     <div id="success-toast" style="display:none;"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=83"></script>
+    <script type="module" src="js/config.js?v=84"></script>
     <script type="module">
-        import { Auth } from './js/auth.js?v=83';
-        import { api } from './js/api.js?v=83';
-        import { ErrorHandler, Formatters, toLatinDigits, askChoice } from './js/utils.js?v=83';
-        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=83';
-        import { icon } from './js/icons.js?v=83';
-        import { openStudentAppointments } from './js/student-appointments.js?v=83';
-        import { subjectLabel } from './js/lesson-utils.js?v=83';
-        import { confirmDeleteStudent } from './js/student-actions.js?v=83';
-        import { normalizePhone, whatsappUrl } from './js/billing.js?v=83';
-        import { mountPhoneField, checkPhoneFields, phoneForSave, phoneSearchKeys } from './js/phone.js?v=83';
-        import { isTrial, trialState, trialWhen, localSlot, defaultTrialSlot, bookTrialSlot, bindTrialActions } from './js/trial.js?v=83';
+        import { Auth } from './js/auth.js?v=84';
+        import { api } from './js/api.js?v=84';
+        import { ErrorHandler, Formatters, toLatinDigits, askChoice } from './js/utils.js?v=84';
+        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=84';
+        import { icon } from './js/icons.js?v=84';
+        import { openStudentAppointments } from './js/student-appointments.js?v=84';
+        import { subjectLabel } from './js/lesson-utils.js?v=84';
+        import { confirmDeleteStudent } from './js/student-actions.js?v=84';
+        import { normalizePhone, whatsappUrl } from './js/billing.js?v=84';
+        import { mountPhoneField, checkPhoneFields, phoneForSave, phoneSearchKeys } from './js/phone.js?v=84';
+        import { isTrial, trialState, trialWhen, localSlot, defaultTrialSlot, bookTrialSlot, bindTrialActions } from './js/trial.js?v=84';
 
         renderSidebar('students');
         renderTopHeader({ title: 'الطلاب', subtitle: 'إدارة كل طلابك من مكان واحد' });
@@ -426,7 +426,7 @@
             if (urlParams.get('action') === 'bulk') openBulk();
             await loadStudents();
             // v29.8: لو اتضاف/اتعدّل طالب من جهاز تاني القايمة تتحدّث لوحدها (والبحث والفلتر بيفضلوا زي ما هما)
-            import('./js/auto-refresh.js?v=83').then((m) => m.onAppResume(() => loadStudents())).catch(() => { /* تجاهل */ });
+            import('./js/auto-refresh.js?v=84').then((m) => m.onAppResume(() => loadStudents())).catch(() => { /* تجاهل */ });
             const searchTerm = urlParams.get('search');
             if (searchTerm) {
                 document.getElementById('student-search').value = searchTerm;
@@ -661,7 +661,7 @@
         document.getElementById('btn-add-new').addEventListener('click', () => openAdd('normal'));
         document.getElementById('btn-add-trial').addEventListener('click', () => openAdd('trial'));
         document.getElementById('btn-add-bulk').addEventListener('click', openBulk);
-        document.getElementById('btn-broadcast').addEventListener('click', () => import('./js/student-link.js?v=83').then((m) => m.openBroadcast()).catch(() => { /* تجاهل */ }));
+        document.getElementById('btn-broadcast').addEventListener('click', () => import('./js/student-link.js?v=84').then((m) => m.openBroadcast()).catch(() => { /* تجاهل */ }));
         document.getElementById('open-bulk').addEventListener('click', openBulk);
         document.querySelectorAll('[data-close]').forEach(btn => {
             btn.addEventListener('click', () => document.getElementById(btn.dataset.close).classList.remove('active'));
@@ -672,7 +672,8 @@
         // دليل البداية: بعد أول طالب نفتح مواعيده مباشرة (الخطوة التانية)
         document.getElementById('add-student-form').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const name = document.getElementById('student-name').value.trim();
+            // v53.10: الاسم نص عادي: رموز HTML زي <b> بتتشال (كانت بتظهر في الأزرار والرسايل)
+            const name = document.getElementById('student-name').value.replace(/<[^>]*>/g, ' ').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
             const subject = document.getElementById('student-subject').value;
             const link = normalizeLink(document.getElementById('student-link').value);
             if (!name) { ErrorHandler.showError('اكتب اسم الطالب'); document.getElementById('student-name').focus(); return; }
@@ -688,6 +689,9 @@
             }
             const phones = checkPhoneFields({ phone: document.getElementById('student-phone'), guardian_phone: document.getElementById('guardian-phone') }, (m) => ErrorHandler.showError(m, 8000));
             if (!phones) return;
+            // v53.10: الإيميل لو اتكتب لازم يبقى إيميل حقيقي
+            const emailVal = document.getElementById('student-email').value.trim();
+            if (emailVal && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailVal)) { ErrorHandler.showError('الإيميل مش مظبوط (مثال: name@gmail.com)', 7000); document.getElementById('student-email').focus(); return; }
             const studentData = {
                 ...(trialSlot ? { is_trial: true, trial_at: trialSlot.iso } : {}),
                 name,
@@ -770,6 +774,7 @@
                     line = line.slice(0, m.index).trim();
                 }
                 line = line.replace(/^[\d\u0660-\u0669]+[\).\-]\s*/, '').replace(/[,،:\-–]+$/, '').trim();
+                line = line.replace(/<[^>]*>/g, ' ').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
                 if (line) rows.push({ name: line.slice(0, 120), phone });
             });
             return rows;
@@ -823,6 +828,6 @@
         // v29: الطالب اتأرشف من رسالة الحذف
         window.addEventListener('tm:student-status', () => loadStudents());
     </script>
-    <script src="js/pwa-install.js?v=83" defer></script>
+    <script src="js/pwa-install.js?v=84" defer></script>
 </body>
 </html>

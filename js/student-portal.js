@@ -7,9 +7,9 @@
  *  - اتجاه واحد (أمان الأطفال): الطالب بيشوف ويقرا بس، مابيبعتش رسايل
  *  - ملاحظات المدرس الخاصة على الحصص مابتظهرش هنا
  */
-import { CONFIG } from './config.js?v=83';
-import { normalizeLink } from './meet-link.js?v=83';
-import { subjectRatingLabels } from './lesson-subject.js?v=83';
+import { CONFIG } from './config.js?v=84';
+import { normalizeLink } from './meet-link.js?v=84';
+import { subjectRatingLabels } from './lesson-subject.js?v=84';
 
 const API = `${CONFIG.N8N_WEBHOOK_BASE}/student-public`;
 const LINKS_KEY = 'tm_sd_links';
@@ -183,7 +183,9 @@ function oneSignal() {
                         new Promise((r) => setTimeout(r, 6000))
                     ]);
                 } catch (e) { /* OneSignal هيسجّله */ }
-                await OS.init({ appId, serviceWorkerPath: 'sw.js', serviceWorkerParam: { scope: '/' }, notifyButton: { enable: false }, autoResubscribe: true });
+                await OS.init({ appId, serviceWorkerPath: 'sw.js', serviceWorkerParam: { scope: '/' }, notifyButton: { enable: false }, autoResubscribe: true,
+                    promptOptions: { autoPrompt: false, slidedown: { prompts: [{ type: 'push', autoPrompt: false, text: { actionMessage: 'فعّل تنبيهات «حصصي» عشان يوصلك تنبيه قبل كل حصة', acceptButton: 'فعّل', cancelButton: 'بعدين' } }] } },
+                    welcomeNotification: { disable: false, title: 'حصصي', message: 'تمام! هيوصلك تنبيه قبل كل حصة ✓' } });
                 if (!teacherDevice()) await OS.login(deviceId());
                 clearTimeout(timer);
                 resolve(OS);

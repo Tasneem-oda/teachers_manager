@@ -17,8 +17,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=83">
-    <link rel="stylesheet" href="css/lessons.css?v=83">
+    <link rel="stylesheet" href="css/style.css?v=84">
+    <link rel="stylesheet" href="css/lessons.css?v=84">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -180,6 +180,8 @@
             .cal-add-btn svg { width: 24px; height: 24px; }
             /* الحصة الجارية ظاهرة كنافذة عائمة تحت: الزرار يطلع فوقها بدل ما تغطيه */
             body.tm-has-float .cal-add-btn { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
+            /* v53.10: شريط «فعّل التنبيهات» تحت كان بيغطي زرار الإضافة */
+            body:has(#tm-notif-banner) .cal-add-btn, body:has(#tm-install-banner:not([hidden])) .cal-add-btn { bottom: calc(160px + env(safe-area-inset-bottom, 0px)); }
             .wk-scroll { max-height: calc(100dvh - 210px - 68px); min-height: 320px; }
             .cal-summary { margin-inline-start: 0; width: 100%; }
             .agenda { padding-bottom: 72px; }
@@ -202,8 +204,8 @@
         .wk-block.is-conflict { border-style: dashed !important; border-width: 2px !important; background-image: repeating-linear-gradient(135deg, rgba(192,57,43,0.16) 0 6px, transparent 6px 12px) !important; box-shadow: 0 0 0 1px rgba(192,57,43,0.45); }
         .wk-block.is-conflict b { color: var(--cf-text); }
     </style>
-    <link rel="stylesheet" href="css/v29.css?v=83">
-    <link rel="stylesheet" href="css/ui.css?v=83">
+    <link rel="stylesheet" href="css/v29.css?v=84">
+    <link rel="stylesheet" href="css/ui.css?v=84">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -371,20 +373,20 @@
     <div id="success-toast" style="display:none;"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=83"></script>
+    <script type="module" src="js/config.js?v=84"></script>
     <script type="module">
-        import { Auth } from './js/auth.js?v=83';
-        import { api } from './js/api.js?v=83';
-        import { ErrorHandler, Formatters, uuidv4, askChoice } from './js/utils.js?v=83';
-        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=83';
-        import { icon } from './js/icons.js?v=83';
-        import { mountTimePicker, refreshTimePicker, mountDayChips } from './js/form-widgets.js?v=83';
+        import { Auth } from './js/auth.js?v=84';
+        import { api } from './js/api.js?v=84';
+        import { ErrorHandler, Formatters, uuidv4, askChoice } from './js/utils.js?v=84';
+        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=84';
+        import { icon } from './js/icons.js?v=84';
+        import { mountTimePicker, refreshTimePicker, mountDayChips } from './js/form-widgets.js?v=84';
         import {
             DAY_NAMES, DAY_SHORT, EVENT_COLORS, isoDate, parseDate, weekStart, addDays, sameDay, weekDays,
             minutesToTime, formatClock12, formatRange, durationText, formatDayDate, occursOn,
             lessonItem, eventItem, itemsOn, layoutLanes, findConflicts, dayConflicts
-        } from './js/calendar-utils.js?v=83';
-        import { groupTitle, membersText } from './js/groups-utils.js?v=83';
+        } from './js/calendar-utils.js?v=84';
+        import { groupTitle, membersText } from './js/groups-utils.js?v=84';
 
         renderSidebar('schedule');
         renderTopHeader({ title: 'جدولي', subtitle: 'حصصك ومواعيدك في مكان واحد' });
@@ -696,7 +698,7 @@
         });
         // v47: اقترح ميعاد فاضي (من مواعيد الشغل والجدول الحالي) — "احجزه" بيفتح حصة جديدة بالميعاد
         $('btn-free').addEventListener('click', async () => {
-            const m = await import('./js/free-slots.js?v=83');
+            const m = await import('./js/free-slots.js?v=84');
             m.openFreeSlots({ items, onUse: (slot) => openItemModal({ type: 'lesson', date: slot.date, start: slot.start }) });
         });
         if (new URLSearchParams(location.search).get('free') === '1') setTimeout(() => $('btn-free').click(), 400);
@@ -725,8 +727,11 @@
             document.querySelectorAll('#rec-seg [data-rec]').forEach((b) => b.classList.toggle('active', b.dataset.rec === rec));
             const editing = form.mode === 'edit';
             const needDays = rec === 'weekly' || (rec === 'daily' && editing);
-            $('days-group').hidden = !needDays;
-            $('date-group').hidden = !(rec === 'none' || rec === 'monthly');
+            // v53.10: hidden + display مع بعض (لو أي CSS غطّى على hidden كانت الأيام بتفضل ظاهرة وخانة التاريخ مستخبية)
+            const needDate = rec === 'none' || rec === 'monthly';
+            $('days-group').hidden = !needDays; $('days-group').style.display = needDays ? '' : 'none';
+            $('date-group').hidden = !needDate; $('date-group').style.display = needDate ? '' : 'none';
+            if (needDate && !$('f-date').value) $('f-date').value = isoDate(selected);
             $('days-label').textContent = editing ? 'اليوم *' : 'الأيام *';
             $('days-hint').hidden = editing;
             updateConflicts();
@@ -1027,7 +1032,7 @@
             if (!authInfo) return;
             await loadData();
             // v29.8: لو اتسجّل موعد من جهاز تاني (أو المدرس رجع للبرنامج) الجدول يتحدّث لوحده
-            import('./js/auto-refresh.js?v=83').then((m) => m.onAppResume(refreshSilently)).catch(() => { /* تجاهل */ });
+            import('./js/auto-refresh.js?v=84').then((m) => m.onAppResume(refreshSilently)).catch(() => { /* تجاهل */ });
             const addStudent = new URLSearchParams(location.search).get('add_student');
             if (addStudent) openItemModal({ type: 'lesson', date: selected });
             if (new URLSearchParams(location.search).get('add') === 'event') openItemModal({ type: 'event', date: selected });
@@ -1035,6 +1040,6 @@
             setInterval(() => { if (!document.querySelector('.modal.active')) render(); }, 60000);
         })();
     </script>
-    <script src="js/pwa-install.js?v=83" defer></script>
+    <script src="js/pwa-install.js?v=84" defer></script>
 </body>
 </html>

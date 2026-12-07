@@ -10,10 +10,10 @@
  *   postpaid : الدفع بعد عدد حصص (مثلًا كل 4 حصص) → التذكير لما المستحق يوصل للعدد ده
  */
 
-import { toWhatsApp } from './phone.js?v=83';
-import { api } from './api.js?v=83';
-import { Formatters, ErrorHandler, toLatinDigits } from './utils.js?v=83';
-import { icon } from './icons.js?v=83';
+import { toWhatsApp } from './phone.js?v=84';
+import { api } from './api.js?v=84';
+import { Formatters, ErrorHandler, toLatinDigits } from './utils.js?v=84';
+import { icon } from './icons.js?v=84';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 
@@ -543,7 +543,8 @@ async function applyToAll(m, btn, studentId, data, others, onChange) {
 export function openBillingSetup(state, onChange) {
     const { student, view } = state;
     const firstTime = !view.since;
-    const mode = view.mode || 'prepaid';
+    // v53.10: نظام مش معروف (قديم/فاضي) = مفيش اختيار متعلّم = خطأ برمجي (TypeError) والنافذة بتفضل ناقصة
+    const mode = ['prepaid', 'postpaid', 'monthly', 'hourly', 'per_lesson'].includes(view.mode) ? view.mode : 'prepaid';
     const m = openModal(view.enabled ? 'إعدادات الدفع' : 'متابعة حصص ودفع الطالب', `
         <div class="bm-error" role="alert"></div>
         <div class="bm-field">
@@ -590,8 +591,18 @@ export function openBillingSetup(state, onChange) {
         </div>
         ${view.enabled ? '<button type="button" class="bm-link-danger" id="bm-disable">إيقاف متابعة الدفع لهذا الطالب</button>' : ''}
     `);
+    const modeNow = () => ((m.el.querySelector('input[name="bm-mode"]:checked') || {}).value || 'prepaid');
+    // v53.10: «كام حصة فاضلة» في الباقة المقدمة بيبدأ بعدد الباقة كله (كان ٠ فالباقة بتظهر «خلصت» قبل أي حصة)
+    let openingTouched = false;
+    const syncOpening = () => {
+        const o = m.$('#bm-opening');
+        if (!o || openingTouched) return;
+        const sz = parseInt(m.$('#bm-size').value, 10) || 0;
+        o.value = modeNow() === 'prepaid' ? String(Math.max(0, Math.min(500, sz))) : '0';
+    };
     const sync = () => {
-        const md = m.el.querySelector('input[name="bm-mode"]:checked').value;
+        if (!m.el.isConnected) return;
+        const md = modeNow();
         const grp = MONEY_MODES.includes(md) ? md : 'pkg';
         m.el.querySelectorAll('[data-for]').forEach((el) => { const show = el.dataset.for.split(' ').includes(grp); el.style.display = show ? '' : 'none'; });
         const opt = m.el.querySelector('[data-opt]'); if (opt) opt.hidden = md === 'per_lesson';
@@ -599,8 +610,11 @@ export function openBillingSetup(state, onChange) {
         const ol = m.$('#bm-opening-label');
         if (ol) ol.textContent = md === 'prepaid' ? 'كام حصة فاضلة للطالب في الباقة الحالية؟' : 'كام حصة اتعملت ولسه ما اتدفعتش؟';
     };
-    m.el.querySelectorAll('input[name="bm-mode"]').forEach((r) => r.addEventListener('change', sync));
+    m.el.querySelectorAll('input[name="bm-mode"]').forEach((r) => r.addEventListener('change', () => { sync(); syncOpening(); }));
+    m.$('#bm-size').addEventListener('input', syncOpening);
+    if (m.$('#bm-opening')) m.$('#bm-opening').addEventListener('input', () => { openingTouched = true; });
     sync();
+    syncOpening();
 
     // أول تفعيل: نعرض اختيار "نفس النظام لباقي الطلاب" (المحفّظ عنده 30 طالب = 30 مرة إعداد قبل كده)
     let others = [];
@@ -608,12 +622,13 @@ export function openBillingSetup(state, onChange) {
         loadStudentsWithoutBilling(student.id).then((list) => {
             others = list;
             if (!others.length || !m.el.isConnected) return;
+            if (!m.$('#bm-all-text') || !m.$('#bm-all-wrap')) return;
             m.$('#bm-all-text').textContent = `طبّق نفس النظام على باقي الطلاب اللي لسه مالهمش متابعة دفع (${others.length === 1 ? 'طالب واحد' : others.length === 2 ? 'طالبين' : others.length <= 10 ? others.length + ' طلاب' : others.length + ' طالب'})`;
             m.$('#bm-all-wrap').hidden = false;
         }).catch(() => { /* الاختيار ده إضافي، لو فشل نكمّل عادي */ });
     }
     m.$('#bm-save').addEventListener('click', (e) => {
-        const md = m.el.querySelector('input[name="bm-mode"]:checked').value;
+        const md = modeNow();
         if (MONEY_MODES.includes(md)) {
             const num = (id) => { const v = toLatinDigits(m.$(id).value).trim(); return v === '' ? '' : String(Number(v)); };
             const data = { mode: md, count_unexcused_absence: m.$('#bm-unexcused').checked };
@@ -627,7 +642,10 @@ export function openBillingSetup(state, onChange) {
         }
         const size = parseInt(m.$('#bm-size').value, 10);
         if (!size || size < 1 || size > 200) { const er = m.$('.bm-error'); er.textContent = 'عدد الحصص لازم يكون رقم من 1 إلى 200'; er.style.display = 'block'; return; }
-        const data = { billing_mode: md, package_size: size, lesson_price: m.$('#bm-price').value, count_unexcused_absence: m.$('#bm-unexcused').checked };
+        // v53.10: سعر الحصة بالسالب أو مش رقم كان بيتحفظ في صمت ويبوّظ أرقام الفلوس
+        const priceRaw = toLatinDigits(m.$('#bm-price').value).trim();
+        if (priceRaw !== '' && !(Number(priceRaw) >= 0)) { const er = m.$('.bm-error'); er.textContent = 'سعر الحصة لازم يبقى رقم موجب (أو سيبه فاضي)'; er.style.display = 'block'; m.$('#bm-price').focus(); return; }
+        const data = { billing_mode: md, package_size: size, lesson_price: priceRaw === '' ? '' : String(Number(priceRaw)), count_unexcused_absence: m.$('#bm-unexcused').checked };
         if (firstTime) {
             const o = Math.max(0, parseInt(m.$('#bm-opening').value, 10) || 0);
             data.opening_lessons = md === 'prepaid' ? o : -o;
@@ -681,6 +699,8 @@ export function openPaymentModal(state, onChange) {
     m.$('#bm-save').addEventListener('click', (e) => {
         const c = parseInt(m.$('#bm-count').value, 10);
         if (!c || c < 1) { const er = m.$('.bm-error'); er.textContent = 'اكتب عدد الحصص المدفوعة'; er.style.display = 'block'; return; }
+        const amt = toLatinDigits(m.$('#bm-amount').value).trim();
+        if (amt !== '' && !(Number(amt) >= 0)) { const er = m.$('.bm-error'); er.textContent = 'المبلغ لازم يبقى رقم موجب (أو سيبه فاضي)'; er.style.display = 'block'; return; }
         submitBilling(m, e.currentTarget, student.id, 'add_payment',
             { lessons_count: c, amount: m.$('#bm-amount').value, note: m.$('#bm-note').value }, onChange, 'تم تسجيل الدفعة');
     });
