@@ -5,10 +5,10 @@
  * ودي أساس داشبورد المساهمين بعدين.
  */
 
-import { api } from './api.js?v=83';
-import { ErrorHandler } from './utils.js?v=83';
-import { icon } from './icons.js?v=83';
-import { CONFIG } from './config.js?v=83';
+import { api } from './api.js?v=84';
+import { ErrorHandler } from './utils.js?v=84';
+import { icon } from './icons.js?v=84';
+import { CONFIG } from './config.js?v=84';
 
 export function openSuggestionModal() {
     if (document.getElementById('tm-suggest-modal')) return;

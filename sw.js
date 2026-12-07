@@ -59,7 +59,7 @@ try {
 // v30: رقم النسخة (لازم يساوي ?v= في الصفحات). لما يتغيّر:
 //  - كاش الصفحات بيتمسح (أول فتحة بعد التحديث بتجيب الصفحات الجديدة من النت)
 //  - ملفات النسخ القديمة جدًا بتتمسح من الجهاز (بنسيب النسخة اللي قبلها بس للتبديل الآمن)
-const APP_VERSION = 83;
+const APP_VERSION = 84;
 const STATIC_CACHE = 'tm-static-v1';
 const PAGE_CACHE = 'tm-pages-v' + APP_VERSION;
 // v53: المصحف كله + التفسير (js/quran-offline-worker.js) — كاش دايم مابيتمسحش مع التحديثات ولا بيتقصّ
@@ -89,7 +89,8 @@ self.addEventListener('activate', (event) => {
             const reqs = await cache.keys();
             for (const r of reqs) {
                 const v = Number(new URL(r.url).searchParams.get('v'));
-                if (Number.isFinite(v) && v > 0 && v < APP_VERSION - 1) await cache.delete(r);
+                // v53.10: بنسيب آخر 3 نسخ (صفحة قديمة لسه مفتوحة تكمّل بملفاتها هي، مش بملفات نسخة تانية)
+                if (Number.isFinite(v) && v > 0 && v < APP_VERSION - 3) await cache.delete(r);
             }
         } catch (e) { /* تجاهل */ }
         await self.clients.claim();
@@ -172,6 +173,14 @@ async function fetchPage(event, url) {
     return r;
 }
 
+async function sameVersion(res) {
+    try {
+        const html = await res.clone().text();
+        const m = html.match(/\?v=(\d+)/);
+        return !m || Number(m[1]) === APP_VERSION;
+    } catch (e) { return true; }
+}
+
 async function navigate(event) {
     const url = new URL(event.request.url);
     const cache = await caches.open(PAGE_CACHE);
@@ -181,6 +190,11 @@ async function navigate(event) {
         if (res && res.ok && !res.redirected && (res.type === 'basic' || res.type === 'default')) { try { await cache.put(key, res.clone()); } catch (e) { /* تجاهل */ } }
         return res;
     });
+    // v53.10: الصفحة المحفوظة من نسخة قديمة (?v= مختلف) ماتترجعش: كانت بتشتغل بملفات جافاسكريبت من نسختين مختلفتين
+    if (cached && !(await sameVersion(cached))) {
+        try { const fresh = await network; if (fresh && fresh.ok) return fresh; } catch (e) { /* مفيش نت */ }
+        return cached;
+    }
     if (cached) {
         event.waitUntil(network.catch(() => { /* مفيش نت: النسخة المحفوظة كفاية */ }));
         return cached;

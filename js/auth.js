@@ -7,9 +7,9 @@
  * في كل مكان (وليس window.supabase، لأن هذا الأخير هو مكتبة supabase-js
  * الخام القادمة من الـ CDN وليس عميلاً مهيّأً، وليس لديه خاصية .auth).
  */
-import { CONFIG } from './config.js?v=83';
-import { APIUtils, Storage, ErrorHandler, Validators, toLatinDigits } from './utils.js?v=83';
-import { getFreshSession } from './session.js?v=83';
+import { CONFIG } from './config.js?v=84';
+import { APIUtils, Storage, ErrorHandler, Validators, toLatinDigits } from './utils.js?v=84';
+import { getFreshSession } from './session.js?v=84';
 
 /** fetch بمهلة: على النت الضعيف الدخول/التسجيل مايفضلش يلف للأبد */
 async function fetchWithTimeout(url, options = {}, ms = 12000) {
@@ -161,6 +161,8 @@ export const Auth = {
                 email: email,
                 password: password,
                 options: {
+                    // v53.10: رابط تأكيد الإيميل بيرجّع المدرس لصفحة الدخول على نفس الموقع
+                    emailRedirectTo: new URL('login.html?confirmed=1', window.location.href).href,
                     data: {
                         name: String(name || '').trim().slice(0, 100),
                         phone: String(phone || '').trim().slice(0, 30),
@@ -384,7 +386,20 @@ export const Auth = {
             } else if (/[\u0600-\u06FF]/.test(msg)) {
                 text = msg;
             }
-            return { success: false, error: text };
+            return { success: false, error: text, notConfirmed: code === 'email_not_confirmed' || /email not confirmed/i.test(msg) };
+        }
+    },
+
+    /** v53.10: يبعت رسالة تأكيد الإيميل تاني */
+    async resendConfirmation(email) {
+        try {
+            email = String(email || '').trim().toLowerCase();
+            if (!Validators.email(email)) throw new Error('البريد الإلكتروني غير صحيح');
+            const { error } = await window.supabaseClient.auth.resend({ type: 'signup', email, options: { emailRedirectTo: new URL('login.html?confirmed=1', window.location.href).href } });
+            if (error) throw error;
+            return { success: true };
+        } catch (error) {
+            return { success: false, error: authErrorMessage(error, 'مقدرناش نبعت الرسالة دلوقتي. جرّب تاني بعد دقيقة.'), retryAfter: retryAfterSeconds(error) };
         }
     },
 
@@ -474,7 +489,7 @@ export const Auth = {
         try { localStorage.removeItem('tm_shell_v1'); } catch (e) { /* تجاهل */ }
         // v29.5: اللي مستني يتبعت يتبعت الأول (بحد أقصى 4 ثواني)، وبعدين نمسح بيانات المدرس المحفوظة للعرض من غير نت
         try {
-            const m = await import('./api.js?v=83');
+            const m = await import('./api.js?v=84');
             if (m.Outbox && m.Outbox.count()) await Promise.race([m.Outbox.flush(), new Promise((r) => setTimeout(r, 4000))]);
             if (m.OfflineCache) m.OfflineCache.clear();
             ['tm_outbox_v1', 'tm_rem_sched_v1', 'tm_rem_shown_v1'].forEach((k) => localStorage.removeItem(k));

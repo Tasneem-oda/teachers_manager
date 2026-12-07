@@ -22,6 +22,9 @@
  */
 (function () {
     'use strict';
+    // v53.10: نسخة الصفحة دي (من ?v= بتاع الملف نفسه)
+    let PAGE_VER = 0;
+    try { PAGE_VER = Number(new URL(document.currentScript.src).searchParams.get('v')) || 0; } catch (e) { /* تجاهل */ }
 
     const DISMISS_KEY = 'tm_install_prompt_dismissed_at';
     const DISMISS_DAYS = 5;
@@ -113,6 +116,20 @@
             try { localStorage.removeItem('tm_sw_warm_at_v41'); } catch (er) { /* تجاهل */ }
             setTimeout(warm, 3000);
             const page = (location.pathname.split('/').pop() || '').replace(/\.html$/, '');
+            // v53.10: الصفحة دي من نسخة أقدم: أي ملف هيتفتح بعد كده هييجي من النسخة الجديدة وممكن يتلخبط معاها.
+            // لو المدرس مش بيكتب حاجة ومفيش نافذة مفتوحة: نحدّث لوحدنا. صفحة الحصة ليها مسودة محفوظة فبنسيبها لحد ما يخلص
+            const pageVer = PAGE_VER;
+            const busy = () => {
+                const a = document.activeElement;
+                return (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || !!document.querySelector('.modal.active, .modal-overlay.active, [role="dialog"][aria-modal="true"]');
+            };
+            if (pageVer && d.version && d.version > pageVer && !/^(lesson|group-lesson)$/.test(page)) {
+                const tryReload = () => { if (!busy()) { location.reload(); return true; } return false; };
+                if (!tryReload()) {
+                    const onVis = () => { if (document.visibilityState === 'visible' && tryReload()) document.removeEventListener('visibilitychange', onVis); };
+                    document.addEventListener('visibilitychange', onVis);
+                }
+            }
             if (/^(lesson|group-lesson|login|signup|reset-password|index)$/.test(page) || document.getElementById('tm-update-bar')) return;
             const bar = document.createElement('div');
             bar.id = 'tm-update-bar';
