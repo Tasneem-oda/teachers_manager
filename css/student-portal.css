@@ -254,3 +254,17 @@ button { font: inherit; color: inherit; }
     .sp-hero-when b { font-size: 1.3rem; }
 }
 @media (prefers-reduced-motion: reduce) { .sp-spin { animation-duration: 2s; } .sp-toast, .sp-sheet, .sp-sheet-wrap { transition: none; } }
+
+/* v53.6: نافذة الترحيب: ثبّت التطبيق / فعّل التنبيهات */
+.sp-btn.ghost { background: transparent; color: var(--muted, #6b6475); box-shadow: none; }
+.sp-btn.sp-wide { width: 100%; justify-content: center; margin-top: 10px; }
+.sp-sheet[data-kind="welcome"] { padding-top: 22px; text-align: start; }
+.sp-welcome-ic { width: 76px; height: 76px; margin: 0 auto 10px; border-radius: 20px; display: grid; place-items: center; font-size: 2.2rem; background: var(--primary-soft); overflow: hidden; }
+.sp-welcome-ic img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.35); }
+.sp-welcome-h { text-align: center; font-size: 1.25rem; margin: 0 0 6px; color: var(--primary); }
+.sp-center { text-align: center; }
+.sp-perks { list-style: none; margin: 14px 0 8px; padding: 0; display: grid; gap: 10px; }
+.sp-perks li { display: flex; gap: 12px; align-items: center; background: var(--bg, #FAF9F6); border-radius: 14px; padding: 10px 12px; }
+.sp-perks li > span { font-size: 1.4rem; width: 32px; text-align: center; flex: none; }
+.sp-perks b { display: block; font-size: .95rem; }
+.sp-perks small { color: var(--muted, #6b6475); font-size: .82rem; }

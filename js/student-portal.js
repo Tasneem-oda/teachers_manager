@@ -7,8 +7,8 @@
  *  - اتجاه واحد (أمان الأطفال): الطالب بيشوف ويقرا بس، مابيبعتش رسايل
  *  - ملاحظات المدرس الخاصة على الحصص مابتظهرش هنا
  */
-import { CONFIG } from './config.js?v=79';
-import { normalizeLink } from './meet-link.js?v=79';
+import { CONFIG } from './config.js?v=80';
+import { normalizeLink } from './meet-link.js?v=80';
 
 const API = `${CONFIG.N8N_WEBHOOK_BASE}/student-public`;
 const LINKS_KEY = 'tm_sd_links';
@@ -589,6 +589,29 @@ function sheetHtml(kind) {
                 <div><b>${esc(x.title)}</b><p>${esc(x.body).replace(/\n/g, '<br>')}</p><span>${relTime(x.at)}</span></div></li>`).join('')}</ul>`
         : '<p class="sp-muted sp-feed-empty">مفيش تنبيهات لسه. رسايل المدرس واختباراته هتظهر هنا.</p>'}`;
     }
+    if (kind === 'welcome') {
+        const who = esc((DATA && DATA.student) || '');
+        const perks = `<ul class="sp-perks">
+            <li><span>🔔</span><div><b>تنبيه قبل كل حصة</b><small>عشان ماتفوتش ولا حصة</small></div></li>
+            <li><span>📋</span><div><b>تابع كل حصة بحصتها</b><small>الحضور والتقارير ودرجات الاختبارات</small></div></li>
+            <li><span>💬</span><div><b>رسايل المدرس توصلك على طول</b><small>من غير ما تدوّر على الرابط تاني</small></div></li></ul>`;
+        if (installed()) {
+            return `<div class="sp-welcome-ic">🔔</div><h2 class="sp-welcome-h">فعّل تنبيهات «حصصي»</h2>
+                <p class="sp-muted sp-center">عشان يوصلك تنبيه قبل كل حصة${who ? ` لـ${who}` : ''} ورسايل المدرس على الموبايل.</p>${perks}
+                <button type="button" class="sp-btn primary sp-wide" data-push-on data-welcome-go>${IC.bell ? IC.bell(20) : '🔔'} فعّل التنبيهات</button>
+                <button type="button" class="sp-btn ghost sp-wide" data-close>بعدين</button>`;
+        }
+        let action;
+        if (isIOS) action = `<ol class="sp-steps"><li>دوس زرار المشاركة <span class="sp-key">⬆︎</span> تحت في Safari</li><li>اختار <b>«إضافة إلى الشاشة الرئيسية»</b> ثم <b>«إضافة»</b></li><li>افتح «حصصي» من الأيقونة وفعّل التنبيهات</li></ol>
+            <button type="button" class="sp-btn primary sp-wide" data-close>تمام، فهمت</button>`;
+        else if (isAndroid && inAppBrowser() && !installEvt) action = `<a class="sp-btn primary sp-wide" href="${esc(chromeIntentUrl())}">${IC.download(20)} ثبّت التطبيق (هيفتح في Chrome)</a>`;
+        else action = `<button type="button" class="sp-btn primary sp-wide" data-install data-welcome-go>${IC.download(20)} ثبّت التطبيق</button>`;
+        return `<div class="sp-welcome-ic"><img src="/assets/icons/icon-192.png" alt="" width="64" height="64" onerror="this.replaceWith('📲')"></div>
+            <h2 class="sp-welcome-h">ثبّت «حصصي» على موبايلك</h2>
+            <p class="sp-muted sp-center">عشان تتابع${who ? ` ${who}` : ''} مع المدرس ويوصلك إشعار بكل حصة — مجاني ومن غير ما تنزّل حاجة من المتجر.</p>${perks}
+            ${action}
+            ${isIOS ? '' : '<button type="button" class="sp-btn ghost sp-wide" data-close>بعدين</button>'}`;
+    }
     if (kind === 'install' && isAndroid) {
         return `${head('ثبّت «حصصي»')}
             <p class="sp-muted">${inAppBrowser() ? 'الصفحة مفتوحة جوه واتساب (أو تطبيق تاني) وده مابيسمحش بالتثبيت.' : 'افتح الصفحة في Chrome وهيتثبّت بضغطة واحدة.'}</p>
@@ -637,6 +660,7 @@ function closeSheet() {
 function onClick(e) {
     const t = e.target.closest('button, a, [data-goto-test]');
     if (!t) return;
+    if (t.matches('[data-welcome-go]')) closeSheet();
     if (t.matches('[data-push-on]')) { e.preventDefault(); t.disabled = true; enablePush(); }
     else if (t.matches('[data-push-off]')) { e.preventDefault(); disablePush(); }
     else if (t.matches('[data-install]')) { e.preventDefault(); doInstall(); }
@@ -687,11 +711,26 @@ function errorHtml(code) {
     if (code === 'LINK_INVALID') return '<main class="sp-main"><section class="sp-card sp-empty"><h2>الرابط ده مابقاش شغّال</h2><p>ممكن المدرس عمل رابط جديد. اطلب منه يبعتلك الرابط تاني.</p></section></main>';
     return '<main class="sp-main"><section class="sp-card sp-empty"><h2>📶 مش قادرين نوصل للسيرفر</h2><p>اتأكد من النت وجرّب تاني.</p><button type="button" class="sp-btn soft" data-retry>جرّب تاني</button></section></main>';
 }
+
+// v53.6: أول ما ولي الأمر يفتح الرابط: نافذة تحثّه يثبّت التطبيق (أو يفعّل التنبيهات لو مثبّت)
+let welcomeShown = false;
+function maybeWelcome() {
+    if (welcomeShown || !DATA || teacherDevice()) return;
+    welcomeShown = true;
+    const st = pushState();
+    if (installed() && (st === 'on' || st === 'denied' || st === 'unsupported')) return;
+    try { if (sessionStorage.getItem(`tm_sd_welcome_${TOKEN}`)) return; } catch (e) { /* تجاهل */ }
+    setTimeout(() => {
+        if (document.querySelector('.sp-sheet-wrap')) return;
+        try { sessionStorage.setItem(`tm_sd_welcome_${TOKEN}`, '1'); } catch (e) { /* تجاهل */ }
+        openSheet('welcome');
+    }, 900);
+}
 let lastLoad = 0;
 async function load() {
     lastLoad = Date.now();
     const cached = readJSON(DATA_KEY(TOKEN), null);
-    if (cached && cached.data && !DATA) { DATA = cached.data; clock = { server: Date.parse(`${DATA.now}:00`) || 0, at: cached.at || Date.now() }; render(); }
+    if (cached && cached.data && !DATA) { DATA = cached.data; clock = { server: Date.parse(`${DATA.now}:00`) || 0, at: cached.at || Date.now() }; render();  maybeWelcome(); }
     try {
         const j = await call({ action: 'view', token: TOKEN });
         DATA = j.data || {};
@@ -701,6 +740,7 @@ async function load() {
         try { document.title = `حصصي — ${DATA.student || ''}`.trim(); } catch (e) { /* تجاهل */ }
         if (document.querySelector('.sp-sheet-wrap')) { renderBody(); refreshPushUi(); } else render();
         quietRefreshPush();
+        maybeWelcome();
     } catch (e) {
         if (e.code === 'LINK_INVALID') { forgetLink(TOKEN); app.innerHTML = errorHtml('LINK_INVALID'); return; }
         if (!cached) app.innerHTML = errorHtml('NET');

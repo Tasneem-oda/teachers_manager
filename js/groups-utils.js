@@ -2,10 +2,10 @@
  * groups-utils.js (v26) - أدوات مشتركة للمجموعات:
  * الاسم المعروض، ملخص المواعيد، محرر المواعيد، ونافذة اختيار الطلاب
  */
-import { Formatters, ErrorHandler, askChoice } from './utils.js?v=79';
-import { icon } from './icons.js?v=79';
-import { DAY_NAMES, WEEK_ORDER, timeToMinutes, formatClock12, durationText, parseDate } from './calendar-utils.js?v=79';
-import { SUBJECTS } from './lesson-utils.js?v=79';
+import { Formatters, ErrorHandler, askChoice } from './utils.js?v=80';
+import { icon } from './icons.js?v=80';
+import { DAY_NAMES, WEEK_ORDER, timeToMinutes, formatClock12, durationText, parseDate } from './calendar-utils.js?v=80';
+import { SUBJECTS } from './lesson-utils.js?v=80';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 

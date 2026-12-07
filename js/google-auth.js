@@ -6,8 +6,8 @@
  *   هناك بنظهر "افتح في Chrome" بدل الزرار عشان المدرس مايشوفش رسالة خطأ من جوجل.
  * • بعد الرجوع من جوجل: لو المدرس جديد بنعمله ملف تلقائي ونوديه للرئيسية يكمّل بياناته.
  */
-import { Auth } from './auth.js?v=79';
-import { ErrorHandler } from './utils.js?v=79';
+import { Auth } from './auth.js?v=80';
+import { ErrorHandler } from './utils.js?v=80';
 
 const ua = navigator.userAgent || '';
 const isIOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
