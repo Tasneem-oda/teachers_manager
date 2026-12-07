@@ -6,9 +6,9 @@
  *  - مدرس مادة تانية: لازم يرفع محتوى مادته (كتاب) الأول، وبعدها المساعد الذكي بيعمل الاختبار من الكتاب
  *  - التذكير: المدرس بيختار أيام في الشهر (لحد 4 مرات) ← كارت على الرئيسية + إشعار من الخادم
  */
-import { Formatters, ErrorHandler } from './utils.js?v=77';
-import { cachedPrefs } from './prefs.js?v=77';
-import { isQuranTeacher, hasSubject, subjectsLine } from './subjects.js?v=77';
+import { Formatters, ErrorHandler } from './utils.js?v=78';
+import { cachedPrefs } from './prefs.js?v=78';
+import { isQuranTeacher, hasSubject, subjectsLine } from './subjects.js?v=78';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 
@@ -202,8 +202,8 @@ export function mountTestCard(root) {
  */
 export async function openMonthlyTest(o = {}) {
     css();
-    const ui = await import('./games/ui.js?v=77');
-    const { api } = await import('./api.js?v=77');
+    const ui = await import('./games/ui.js?v=78');
+    const { api } = await import('./api.js?v=78');
     ui.setupGamesUi({ api });
     ui.ensureUiCss();
     // مادة الطالب لو معروفة، غير كده مواد المدرس
@@ -225,7 +225,7 @@ export async function openMonthlyTest(o = {}) {
         <div id="mt-out"></div>
     </div>`, async (m) => {
         const $ = (id) => m.querySelector(`#${id}`);
-        const q = await import('./games/quran.js?v=77');
+        const q = await import('./games/quran.js?v=78');
         let list = [];
         let chosen = [];
         let students = o.students || null;
@@ -292,7 +292,8 @@ export async function openMonthlyTest(o = {}) {
                     <button type="button" class="btn" id="mt-copy">📋 انسخ الاختبار</button>
                     <a class="btn" id="mt-wa" target="_blank" rel="noopener" href="#">💬 ابعته واتساب</a>
                     <button type="button" class="btn btn-outline" id="mt-again">🔄 أسئلة تانية</button>
-                </div>`;
+                </div>
+                ${st ? `<div class="mt-acts"><button type="button" class="btn btn-primary" id="mt-portal">📲 ابعته لصفحة ${esc(String(name).split(/\s+/)[0])} (يحلّه من الموبايل)</button></div>` : ''}`;
             const txt = () => testText(questions, { title, name, surahs: names, answers: $('mt-withans').checked });
             const upd = () => { $('mt-wa').href = waLink(txt(), phone); };
             upd();
@@ -301,6 +302,16 @@ export async function openMonthlyTest(o = {}) {
             $('mt-again').addEventListener('click', () => $('mt-make').click());
             $('mt-play').addEventListener('click', () => {
                 ui.openGame({ title: `${title}${name ? ` — ${name}` : ''}`, template: 'quiz', subject: 'quran', content: { questions: questions.map((x) => ({ q: x.q, options: x.options, answer: x.answer })), quran: true } }, {});
+            });
+            // v53.4: الاختبار يتبعت لصفحة الطالب (رابط «حصصي») ويوصله تنبيه، ويحلّه تفاعلي من موبايله
+            const pb = $('mt-portal');
+            if (pb) pb.addEventListener('click', async () => {
+                pb.disabled = true;
+                try {
+                    await api.studentPortal({ action: 'test_send', student_id: st.id, title: `${title}${names.length ? ` — ${names.slice(0, 3).join('، ')}` : ''}`.slice(0, 120), kind: 'quiz', questions: questions.map((x) => ({ q: x.q, options: x.options, answer: x.answer })) });
+                    pb.textContent = '✓ اتبعت لصفحة الطالب';
+                    toastOk('اتبعت الاختبار لصفحة الطالب — هيوصله تنبيه لو مفعّل التنبيهات');
+                } catch (e) { pb.disabled = false; ErrorHandler.showError(ErrorHandler.getErrorMessage(e)); }
             });
             const due = testDue(); if (due) dismissTest(due.key);
             try { window.tmTrack && window.tmTrack('monthly_test_made', { n: questions.length }); } catch (e) { /* تجاهل */ }
@@ -342,8 +353,25 @@ async function openSubjectTest(ui, api, o) {
                 const r = await api.askSources(question, { bookId: $('mt-book').value });
                 const ans = String((r && r.answer) || '').replace(/\[\d+\]/g, '').trim();
                 if (!ans) throw new Error('empty');
-                $('mt-out2').innerHTML = `<div class="mt-ai">${esc(ans)}</div><div class="mt-acts"><button type="button" class="btn" id="mt-cp2">📋 انسخ الاختبار</button><a class="btn" target="_blank" rel="noopener" href="${waLink(`📝 ${title}\n\n${ans}`)}">💬 ابعته واتساب</a></div>`;
+                $('mt-out2').innerHTML = `<div class="mt-ai">${esc(ans)}</div><div class="mt-acts"><button type="button" class="btn" id="mt-cp2">📋 انسخ الاختبار</button><a class="btn" target="_blank" rel="noopener" href="${waLink(`📝 ${title}\n\n${ans}`)}">💬 ابعته واتساب</a></div>
+                    <div class="mt-row" style="align-items:flex-end"><div class="form-group"><label for="mt-st2">ابعته لصفحة طالب</label><select id="mt-st2"><option value="">اختار الطالب…</option></select></div><div class="mt-acts" style="margin:0 0 .75rem"><button type="button" class="btn btn-primary" id="mt-portal2">📲 ابعت</button></div></div>`;
                 $('mt-cp2').addEventListener('click', async () => { if (await copyText(`📝 ${title}\n\n${ans}`)) { $('mt-cp2').textContent = '✓ اتنسخ'; } });
+                // v53.4: الاختبار يتبعت لصفحة الطالب (رابط «حصصي»)
+                (async () => {
+                    let sts = o.students || null;
+                    try { if (!sts) { const rr = await api.getAllStudents(100, 5); sts = ((Array.isArray(rr) ? rr : (rr && rr.students)) || []).filter((x) => !x.status || x.status === 'active'); } } catch (e2) { sts = []; }
+                    const sel = $('mt-st2');
+                    if (sel) { sel.innerHTML = '<option value="">اختار الطالب…</option>' + (sts || []).map((x) => `<option value="${esc(x.id)}">${esc(x.name || '')}</option>`).join(''); if (o.student) sel.value = o.student.id; }
+                })();
+                $('mt-portal2').addEventListener('click', async () => {
+                    const sid = $('mt-st2').value;
+                    if (!sid) { ErrorHandler.showError('اختار الطالب الأول'); return; }
+                    const b2 = $('mt-portal2'); b2.disabled = true;
+                    try {
+                        await api.studentPortal({ action: 'test_send', student_id: sid, title: `${title}${topic ? ` — ${topic}` : ''}`.slice(0, 120), kind: 'text', text: ans });
+                        b2.textContent = '✓ اتبعت'; toastOk('اتبعت الاختبار لصفحة الطالب');
+                    } catch (e3) { b2.disabled = false; ErrorHandler.showError(ErrorHandler.getErrorMessage(e3)); }
+                });
                 const due = testDue(); if (due) dismissTest(due.key);
             } catch (e) {
                 $('mt-out2').innerHTML = '<p class="mt-help" style="color:var(--danger,#B3261E)">مقدرناش نعمل الاختبار دلوقتي. جرّب تاني بعد شوية.</p>';

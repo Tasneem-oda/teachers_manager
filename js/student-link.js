@@ -6,9 +6,9 @@
  *  - mountStudentReminderSettings(el): في الإعدادات — المدرس يحدد قبل الحصة بقد إيه يوصل التذكير للطالب
  * الرسايل اتجاه واحد (المدرس → الطالب) عشان أمان الأطفال: الطالب بيقرا بس ومابيردش من البرنامج.
  */
-import { api } from './api.js?v=77';
-import { ErrorHandler, tmConfirm } from './utils.js?v=77';
-import { whatsappUrl } from './billing.js?v=77';
+import { api } from './api.js?v=78';
+import { ErrorHandler, tmConfirm } from './utils.js?v=78';
+import { whatsappUrl } from './billing.js?v=78';
 
 const SITE = 'https://teachers-manager.online';
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -87,7 +87,7 @@ async function loadSettings() {
 
 function waText(student, url) {
     const n = firstName(student && student.name) || 'الطالب';
-    return `السلام عليكم 👋\nده رابط صفحة ${n} للحصص:\n${url}\n\nفيها ميعاد الحصة الجاية ولينك الحصة والواجب ورسايلي، ولو دوستوا «فعّل التذكير» هيوصلكم تنبيه على الموبايل قبل كل حصة 🔔 (من غير ما تنزّلوا أي تطبيق).\nالرابط خاص بـ ${n} — ماتبعتوهوش لحد تاني.`;
+    return `السلام عليكم 👋\nده رابط صفحة ${n} للحصص:\n${url}\n\nفيها ميعاد الحصة الجاية ولينكها، والحصص اللي فاتت والتقارير والاختبارات والواجب ورسايلي. ولو دوستوا «فعّل التنبيهات» هيوصلكم تنبيه على الموبايل قبل كل حصة 🔔\nالرابط خاص بـ ${n} — ماتبعتوهوش لحد تاني.`;
 }
 const studentPhone = (s) => (s ? ((s.report_to === 'student' ? s.phone : s.guardian_phone) || s.guardian_phone || s.phone || '') : '');
 
@@ -118,7 +118,7 @@ export function mountStudentLinkCard(el, student) {
     const stateHtml = () => {
         const s = st.status;
         if (st.loading) return `<div class="slk-state"><span>⏳</span><div><b>بنشوف حالة الرابط…</b></div></div>`;
-        if (!s) return `<div class="slk-state"><span>📲</span><div><b>ابعت لـ${esc(firstName(student.name))} رابط صفحته</b><small>هيشوف فيها ميعاد الحصة ولينكها والواجب ورسايلك، ويوصله تذكير قبل الحصة على الموبايل.</small></div></div>`;
+        if (!s) return `<div class="slk-state"><span>📲</span><div><b>ابعت لـ${esc(firstName(student.name))} رابط صفحته</b><small>هيشوف فيها ميعاد الحصة ولينكها وحصصه اللي فاتت وتقاريره والاختبارات ورسايلك، ويوصله تذكير قبل الحصة.</small></div></div>`;
         if (Number(s.push_devices) > 0) return `<div class="slk-state ok"><span>✅</span><div><b>التذكير شغّال${Number(s.push_devices) > 1 ? ` على ${ar(s.push_devices)} أجهزة` : ''}</b><small>${esc(firstName(student.name))} هيوصله تنبيه قبل كل حصة ورسايلك.</small></div></div>`;
         if (s.first_opened_at) return `<div class="slk-state warn"><span>👀</span><div><b>فتح الرابط بس لسه مافعّلش التذكير</b><small>فكّره يدوس «فعّل التذكير» في الصفحة. لحد ما يفعّله، فكّره بنفسك على واتساب.</small></div></div>`;
         return `<div class="slk-state warn"><span>📨</span><div><b>الرابط لسه ماتفتحش</b><small>لو مابعتهوش، ابعته تاني على واتساب.</small></div></div>`;
@@ -136,6 +136,7 @@ export function mountStudentLinkCard(el, student) {
             <div class="slk-row">
                 <button type="button" class="btn btn-sm slk-wa" data-act="wa">ابعت الرابط على واتساب</button>
                 <button type="button" class="btn btn-sm btn-ghost" data-act="copy">نسخ الرابط</button>
+                <button type="button" class="btn btn-sm btn-ghost" data-act="test">📝 ابعتله اختبار</button>
             </div>
             <div class="slk-sub"><span data-remind>⏰ التذكير: …</span><a href="settings.html#sec-students">تغيير</a></div>
             <div class="slk-msg">
@@ -192,6 +193,10 @@ export function mountStudentLinkCard(el, student) {
                     if (win) win.location.href = wa; else window.open(wa, '_blank', 'noopener');
                 }
                 render();
+            } else if (act === 'test') {
+                // v53.4: «اختبار الشهر» للطالب ده — وفيه زرار «ابعته لصفحة الطالب»
+                const m = await import('./monthly-test.js?v=78');
+                m.openMonthlyTest({ student: { id: student.id, name: student.name, phone: studentPhone(student) }, subject: student.subject });
             } else if (act === 'new') {
                 st.menu = false;
                 if (!(await tmConfirm('الرابط القديم هيقف، والأجهزة اللي كانت فاتحاه مش هيوصلها تذكير لحد ما تفتح الرابط الجديد. نعمل رابط جديد؟', { title: 'رابط جديد', ok: 'أيوه، رابط جديد', danger: false }))) { render(); return; }

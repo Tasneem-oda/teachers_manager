@@ -17,9 +17,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=77">
-    <link rel="stylesheet" href="css/lessons.css?v=77">
-    <link rel="stylesheet" href="css/groups.css?v=77">
+    <link rel="stylesheet" href="css/style.css?v=78">
+    <link rel="stylesheet" href="css/lessons.css?v=78">
+    <link rel="stylesheet" href="css/groups.css?v=78">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -27,10 +27,10 @@
     <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#4B3A5A">
-    <link rel="stylesheet" href="css/books.css?v=77">
-    <link rel="stylesheet" href="css/v29.css?v=77">
-    <link rel="stylesheet" href="css/ui.css?v=77">
-    <link rel="stylesheet" href="css/viewer.css?v=77">
+    <link rel="stylesheet" href="css/books.css?v=78">
+    <link rel="stylesheet" href="css/v29.css?v=78">
+    <link rel="stylesheet" href="css/ui.css?v=78">
+    <link rel="stylesheet" href="css/viewer.css?v=78">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -152,25 +152,25 @@
     <div id="success-toast" style="display:none;"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=77"></script>
+    <script type="module" src="js/config.js?v=78"></script>
     <script type="module">
-        import { normalizeLink, openMeetLink, showMeetBar, openedRecently, installMeetLinks } from './js/meet-link.js?v=77';
-        import { Auth } from './js/auth.js?v=77';
-        import { api } from './js/api.js?v=77';
-        import { ErrorHandler, Formatters, askChoice, uuidv4 } from './js/utils.js?v=77';
-        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=77';
-        import { icon } from './js/icons.js?v=77';
-        import { RATINGS, HOMEWORK_STATUS, ratingFieldLabels, formatLessonDate, localDateISO } from './js/lesson-utils.js?v=77';
-        import { whatsappUrl, parentPhone } from './js/billing.js?v=77';
-        import { formatClock12, timeToMinutes } from './js/calendar-utils.js?v=77';
-        import { groupTitle, membersText, sessionShareText } from './js/groups-utils.js?v=77';
-        import { mountGroupAi } from './js/group-ai.js?v=77';
-        import { buildLessonReport, fullDate } from './js/report.js?v=77';
-        import { openBookViewer, Shelf } from './js/book-viewer.js?v=77';
-        import { openMushafTab, wantsMushaf, mushafTileHtml } from './js/mushaf-link.js?v=77';
-        import { LiveLesson, clockText, timeState, notifyLiveLessonChanged } from './js/live-lesson.js?v=77';
-        import { openWhiteboard } from './js/whiteboard.js?v=77';
-        import { LessonRecorder, recordingSupported, explainRecordingOnce, showRecordingReady, openRecordingLinkModal, formatDuration as recDuration } from './js/recording.js?v=77';
+        import { normalizeLink, openMeetLink, showMeetBar, openedRecently, installMeetLinks } from './js/meet-link.js?v=78';
+        import { Auth } from './js/auth.js?v=78';
+        import { api } from './js/api.js?v=78';
+        import { ErrorHandler, Formatters, askChoice, uuidv4 } from './js/utils.js?v=78';
+        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=78';
+        import { icon } from './js/icons.js?v=78';
+        import { RATINGS, HOMEWORK_STATUS, ratingFieldLabels, formatLessonDate, localDateISO } from './js/lesson-utils.js?v=78';
+        import { whatsappUrl, parentPhone } from './js/billing.js?v=78';
+        import { formatClock12, timeToMinutes } from './js/calendar-utils.js?v=78';
+        import { groupTitle, membersText, sessionShareText } from './js/groups-utils.js?v=78';
+        import { mountGroupAi } from './js/group-ai.js?v=78';
+        import { buildLessonReport, fullDate } from './js/report.js?v=78';
+        import { openBookViewer, Shelf } from './js/book-viewer.js?v=78';
+        import { openMushafTab, wantsMushaf, mushafTileHtml } from './js/mushaf-link.js?v=78';
+        import { LiveLesson, clockText, timeState, notifyLiveLessonChanged } from './js/live-lesson.js?v=78';
+        import { openWhiteboard } from './js/whiteboard.js?v=78';
+        import { LessonRecorder, recordingSupported, explainRecordingOnce, showRecordingReady, openRecordingLinkModal, formatDuration as recDuration } from './js/recording.js?v=78';
 
         const $ = (id) => document.getElementById(id);
         const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
@@ -403,7 +403,7 @@
         try { document.querySelector('#btn-game .ic-game').innerHTML = icon('gamepad', { size: 16 }); } catch (e) { /* تجاهل */ }
         $('btn-game').addEventListener('click', async () => {
             try {
-                const m = await import('./js/games/picker.js?v=77');
+                const m = await import('./js/games/picker.js?v=78');
                 const names = ((prep && prep.members) || []).filter((x) => !x.left_at).map((x) => String(x.name || '').split(' ')[0]);
                 m.openGamePicker({ api, teams: names.length >= 4, names, subject: prep && prep.group && prep.group.subject, toast: { ok: (t) => ErrorHandler.showSuccess(t), err: (e) => ErrorHandler.showError(ErrorHandler.getErrorMessage(e)) } });
             } catch (e) { ErrorHandler.showError('الألعاب ماتحمّلتش. اتأكد من النت وجرّب تاني.'); }
@@ -1046,6 +1046,6 @@
             } catch (err) { ErrorHandler.showError(ErrorHandler.getErrorMessage(err)); }
         });
     </script>
-    <script src="js/pwa-install.js?v=77" defer></script>
+    <script src="js/pwa-install.js?v=78" defer></script>
 </body>
 </html>
