@@ -256,7 +256,7 @@ button { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) { .sp-spin { animation-duration: 2s; } .sp-toast, .sp-sheet, .sp-sheet-wrap { transition: none; } }
 
 /* v53.6: نافذة الترحيب: ثبّت التطبيق / فعّل التنبيهات */
-.sp-btn.ghost { background: transparent; color: var(--muted, #6b6475); box-shadow: none; }
+.sp-btn.ghost { background: transparent; color: var(--mute); box-shadow: none; }
 .sp-btn.sp-wide { width: 100%; justify-content: center; margin-top: 10px; }
 .sp-sheet[data-kind="welcome"] { padding-top: 22px; text-align: start; }
 .sp-welcome-ic { width: 76px; height: 76px; margin: 0 auto 10px; border-radius: 20px; display: grid; place-items: center; font-size: 2.2rem; background: var(--primary-soft); overflow: hidden; }
@@ -267,4 +267,23 @@ button { font: inherit; color: inherit; }
 .sp-perks li { display: flex; gap: 12px; align-items: center; background: var(--bg, #FAF9F6); border-radius: 14px; padding: 10px 12px; }
 .sp-perks li > span { font-size: 1.4rem; width: 32px; text-align: center; flex: none; }
 .sp-perks b { display: block; font-size: .95rem; }
-.sp-perks small { color: var(--muted, #6b6475); font-size: .82rem; }
+.sp-perks small { color: var(--mute); font-size: .82rem; }
+
+/* v53.7: فتح التنبيهات المقفولة + تذكير التقويم */
+.sp-cta-btns { display: grid; gap: 8px; }
+.sp-cta-btns .sp-btn { width: 100%; justify-content: center; }
+.sp-mockbar { position: relative; display: flex; align-items: center; gap: 10px; direction: ltr; background: #F1EEF4; border: 1px solid #E2DCE8; border-radius: 999px; padding: 9px 14px; margin: 12px 0 4px; font: 500 .9rem system-ui, sans-serif; color: #3d3546; }
+.sp-mock-ic { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #fff; box-shadow: 0 0 0 3px var(--gold, #C59A4A); animation: spPing 1.4s ease-in-out infinite; }
+.sp-mock-url { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-mock-dots { opacity: .6; }
+.sp-mock-hand { position: absolute; left: 22px; top: 30px; font-size: 1.5rem; animation: spTap 1.4s ease-in-out infinite; }
+@keyframes spPing { 50% { box-shadow: 0 0 0 7px rgba(197,154,74,.25); } }
+@keyframes spTap { 50% { transform: translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) { .sp-mock-ic, .sp-mock-hand { animation: none; } }
+.sp-or { display: flex; align-items: center; gap: 10px; margin: 16px 0 4px; color: var(--mute); font-size: .82rem; }
+.sp-or::before, .sp-or::after { content: ''; flex: 1; height: 1px; background: var(--line, #E8E3EC); }
+.sp-slots { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 8px; }
+.sp-slots li { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--bg, #FAF9F6); border-radius: 14px; padding: 10px 12px; }
+.sp-slots b { display: block; font-size: .95rem; }
+.sp-slots small { color: var(--mute); font-size: .8rem; }
+.sp-small { font-size: .82rem; margin-top: 10px; }
