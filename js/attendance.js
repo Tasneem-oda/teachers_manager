@@ -6,14 +6,14 @@
  * لو فيه حصة جارية (lessonId) بتتحوّل هي نفسها لغياب بدل ما يتعمل صف جديد.
  */
 
-import { api } from './api.js?v=81';
-import { Formatters, ErrorHandler } from './utils.js?v=81';
-import { uuidv4 } from './utils.js?v=81';
-import { icon } from './icons.js?v=81';
-import { localDateISO, addDaysISO as addDaysFromToday } from './lesson-utils.js?v=81';
-import { whatsappUrl } from './billing.js?v=81';
-import { saveWithConflictCheck } from './groups-utils.js?v=81';
-import { DAY_NAMES, formatClock12, timeToMinutes } from './calendar-utils.js?v=81';
+import { api } from './api.js?v=83';
+import { Formatters, ErrorHandler } from './utils.js?v=83';
+import { uuidv4 } from './utils.js?v=83';
+import { icon } from './icons.js?v=83';
+import { localDateISO, addDaysISO as addDaysFromToday } from './lesson-utils.js?v=83';
+import { whatsappUrl, parentPhone, noPhoneHint } from './billing.js?v=83';
+import { saveWithConflictCheck } from './groups-utils.js?v=83';
+import { DAY_NAMES, formatClock12, timeToMinutes } from './calendar-utils.js?v=83';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 
@@ -221,9 +221,9 @@ export function openAttendanceModal(opts) {
         const box = $('.att-pp-done');
         box.hidden = false;
         box.innerHTML = `<div class="att-pp-ok">✅ <b>اتأجلت لـ ${esc(when)}</b>${mode === 'always' ? '<br><small>والميعاد الثابت اتغير من هنا ورايح.</small>' : '<br><small>الميعاد الثابت زي ما هو.</small>'}</div>
-            ${st.phone
-                ? `<a class="btn att-pp-wa" href="${esc(whatsappUrl(st.phone, msg))}" target="_blank" rel="noopener">${icon('messageCircle', { size: 16 })} ابعت الميعاد الجديد لـ ${esc(first)} على واتساب</a>`
-                : `<p class="bm-hint">مفيش رقم واتساب للطالب ده عشان نبعتله الميعاد.</p>`}
+            ${parentPhone(st)
+                ? `<a class="btn att-pp-wa" href="${esc(whatsappUrl(parentPhone(st), msg))}" target="_blank" rel="noopener">${icon('messageCircle', { size: 16 })} ابعت الميعاد الجديد لـ ${esc(first)} على واتساب</a>`
+                : (st.phone || st.guardian_phone ? `<p class="bm-hint">${esc(noPhoneHint(st))}</p>` : `<p class="bm-hint">مفيش رقم واتساب للطالب ده عشان نبعتله الميعاد.</p>`)}
             <button type="button" class="btn btn-outline" data-pp-close>تمام</button>`;
         box.querySelector('[data-pp-close]').addEventListener('click', () => { close(true); if (onSaved) onSaved('postponed'); });
         const wa = box.querySelector('.att-pp-wa');

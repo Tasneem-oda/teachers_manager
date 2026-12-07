@@ -5,12 +5,13 @@
  * الحضور والغياب، مستوى الحفظ/التلاوة/المراجعة، الواجبات، اللي خلصناه، والخطة الجاية.
  */
 
-import { ErrorHandler } from './utils.js?v=81';
-import { icon } from './icons.js?v=81';
-import { lessonDay, ratingFieldLabels, ratingLabel, normalizeLesson } from './lesson-utils.js?v=81';
-import { openReportImage } from './report-image.js?v=81';
-import { whatsappUrl, recipientChooser, lessonsText, hoursText, money } from './billing.js?v=81';
-import { CONFIG } from './config.js?v=81';
+import { ErrorHandler } from './utils.js?v=83';
+import { icon } from './icons.js?v=83';
+import { lessonDay, ratingFieldLabels, ratingLabel, normalizeLesson } from './lesson-utils.js?v=83';
+import { openReportImage } from './report-image.js?v=83';
+import { whatsappUrl, recipientChooser, lessonsText, hoursText, money, noPhoneHint, phoneNeedsFix } from './billing.js?v=83';
+import { CONFIG } from './config.js?v=83';
+import { lessonSubject } from './lesson-subject.js?v=83';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -158,7 +159,7 @@ export function openMonthlyReport({ student, loadLessons, completedTotal = 0 }) 
             <button type="button" class="bm-tone" data-month="-1">الشهر اللي فات</button>
         </div>
         <div class="bm-field"><label for="rp-note">ملاحظة منك <small>(اختياري)</small></label>
-            <input type="text" id="rp-note" maxlength="200" placeholder="مثلًا: مستواه اتحسن جدًا في التجويد"></div>
+            <input type="text" id="rp-note" maxlength="200" placeholder="${esc(lessonSubject(student && student.subject).report)}"></div>
         <textarea id="rp-msg" class="bm-msg" rows="9" dir="rtl" aria-label="نص التقرير"></textarea>
         <label class="ls-check" style="margin-top:0.5rem"><input type="checkbox" id="rp-sign" checked> إضافة سطر "من خلال Teachers Manager"</label>
         <p class="bm-hint" id="rp-hint"></p>
@@ -189,7 +190,7 @@ export function openMonthlyReport({ student, loadLessons, completedTotal = 0 }) 
         msg.value = r.text;
         edited = false;
         $('#rp-hint').textContent = r.stats.scheduled
-            ? (toPhone ? 'تقدر تعدّل النص قبل الإرسال.' : 'مفيش رقم لولي الأمر ولا للطالب: واتساب هيفتح وتختار جهة الاتصال بنفسك. (ضيف رقم ولي الأمر من بيانات الطالب)')
+            ? (toPhone ? 'تقدر تعدّل النص قبل الإرسال.' : (phoneNeedsFix(student) ? noPhoneHint(student) : 'مفيش رقم لولي الأمر ولا للطالب: واتساب هيفتح وتختار جهة الاتصال بنفسك. (ضيف رقم ولي الأمر من بيانات الطالب)'))
             : 'مفيش حصص متسجلة في الشهر ده.';
         refreshLink();
     };
@@ -335,7 +336,7 @@ export function openLessonReport({ student, fields, date, recordingUrl, lessonNu
         <textarea id="lr-msg" class="bm-msg" rows="10" dir="rtl" aria-label="نص التقرير"></textarea>
         ${packageLine(billing) ? '<label class="ls-check" style="margin-top:0.5rem"><input type="checkbox" id="lr-pkg" checked> إضافة حالة الباقة (تم كام وفاضل كام)</label>' : ''}
         <label class="ls-check" style="margin-top:0.5rem"><input type="checkbox" id="lr-sign" checked> إضافة سطر "من خلال Teachers Manager"</label>
-        <p class="bm-hint" id="lr-hint">${toPhone ? 'تقدر تعدّل النص قبل الإرسال.' : 'مفيش رقم لولي الأمر ولا للطالب: واتساب هيفتح وتختار جهة الاتصال بنفسك.'}</p>
+        <p class="bm-hint" id="lr-hint">${toPhone ? 'تقدر تعدّل النص قبل الإرسال.' : esc(phoneNeedsFix(student) ? noPhoneHint(student) : 'مفيش رقم لولي الأمر ولا للطالب: واتساب هيفتح وتختار جهة الاتصال بنفسك.')}</p>
         <div class="bm-buttons">
             <a class="btn bm-wa" id="lr-wa" target="_blank" rel="noopener">${icon('messageCircle', { size: 16 })} إرسال واتساب</a>
             <button type="button" class="btn btn-ghost" id="lr-copy">${icon('copy', { size: 15 })} نسخ</button>

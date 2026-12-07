@@ -3,10 +3,10 @@
  * كل سورة لوحة ملوّنة: يافطة باسم السورة ← الآيات في ورقة قديمة ← «معنى السورة» كروت مرقّمة لكل آية برسمة ومعنى بسيط
  * ← «خلاصة السورة» و«ماذا نتعلم من السورة؟». تتطبع أو تتبعت لينك للطالب (من غير تسجيل دخول)
  */
-import { CARDS, CARD_SURAHS } from './kids-cards-data.js?v=81';
-import { KIDS, SURAH_NAMES, AYAHS } from './kids-tafsir-data.js?v=81';
-import { surahText } from './tafsir.js?v=81';
-import { imgFor } from './kids-img.js?v=81';
+import { CARDS, CARD_SURAHS } from './kids-cards-data.js?v=83';
+import { KIDS, SURAH_NAMES, AYAHS } from './kids-tafsir-data.js?v=83';
+import { surahText } from './tafsir.js?v=83';
+import { imgFor } from './kids-img.js?v=83';
 
 /** صورة حقيقية للرسمة (ولو مش موجودة: الإيموجي) */
 const pic = (em, cls = '') => { const u = imgFor(em); return u ? `<img class="kc-im ${cls}" src="${u}" alt="" loading="lazy" decoding="async" draggable="false">` : `<span class="kc-em ${cls}">${em}</span>`; };
