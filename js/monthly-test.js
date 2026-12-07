@@ -6,9 +6,9 @@
  *  - مدرس مادة تانية: لازم يرفع محتوى مادته (كتاب) الأول، وبعدها المساعد الذكي بيعمل الاختبار من الكتاب
  *  - التذكير: المدرس بيختار أيام في الشهر (لحد 4 مرات) ← كارت على الرئيسية + إشعار من الخادم
  */
-import { Formatters, ErrorHandler } from './utils.js?v=78';
-import { cachedPrefs } from './prefs.js?v=78';
-import { isQuranTeacher, hasSubject, subjectsLine } from './subjects.js?v=78';
+import { Formatters, ErrorHandler } from './utils.js?v=79';
+import { cachedPrefs } from './prefs.js?v=79';
+import { isQuranTeacher, hasSubject, subjectsLine } from './subjects.js?v=79';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 
@@ -202,8 +202,8 @@ export function mountTestCard(root) {
  */
 export async function openMonthlyTest(o = {}) {
     css();
-    const ui = await import('./games/ui.js?v=78');
-    const { api } = await import('./api.js?v=78');
+    const ui = await import('./games/ui.js?v=79');
+    const { api } = await import('./api.js?v=79');
     ui.setupGamesUi({ api });
     ui.ensureUiCss();
     // مادة الطالب لو معروفة، غير كده مواد المدرس
@@ -225,7 +225,7 @@ export async function openMonthlyTest(o = {}) {
         <div id="mt-out"></div>
     </div>`, async (m) => {
         const $ = (id) => m.querySelector(`#${id}`);
-        const q = await import('./games/quran.js?v=78');
+        const q = await import('./games/quran.js?v=79');
         let list = [];
         let chosen = [];
         let students = o.students || null;

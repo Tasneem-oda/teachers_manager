@@ -7,8 +7,8 @@
  *  - اتجاه واحد (أمان الأطفال): الطالب بيشوف ويقرا بس، مابيبعتش رسايل
  *  - ملاحظات المدرس الخاصة على الحصص مابتظهرش هنا
  */
-import { CONFIG } from './config.js?v=78';
-import { normalizeLink } from './meet-link.js?v=78';
+import { CONFIG } from './config.js?v=79';
+import { normalizeLink } from './meet-link.js?v=79';
 
 const API = `${CONFIG.N8N_WEBHOOK_BASE}/student-public`;
 const LINKS_KEY = 'tm_sd_links';
@@ -250,11 +250,31 @@ async function quietRefreshPush() {
 // ------------------------------------------------------------------ التثبيت: زرار واحد
 let installEvt = null;
 let installedNow = false;
-window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; refreshInstallUi(); });
+window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault(); installEvt = e; refreshInstallUi();
+    // جاي من «افتح في Chrome وثبّت»: الزرار ينوّر عشان ضغطة واحدة تثبّت
+    if (new URLSearchParams(location.search).get('install') === '1') { document.querySelectorAll('.sp-install').forEach((b) => b.classList.add('pulse')); toast('دوس «ثبّت التطبيق» فوق ✨'); }
+});
 window.addEventListener('appinstalled', () => { installEvt = null; installedNow = true; toast('✅ اتثبّت «حصصي» — هتلاقيه على الشاشة الرئيسية'); refreshInstallUi(); });
 try { if ('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {}); }, { once: true }); } catch (e) { /* تجاهل */ }
 const installed = () => isStandalone() || installedNow;
+// v53.5: الرابط بيتفتح غالبًا من واتساب (متصفح جوه التطبيق) واللي مابيسمحش بالتثبيت — نفتحه في Chrome نفسه
+const inAppBrowser = () => /; wv\)|WhatsApp|FBAN|FBAV|Instagram|Messenger|Telegram|Snapchat|TikTok|Line\//i.test(ua);
+function chromeIntentUrl() {
+    const url = new URL(location.href);
+    url.searchParams.set('install', '1');
+    const clean = url.href.replace(/^https?:\/\//, '');
+    return `intent://${clean}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(url.href)};end`;
+}
 async function doInstall() {
+    // المتصفح لسه مابعتش إذن التثبيت: نستنى ثانيتين (بيوصل بعد تحميل الصفحة بشوية)
+    if (!installEvt && !isIOS) {
+        const btns = document.querySelectorAll('[data-install]');
+        btns.forEach((b) => { b.disabled = true; });
+        const t0 = Date.now();
+        while (!installEvt && Date.now() - t0 < 2500) await new Promise((r) => setTimeout(r, 150));
+        btns.forEach((b) => { b.disabled = false; });
+    }
     // أندرويد/كمبيوتر: المتصفح بيثبّت على طول من الضغطة دي
     if (installEvt) {
         const ev = installEvt;
@@ -568,6 +588,12 @@ function sheetHtml(kind) {
                 <span class="sp-feed-ic ${x.kind}">${x.kind === 'test' ? IC.quiz(18) : IC.msg(18)}</span>
                 <div><b>${esc(x.title)}</b><p>${esc(x.body).replace(/\n/g, '<br>')}</p><span>${relTime(x.at)}</span></div></li>`).join('')}</ul>`
         : '<p class="sp-muted sp-feed-empty">مفيش تنبيهات لسه. رسايل المدرس واختباراته هتظهر هنا.</p>'}`;
+    }
+    if (kind === 'install' && isAndroid) {
+        return `${head('ثبّت «حصصي»')}
+            <p class="sp-muted">${inAppBrowser() ? 'الصفحة مفتوحة جوه واتساب (أو تطبيق تاني) وده مابيسمحش بالتثبيت.' : 'افتح الصفحة في Chrome وهيتثبّت بضغطة واحدة.'}</p>
+            <a class="sp-btn primary" href="${esc(chromeIntentUrl())}" style="margin-top:12px">${IC.download(20)} افتح في Chrome وثبّت</a>
+            <p class="sp-muted" style="margin-top:12px">بعد ما تفتح في Chrome دوس «ثبّت التطبيق» فوق. ولو مافتحش، من قايمة المتصفح <span class="sp-key">⋮</span> اختار <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.</p>`;
     }
     if (kind === 'install') {
         const steps = isIOS

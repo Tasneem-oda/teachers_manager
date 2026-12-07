@@ -33,10 +33,10 @@
  * كل جزء بيفشل بصمت (من غير ما يكسر باقي الصفحة) لو لسه معمولش الإعداد بتاعه.
  * ============================================================================
  */
-import { CONFIG } from './config.js?v=78';
-import { Auth } from './auth.js?v=78';
-import { api } from './api.js?v=78';
-import { ErrorHandler } from './utils.js?v=78';
+import { CONFIG } from './config.js?v=79';
+import { Auth } from './auth.js?v=79';
+import { api } from './api.js?v=79';
+import { ErrorHandler } from './utils.js?v=79';
 
 const PROMPT_DISMISS_KEY = 'tm_notif_prompt_dismissed';
 const BADGE_CACHE_KEY = 'tm_notif_badge_cache_v1';
@@ -136,7 +136,7 @@ async function initAndLinkTeacher() {
             // v32: لو الاشتراك اتغيّر بعدين (اتلغى/رجع) السيرفر يعرف على طول
             if (ps && typeof ps.addEventListener === 'function') {
                 ps.addEventListener('change', () => {
-                    import('./push-health.js?v=78').then(async (m) => m.reportPushStatus(await m.checkPushHealth())).catch(() => { /* تجاهل */ });
+                    import('./push-health.js?v=79').then(async (m) => m.reportPushStatus(await m.checkPushHealth())).catch(() => { /* تجاهل */ });
                 });
             }
         } catch (e) { /* تجاهل */ }
@@ -153,7 +153,7 @@ async function initAndLinkTeacher() {
                         return;
                     }
                     if (data.tm_sound === true || data.tm_sound === 'true') {
-                        import('./reminder-settings.js?v=78').then((m) => m.playReminderSound()).catch(() => { /* تجاهل */ });
+                        import('./reminder-settings.js?v=79').then((m) => m.playReminderSound()).catch(() => { /* تجاهل */ });
                     }
                 } catch (e) { /* تجاهل */ }
             });
@@ -218,7 +218,8 @@ function showEnablePrompt() {
                 animation: tm-notif-slide-up 0.3s ease-out;
             }
             /* بانر واحد بس في نفس الوقت: لو بانر تثبيت التطبيق ظاهر، بانر الإشعارات بيستنى لحد ما يتقفل */
-            body:has(#tm-install-banner) #tm-notif-banner { display: none; }
+            /* v53.5: تفعيل التنبيهات أهم من بانر التثبيت: لو الاتنين ظاهرين، بانر التثبيت يستنى */
+            body:has(#tm-notif-banner) #tm-install-banner { display: none !important; }
             @media (max-width: 900px) {
                 body:has(.sidebar) #tm-notif-banner {
                     bottom: calc(62px + env(safe-area-inset-bottom, 0px));
@@ -660,14 +661,51 @@ function switchTab(tab) {
     renderActiveTab();
 }
 
-/** إظهار/إخفاء تنبيه "فعّل إشعارات Push" الصغير جوه النافذة حسب حالة الإذن الحالية */
+// v53.5: نقطة ذهبي على الجرس لما تنبيهات الموبايل مش شغّالة (زي التطبيقات)
+function markBellOff(off) {
+    try {
+        const bell = document.getElementById('header-bell');
+        if (!bell) return;
+        let dot = bell.querySelector('.tm-bell-off');
+        if (off && !dot) {
+            dot = document.createElement('span');
+            dot.className = 'tm-bell-off';
+            dot.title = 'تنبيهات الموبايل مش مفعّلة';
+            bell.style.position = bell.style.position || 'relative';
+            bell.appendChild(dot);
+            if (!document.getElementById('tm-bell-off-style')) {
+                const st = document.createElement('style');
+                st.id = 'tm-bell-off-style';
+                st.textContent = '.tm-bell-off{position:absolute;bottom:4px;inset-inline-end:4px;width:9px;height:9px;border-radius:50%;background:#C59A4A;border:2px solid var(--card-bg,#fff);pointer-events:none}';
+                document.head.appendChild(st);
+            }
+        } else if (!off && dot) dot.remove();
+    } catch (e) { /* تجاهل */ }
+}
+
+/** v53.5: قسم «تنبيهات الموبايل» جوه نافذة الجرس — ظاهر دايمًا لحد ما تتفعّل (فعّل / ثبّت على الآيفون / مقفولة) */
 function updateEnableSection() {
     const section = document.getElementById('tm-notif-panel-enable');
     if (!section) return;
     const appId = CONFIG.PUSH_NOTIFICATIONS?.ONESIGNAL_APP_ID;
     const pushConfigured = appId && appId !== 'REPLACE_WITH_YOUR_ONESIGNAL_APP_ID';
-    const permissionPending = 'Notification' in window && Notification.permission === 'default';
-    section.hidden = !(pushConfigured && permissionPending);
+    const kind = pushConfigured ? promptKindAny() : null;
+    section.hidden = !kind;
+    markBellOff(!!kind);
+    if (!kind) return;
+    const label = section.querySelector('span');
+    const btn = section.querySelector('button');
+    section.dataset.kind = kind;
+    if (label) label.textContent = kind === 'ios' ? '📲 ثبّت البرنامج عشان التنبيهات توصلك' : kind === 'denied' ? '🔕 التنبيهات مقفولة على الجهاز ده' : '🔔 فعّل تنبيهات الحصص على الموبايل';
+    if (btn) btn.textContent = kind === 'default' ? 'تفعيل' : 'إزاي؟';
+}
+// زي promptKind بس من غير «مرة في اليوم» للمقفولة (دي جوه الجرس، المدرس هو اللي فتحها)
+function promptKindAny() {
+    const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    if (!('Notification' in window)) return ios && !standalone ? 'ios' : null;
+    if (Notification.permission === 'granted') return null;
+    return Notification.permission === 'denied' ? 'denied' : 'default';
 }
 
 function positionPanel() {
@@ -720,6 +758,9 @@ function ensurePanel() {
     document.getElementById('tm-notif-tab-read').addEventListener('click', () => switchTab('read'));
     document.getElementById('tm-notif-mark-all').addEventListener('click', markAllRead);
     document.getElementById('tm-notif-panel-enable-btn').addEventListener('click', async () => {
+        const kind = promptKindAny();
+        if (kind === 'ios') { try { if (window.tmInstall && window.tmInstall.showHelp) { window.tmInstall.showHelp(); return; } } catch (e) { /* تجاهل */ } ErrorHandler.showError('من Safari: دوس زرار المشاركة ⬆︎ ← «إضافة إلى الشاشة الرئيسية»، وافتح البرنامج من الأيقونة وفعّل التنبيهات.', 10000); return; }
+        if (kind === 'denied') { ErrorHandler.showError('دوس علامة القفل 🔒 جنب عنوان الموقع ← «الأذونات» أو «إعدادات الموقع» ← الإشعارات ← «سماح»، وبعدين حدّث الصفحة.', 12000); return; }
         await requestPermission();
         updateEnableSection();
     });
@@ -832,6 +873,13 @@ export async function initPushNotifications() {
         console.warn('تعذّر تهيئة مركز الإشعارات:', e);
     }
 
+    // v53.5: تذكير تفعيل التنبيهات + نقطة على الجرس: أول ما الصفحة تفتح (مايستناش تحميل مكتبة OneSignal)
+    try {
+        const permNow = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
+        markBellOff(permNow !== 'granted');
+        if (permNow !== 'granted') setTimeout(showEnablePrompt, 1500);
+    } catch (e) { /* تجاهل */ }
+
     // إشعارات Push الفعلية عبر OneSignal
     try {
         // v29.4: مكتبة OneSignal كبيرة وجاية من دومين تاني: بنحمّلها بعد ما الصفحة تخلص تحميل
@@ -843,7 +891,6 @@ export async function initPushNotifications() {
         if (document.prerendering || document.visibilityState === 'hidden') return;
         // v53.3: التنبيهات مش مفعّلة: التذكير بيظهر أول ما يفتح البرنامج (في أي صفحة ما عدا الحصة)،
         // ومكتبة OneSignal التقيلة مابتتحمّلش غير في الرئيسية/الإعدادات أو لما يدوس «فعّل»
-        if (perm !== 'granted') setTimeout(showEnablePrompt, 1200);
         if (perm === 'denied' || perm === 'unsupported') return;
         if (perm === 'granted' && pushSyncFresh()) return;
         if (perm !== 'granted' && !/^(dashboard|settings)?$/.test((location.pathname.split('/').pop() || '').replace(/\.html$/, ''))) return;
@@ -853,7 +900,7 @@ export async function initPushNotifications() {
 
         // v32: فحص إن الإشعارات واصلة فعلًا (مش بس إن الإذن متاح) + إصلاح تلقائي + تبليغ السيرفر
         setTimeout(() => {
-            import('./push-health.js?v=78').then((m) => m.runPushHealth({ requestPermission })).catch(() => { /* تجاهل */ });
+            import('./push-health.js?v=79').then((m) => m.runPushHealth({ requestPermission })).catch(() => { /* تجاهل */ });
         }, 5000);
     } catch (e) {
         // فشل تفعيل الإشعارات مش المفروض يوقف استخدام باقي البرنامج
