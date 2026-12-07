@@ -7,8 +7,8 @@
  *  - اتجاه واحد (أمان الأطفال): الطالب بيشوف ويقرا بس، مابيبعتش رسايل
  *  - ملاحظات المدرس الخاصة على الحصص مابتظهرش هنا
  */
-import { CONFIG } from './config.js?v=80';
-import { normalizeLink } from './meet-link.js?v=80';
+import { CONFIG } from './config.js?v=81';
+import { normalizeLink } from './meet-link.js?v=81';
 
 const API = `${CONFIG.N8N_WEBHOOK_BASE}/student-public`;
 const LINKS_KEY = 'tm_sd_links';
@@ -217,20 +217,68 @@ function pushState() {
     if (Notification.permission === 'granted' && readJSON(`tm_sd_push_${TOKEN}`, false)) return 'on';
     return 'off';
 }
-async function enablePush() {
+// v53.7: بعد ما الإذن يتاخد (من الزرار أو من إعدادات الموقع بعدين) نكمّل الاشتراك
+let finishing = false;
+async function finishSubscribe(OSin) {
+    if (finishing) return;
+    finishing = true;
     try {
-        const OS = await oneSignal();
-        await OS.Notifications.requestPermission();
-        if (Notification.permission !== 'granted') { refreshPushUi(); return; }
+        const OS = OSin || await oneSignal();
         try { if (!OS.User.PushSubscription.optedIn) await OS.User.PushSubscription.optIn(); } catch (e) { /* تجاهل */ }
         await waitOptedIn(OS);
         const ok = await reportDevice(TOKEN, true);
-        if (ok) { writeJSON(`tm_sd_push_${TOKEN}`, true); toast('✅ تمام! هيوصلك تنبيه قبل كل حصة'); }
+        if (ok) { writeJSON(`tm_sd_push_${TOKEN}`, true); toast('✅ تمام! هيوصلك تنبيه قبل كل حصة'); if (document.querySelector('.sp-sheet[data-kind="unblock"], .sp-sheet[data-kind="welcome"]')) closeSheet(); }
         else toast('النت ضعيف… جرّب تاني بعد شوية');
+    } catch (e) { /* تجاهل */ }
+    finishing = false;
+    refreshPushUi();
+}
+async function askPermission() {
+    // نطلب من المتصفح مباشرة جوه الضغطة (أضمن)، وOneSignal احتياطي
+    try {
+        const r = Notification.requestPermission();
+        if (r && typeof r.then === 'function') return await r;
+    } catch (e) { /* تجاهل */ }
+    return Notification.permission;
+}
+async function enablePush() {
+    writeJSON(`tm_sd_push_want_${TOKEN}`, true);
+    if (Notification.permission === 'denied') { refreshPushUi(); openSheet('unblock'); return; }
+    try {
+        const osP = oneSignal().catch(() => null);
+        let perm = Notification.permission === 'granted' ? 'granted' : await askPermission();
+        if (perm !== 'granted') {
+            const OS = await osP;
+            if (OS && Notification.permission === 'default') { try { await OS.Notifications.requestPermission(); } catch (e) { /* تجاهل */ } }
+            perm = Notification.permission;
+        }
+        if (perm === 'granted') { await finishSubscribe(await osP); return; }
+        if (perm === 'denied') { refreshPushUi(); openSheet('unblock'); return; }
+        // Chrome الجديد على أندرويد: شريط صغير تحت بيختفي لوحده لو ماتداسش عليه
+        toast('دوس «سماح» في الشريط اللي ظهر تحت — ولو اختفى دوس «فعّل» تاني');
     } catch (e) {
         toast('التنبيهات مش شغالة على المتصفح ده. افتح الرابط من Chrome.');
     }
     refreshPushUi();
+}
+// v53.7: لو ولي الأمر سمح بعدين (من شريط Chrome أو إعدادات الموقع) نكمّل لوحدنا من غير ما يدوس حاجة
+function watchPermission() {
+    let last = pushSupported() ? Notification.permission : 'unsupported';
+    const check = () => {
+        if (!TOKEN || teacherDevice() || !pushSupported()) return;
+        const now = Notification.permission;
+        // كان مقفول واتفتح = عايز التنبيهات أكيد
+        if (last === 'denied' && now === 'granted') writeJSON(`tm_sd_push_want_${TOKEN}`, true);
+        last = now;
+        if (now === 'granted' && !readJSON(`tm_sd_push_${TOKEN}`, false) && readJSON(`tm_sd_push_want_${TOKEN}`, false)) finishSubscribe();
+        else refreshPushUi();
+    };
+    try {
+        if (navigator.permissions && navigator.permissions.query) {
+            navigator.permissions.query({ name: 'notifications' }).then((st) => { st.onchange = check; }).catch(() => {});
+        }
+    } catch (e) { /* تجاهل */ }
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(check, 300); });
 }
 async function disablePush() {
     await reportDevice(TOKEN, false);
@@ -289,6 +337,48 @@ async function doInstall() {
     }
     // الآيفون (أبل مابتسمحش بالتثبيت من زرار) أو متصفح مابيدعمش: نشرح الخطوة
     openSheet('install');
+}
+
+// ------------------------------------------------------------------ v53.7: تذكير من تقويم الموبايل (من غير إذن المتصفح)
+const DAYS_AR = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
+const RR_DAYS = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+function weeklySlots() {
+    const seen = new Map();
+    ((DATA && DATA.upcoming) || []).forEach((u) => {
+        if (!u || !u.date || !u.time) return;
+        const d = new Date(`${u.date}T00:00:00`);
+        if (Number.isNaN(d.getTime())) return;
+        const key = `${d.getDay()}|${u.time}|${u.group || ''}`;
+        if (seen.has(key)) return;
+        const who = u.kind === 'group' && u.group ? `حصة ${u.group}` : `حصة ${DATA.student || ''}`.trim();
+        seen.set(key, { date: u.date, time: u.time, dur: u.dur || 45, day: d.getDay(), group: u.group || '', link: normalizeLink(u.link || ''),
+            title: `${who}${DATA.teacher ? ` مع ${DATA.teacher}` : ''}`, label: `${DAYS_AR[d.getDay()]} الساعة ${fmtTime(u.time)}${u.group ? ` — ${u.group}` : ''}` });
+    });
+    return [...seen.values()].sort((a, b) => a.day - b.day || a.time.localeCompare(b.time));
+}
+function icsStamp(date, time, addMin = 0) {
+    const [h, m] = time.split(':').map((x) => parseInt(x, 10) || 0);
+    const d = new Date(`${date}T00:00:00Z`); d.setUTCMinutes(h * 60 + m + addMin);
+    return d.toISOString().replace(/[-:]/g, '').slice(0, 15);
+}
+function slotNote(x) { return `${x.link ? `لينك الحصة: ${x.link}\\n` : ''}صفحة المتابعة: ${pageUrl(TOKEN)}`; }
+function gcalUrl(x) {
+    const q = new URLSearchParams({ action: 'TEMPLATE', text: x.title, dates: `${icsStamp(x.date, x.time)}/${icsStamp(x.date, x.time, x.dur)}`, ctz: 'Africa/Cairo',
+        recur: `RRULE:FREQ=WEEKLY;BYDAY=${RR_DAYS[x.day]}`, details: slotNote(x).replace(/\\n/g, '\n') });
+    return `https://calendar.google.com/calendar/render?${q.toString()}`;
+}
+function icsDataUrl(slots) {
+    const esc2 = (t) => String(t).replace(/[\;,]/g, (c) => `\\${c}`);
+    const now = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+    const ev = slots.map((x, i) => ['BEGIN:VEVENT', `UID:tm-${TOKEN}-${x.day}-${x.time.replace(':', '')}-${i}@teachers-manager.online`, `DTSTAMP:${now}`,
+        `DTSTART;TZID=Africa/Cairo:${icsStamp(x.date, x.time)}`, `DTEND;TZID=Africa/Cairo:${icsStamp(x.date, x.time, x.dur)}`,
+        `RRULE:FREQ=WEEKLY;BYDAY=${RR_DAYS[x.day]}`, `SUMMARY:${esc2(x.title)}`, `DESCRIPTION:${esc2(slotNote(x)).replace(/\\\\n/g, '\\n')}`,
+        'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc2(x.title)} بعد نص ساعة`, 'TRIGGER:-PT30M', 'END:VALARM',
+        'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc2(x.title)} بعد 5 دقايق`, 'TRIGGER:-PT5M', 'END:VALARM', 'END:VEVENT'].join('\r\n'));
+    const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Teachers Manager//حصصي//AR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:حصصي',
+        'BEGIN:VTIMEZONE', 'TZID:Africa/Cairo', 'BEGIN:STANDARD', 'DTSTART:19700101T000000', 'TZOFFSETFROM:+0200', 'TZOFFSETTO:+0200', 'END:STANDARD', 'END:VTIMEZONE',
+        ...ev, 'END:VCALENDAR'].join('\r\n');
+    return `data:text/calendar;charset=utf-8,${encodeURIComponent(body)}`;
 }
 
 // ------------------------------------------------------------------ الحالة
@@ -372,7 +462,8 @@ function pushCardHtml() {
             <button type="button" class="sp-btn primary" data-install>${IC.download(20)} إزاي أثبّته؟</button></section>`;
     }
     if (st === 'denied') {
-        return `<section class="sp-card sp-cta warn"><div class="sp-row"><span class="sp-cta-ic">🔕</span><div><b>التنبيهات مقفولة للصفحة دي</b><p>افتح إعدادات الموقع من علامة القفل 🔒 جنب العنوان، وخلّي «الإشعارات» مسموحة.</p></div></div></section>`;
+        return `<section class="sp-card sp-cta warn"><div class="sp-row"><span class="sp-cta-ic">🔕</span><div><b>المتصفح قافل التنبيهات للصفحة دي</b><p>بتتفتح في خطوتين، أو خلّي تقويم الموبايل يفكّرك بالحصص بدلها.</p></div></div>
+            <div class="sp-cta-btns"><button type="button" class="sp-btn primary" data-open="unblock">${IC.bell(20)} افتحها في خطوتين</button><button type="button" class="sp-btn soft" data-open="calendar">📅 فكّرني من التقويم</button></div></section>`;
     }
     return `<section class="sp-card sp-cta"><div class="sp-row"><span class="sp-cta-ic">${IC.bell(22)}</span><div><b>خلّي الموبايل يفكّرك قبل الحصة</b><p>تنبيه قبل كل حصة ورسايل المدرس — من غير ما تنزّل حاجة.</p></div></div>
         <button type="button" class="sp-btn primary" data-push-on>${IC.bell(20)} فعّل التنبيهات</button></section>`;
@@ -574,7 +665,7 @@ function pushRowHtml() {
     if (st === 'on') return row('التنبيهات شغّالة على الموبايل ده', 'تذكير قبل كل حصة + رسايل واختبارات المدرس', '<button type="button" class="sp-switchbtn on" data-push-off role="switch" aria-checked="true" aria-label="إيقاف التنبيهات"><i></i></button>');
     if (st === 'off') return row('التنبيهات مقفولة', 'فعّلها عشان يوصلك تذكير قبل الحصة', '<button type="button" class="sp-switchbtn" data-push-on role="switch" aria-checked="false" aria-label="تفعيل التنبيهات"><i></i></button>');
     if (st === 'ios-install') return row('ثبّت «حصصي» الأول', 'على الآيفون التنبيهات بتشتغل من التطبيق المثبّت بس', '<button type="button" class="sp-btn soft sm" data-install>إزاي؟</button>');
-    if (st === 'denied') return row('التنبيهات مقفولة من المتصفح', 'من علامة القفل 🔒 جنب العنوان ← الإشعارات ← سماح', '');
+    if (st === 'denied') return row('المتصفح قافل التنبيهات', 'بتتفتح في خطوتين — أو خلّي التقويم يفكّرك', '<button type="button" class="sp-btn soft sm" data-open="unblock">افتحها</button>');
     if (st === 'teacher') return row('الجهاز ده عليه حساب مدرس', 'التنبيهات بتتفعّل من موبايل الطالب أو ولي الأمر', '');
     return row('التنبيهات مش متاحة هنا', 'افتح الرابط من Chrome أو Safari', '');
 }
@@ -612,6 +703,41 @@ function sheetHtml(kind) {
             ${action}
             ${isIOS ? '' : '<button type="button" class="sp-btn ghost sp-wide" data-close>بعدين</button>'}`;
     }
+    if (kind === 'unblock') {
+        const host = location.host || 'teachers-manager.online';
+        let steps, mock = '';
+        if (isIOS) {
+            steps = `<li>افتح <b>الإعدادات</b> ⚙️ في الآيفون</li><li>اختار <b>الإشعارات</b> ← <b>حصصي</b></li><li>شغّل <b>«السماح بالإشعارات»</b> وارجع هنا</li>`;
+        } else if (isAndroid && installed()) {
+            steps = `<li>اضغط ضغطة طويلة على أيقونة <b>«حصصي»</b> في الشاشة الرئيسية</li><li>اختار <b>ⓘ معلومات التطبيق</b> ← <b>الإشعارات</b></li><li>شغّل <b>«السماح بالإشعارات»</b> وارجع هنا</li>`;
+        } else if (isAndroid) {
+            mock = `<div class="sp-mockbar"><span class="sp-mock-ic">⚙︎</span><span class="sp-mock-url">${esc(host)}</span><span class="sp-mock-dots">⋮</span><span class="sp-mock-hand">👆</span></div>`;
+            steps = `<li>دوس العلامة اللي <b>على شمال العنوان</b> فوق (⚙︎ أو 🔒 أو ⓘ)</li><li>اختار <b>«الأذونات»</b> لو ظهرت، وبعدين شغّل <b>«الإشعارات»</b></li><li>ارجع للصفحة — هنكمّل التفعيل لوحدنا ✨</li>`;
+        } else {
+            mock = `<div class="sp-mockbar"><span class="sp-mock-ic">🔒</span><span class="sp-mock-url">${esc(host)}</span><span class="sp-mock-hand">👆</span></div>`;
+            steps = `<li>دوس علامة <b>🔒</b> جنب العنوان فوق</li><li>خلّي <b>«الإشعارات»</b> على <b>«سماح»</b></li><li>ارجع للصفحة — هنكمّل التفعيل لوحدنا ✨</li>`;
+        }
+        return `${head('افتح التنبيهات في خطوتين')}
+            <p class="sp-muted">المتصفح قفلها للصفحة دي (غالبًا اتداس «حظر» بالغلط). ده قفل من المتصفح نفسه ومحدش يقدر يفتحه غير صاحب الموبايل، بس سهل:</p>
+            ${mock}<ol class="sp-steps">${steps}</ol>
+            <button type="button" class="sp-btn primary sp-wide" data-recheck>✅ فتحتها</button>
+            <div class="sp-or"><span>أو من غير المتصفح خالص</span></div>
+            <button type="button" class="sp-btn soft sp-wide" data-open="calendar">📅 خلّي تقويم الموبايل يفكّرني بالحصص</button>`;
+    }
+    if (kind === 'calendar') {
+        const slots = weeklySlots();
+        if (!slots.length) return `${head('تذكير من التقويم')}<p class="sp-muted">لسه مفيش مواعيد حصص جاية. ارجع هنا لما المدرس يحدد المواعيد.</p>`;
+        const intro = '<p class="sp-muted">تقويم الموبايل هيفكّرك قبل كل حصة بتنبيه عادي — مابيحتاجش إذن من المتصفح ولا إنترنت.</p>';
+        if (isAndroid) {
+            return `${head('تذكير من تقويم الموبايل')}${intro}
+                <ul class="sp-slots">${slots.map((x) => `<li><div><b>${esc(x.label)}</b><small>كل أسبوع</small></div><a class="sp-btn primary sm" href="${esc(gcalUrl(x))}" target="_blank" rel="noopener">➕ ضيف</a></li>`).join('')}</ul>
+                <p class="sp-muted sp-small">بيفتح تقويم جوجل — دوس «حفظ». لو المدرس غيّر المواعيد ارجع هنا وضيفها تاني.</p>`;
+        }
+        return `${head('تذكير من تقويم الموبايل')}${intro}
+            <ul class="sp-slots">${slots.map((x) => `<li><div><b>${esc(x.label)}</b><small>كل أسبوع</small></div></li>`).join('')}</ul>
+            <a class="sp-btn primary sp-wide" href="${esc(icsDataUrl(slots))}" download="hesasy.ics">📅 ضيف كل المواعيد للتقويم</a>
+            <p class="sp-muted sp-small">${isIOS ? 'هيفتح التقويم — دوس «إضافة الكل».' : 'افتح الملف اللي نزل وهيتضاف للتقويم.'} التنبيه بييجي قبل الحصة بنص ساعة.</p>`;
+    }
     if (kind === 'install' && isAndroid) {
         return `${head('ثبّت «حصصي»')}
             <p class="sp-muted">${inAppBrowser() ? 'الصفحة مفتوحة جوه واتساب (أو تطبيق تاني) وده مابيسمحش بالتثبيت.' : 'افتح الصفحة في Chrome وهيتثبّت بضغطة واحدة.'}</p>
@@ -632,6 +758,7 @@ function sheetHtml(kind) {
 }
 function openSheet(kind) {
     closeSheet();
+    if (kind === 'unblock' && TOKEN) writeJSON(`tm_sd_push_want_${TOKEN}`, true);
     const wrap = document.createElement('div');
     wrap.className = 'sp-sheet-wrap';
     wrap.innerHTML = `<div class="sp-sheet" data-kind="${kind}" role="dialog" aria-modal="true">${sheetHtml(kind)}</div>`;
@@ -661,6 +788,13 @@ function onClick(e) {
     const t = e.target.closest('button, a, [data-goto-test]');
     if (!t) return;
     if (t.matches('[data-welcome-go]')) closeSheet();
+    if (t.matches('[data-recheck]')) {
+        e.preventDefault();
+        if (pushSupported() && Notification.permission === 'granted') { writeJSON(`tm_sd_push_want_${TOKEN}`, true); finishSubscribe(); }
+        else if (pushSupported() && Notification.permission === 'default') { closeSheet(); enablePush(); }
+        else toast('لسه مقفولة — اتأكد إن «الإشعارات» اتشغّلت وارجع دوس تاني');
+        return;
+    }
     if (t.matches('[data-push-on]')) { e.preventDefault(); t.disabled = true; enablePush(); }
     else if (t.matches('[data-push-off]')) { e.preventDefault(); disablePush(); }
     else if (t.matches('[data-install]')) { e.preventDefault(); doInstall(); }
@@ -766,5 +900,6 @@ async function load() {
     TAB = ['history', 'reports', 'tests'].includes(tab) ? tab : 'home';
     try { history.replaceState(null, '', pageUrl(TOKEN, TAB === 'home' ? '' : TAB)); } catch (e) { /* تجاهل */ }
     load();
+    watchPermission();
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && TOKEN && Date.now() - lastLoad > 60000) load(); });
 })();

@@ -33,10 +33,10 @@
  * كل جزء بيفشل بصمت (من غير ما يكسر باقي الصفحة) لو لسه معمولش الإعداد بتاعه.
  * ============================================================================
  */
-import { CONFIG } from './config.js?v=80';
-import { Auth } from './auth.js?v=80';
-import { api } from './api.js?v=80';
-import { ErrorHandler } from './utils.js?v=80';
+import { CONFIG } from './config.js?v=81';
+import { Auth } from './auth.js?v=81';
+import { api } from './api.js?v=81';
+import { ErrorHandler } from './utils.js?v=81';
 
 const PROMPT_DISMISS_KEY = 'tm_notif_prompt_dismissed';
 const BADGE_CACHE_KEY = 'tm_notif_badge_cache_v1';
@@ -136,7 +136,7 @@ async function initAndLinkTeacher() {
             // v32: لو الاشتراك اتغيّر بعدين (اتلغى/رجع) السيرفر يعرف على طول
             if (ps && typeof ps.addEventListener === 'function') {
                 ps.addEventListener('change', () => {
-                    import('./push-health.js?v=80').then(async (m) => m.reportPushStatus(await m.checkPushHealth())).catch(() => { /* تجاهل */ });
+                    import('./push-health.js?v=81').then(async (m) => m.reportPushStatus(await m.checkPushHealth())).catch(() => { /* تجاهل */ });
                 });
             }
         } catch (e) { /* تجاهل */ }
@@ -153,7 +153,7 @@ async function initAndLinkTeacher() {
                         return;
                     }
                     if (data.tm_sound === true || data.tm_sound === 'true') {
-                        import('./reminder-settings.js?v=80').then((m) => m.playReminderSound()).catch(() => { /* تجاهل */ });
+                        import('./reminder-settings.js?v=81').then((m) => m.playReminderSound()).catch(() => { /* تجاهل */ });
                     }
                 } catch (e) { /* تجاهل */ }
             });
@@ -292,7 +292,7 @@ function showEnablePrompt() {
         if (kind === 'denied') {
             try { localStorage.setItem('tm_notif_denied_day', new Date().toDateString()); } catch (e) { /* تجاهل */ }
             dismissPrompt();
-            ErrorHandler.showError('دوس علامة القفل 🔒 جنب عنوان الموقع فوق ← «الأذونات» أو «إعدادات الموقع» ← الإشعارات ← «سماح»، وبعدين حدّث الصفحة.', 12000);
+            showUnblockGuide();
             return;
         }
         await requestPermission();
@@ -345,9 +345,7 @@ export async function requestPermission() {
         return;
     }
     if (Notification.permission === 'denied') {
-        ErrorHandler.showError(
-            'إذن الإشعارات محظور لهذا الموقع من إعدادات المتصفح. افتح إعدادات الموقع (أيقونة القفل 🔒 بجانب رابط الموقع) ← الإشعارات ← اختر "سماح"، ثم أعد تحميل الصفحة.'
-        );
+        showUnblockGuide();
         return;
     }
 
@@ -366,7 +364,10 @@ export async function requestPermission() {
             });
         } catch (e) { perm = Notification.permission; }
         if (perm !== 'granted') {
-            if (perm === 'denied') ErrorHandler.showError('الإشعارات اتقفلت. تقدر تفعّلها بعدين من إعدادات الموقع في المتصفح.');
+            try { localStorage.setItem('tm_push_want', '1'); } catch (e) { /* تجاهل */ }
+            if (perm === 'denied') showUnblockGuide();
+            // v53.7: Chrome الجديد على أندرويد بيطلّع شريط صغير تحت بيختفي لوحده — ولو اتداس «سماح» بعدين بنكمّل لوحدنا
+            else ErrorHandler.showError('دوس «سماح» في الشريط اللي ظهر تحت الشاشة — ولو اختفى دوس «تفعيل» تاني.', 9000);
             return;
         }
     }
@@ -760,7 +761,7 @@ function ensurePanel() {
     document.getElementById('tm-notif-panel-enable-btn').addEventListener('click', async () => {
         const kind = promptKindAny();
         if (kind === 'ios') { try { if (window.tmInstall && window.tmInstall.showHelp) { window.tmInstall.showHelp(); return; } } catch (e) { /* تجاهل */ } ErrorHandler.showError('من Safari: دوس زرار المشاركة ⬆︎ ← «إضافة إلى الشاشة الرئيسية»، وافتح البرنامج من الأيقونة وفعّل التنبيهات.', 10000); return; }
-        if (kind === 'denied') { ErrorHandler.showError('دوس علامة القفل 🔒 جنب عنوان الموقع ← «الأذونات» أو «إعدادات الموقع» ← الإشعارات ← «سماح»، وبعدين حدّث الصفحة.', 12000); return; }
+        if (kind === 'denied') { closePanel(); showUnblockGuide(); return; }
         await requestPermission();
         updateEnableSection();
     });
@@ -863,6 +864,103 @@ function pushSyncFresh() {
 }
 function markPushSynced(uid) { try { localStorage.setItem(OS_SYNC_KEY, JSON.stringify({ uid, at: Date.now() })); } catch (e) { /* تجاهل */ } }
 
+
+/* ============================================================================
+ * v53.7: لما المتصفح يكون قافل الإشعارات: شرح بالصور في خطوتين + نكمّل التفعيل لوحدنا أول ما تتفتح
+ * (القفل ده من المتصفح نفسه — مفيش موقع يقدر يفكّه برمجيًا، فبنسهّل الخطوة لأقصى حد)
+ * ============================================================================
+ */
+function unblockSteps() {
+    const ua = navigator.userAgent;
+    const ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const android = /Android/i.test(ua);
+    const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    const host = esc(location.host || 'teachers-manager.online');
+    if (ios) return { mock: '', steps: ['افتح <b>الإعدادات</b> ⚙️ في الآيفون', 'اختار <b>الإشعارات</b> ← اسم البرنامج', 'شغّل <b>«السماح بالإشعارات»</b> وارجع هنا'] };
+    if (android && standalone) return { mock: '', steps: ['اضغط ضغطة طويلة على أيقونة البرنامج في الشاشة الرئيسية', 'اختار <b>ⓘ معلومات التطبيق</b> ← <b>الإشعارات</b>', 'شغّل <b>«السماح بالإشعارات»</b> وارجع هنا'] };
+    const ic = android ? '⚙︎' : '🔒';
+    return {
+        mock: `<div class="tm-ub-bar"><span class="tm-ub-ic">${ic}</span><span class="tm-ub-url">${host}</span><span class="tm-ub-hand">👆</span></div>`,
+        steps: android
+            ? ['دوس العلامة اللي <b>على شمال العنوان</b> فوق (⚙︎ أو 🔒 أو ⓘ)', 'اختار <b>«الأذونات»</b> لو ظهرت، وشغّل <b>«الإشعارات»</b>', 'ارجع للبرنامج — هنكمّل التفعيل لوحدنا ✨']
+            : ['دوس علامة <b>🔒</b> جنب العنوان فوق', 'خلّي <b>«الإشعارات»</b> على <b>«سماح»</b>', 'ارجع للبرنامج — هنكمّل التفعيل لوحدنا ✨'],
+    };
+}
+export function showUnblockGuide() {
+    try { localStorage.setItem('tm_push_want', '1'); } catch (e) { /* تجاهل */ }
+    document.getElementById('tm-unblock')?.remove();
+    if (!document.getElementById('tm-unblock-css')) {
+        const st = document.createElement('style');
+        st.id = 'tm-unblock-css';
+        st.textContent = `
+#tm-unblock{position:fixed;inset:0;z-index:10050;background:rgba(30,22,38,.45);display:flex;align-items:flex-end;justify-content:center;font-family:inherit}
+#tm-unblock .tm-ub{background:#fff;width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto;direction:rtl;box-shadow:0 -10px 40px rgba(0,0,0,.18)}
+@media (min-width:700px){#tm-unblock{align-items:center}#tm-unblock .tm-ub{border-radius:22px}}
+#tm-unblock h3{margin:0 0 6px;color:#4B3A5A;font-size:1.15rem}
+#tm-unblock p{margin:0 0 8px;color:#6b6475;font-size:.92rem;line-height:1.7}
+#tm-unblock ol{margin:10px 0;padding-inline-start:1.3rem;line-height:2.1;font-size:.95rem;color:#2d2535}
+.tm-ub-bar{position:relative;display:flex;align-items:center;gap:10px;direction:ltr;background:#F1EEF4;border:1px solid #E2DCE8;border-radius:999px;padding:9px 14px;margin:12px 0 18px;font:500 .9rem system-ui,sans-serif;color:#3d3546}
+.tm-ub-ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#fff;box-shadow:0 0 0 3px #C59A4A;animation:tmUbPing 1.4s ease-in-out infinite}
+.tm-ub-url{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tm-ub-hand{position:absolute;left:22px;top:30px;font-size:1.5rem;animation:tmUbTap 1.4s ease-in-out infinite}
+@keyframes tmUbPing{50%{box-shadow:0 0 0 7px rgba(197,154,74,.25)}}@keyframes tmUbTap{50%{transform:translateY(-5px)}}
+@media (prefers-reduced-motion:reduce){.tm-ub-ic,.tm-ub-hand{animation:none}}
+#tm-unblock .tm-ub-btns{display:grid;gap:8px;margin-top:12px}
+#tm-unblock button{font:inherit;border:0;border-radius:14px;min-height:46px;cursor:pointer;font-weight:600}
+#tm-unblock .tm-ub-ok{background:#4B3A5A;color:#fff}#tm-unblock .tm-ub-later{background:transparent;color:#6b6475}`;
+        document.head.appendChild(st);
+    }
+    const { mock, steps } = unblockSteps();
+    const wrap = document.createElement('div');
+    wrap.id = 'tm-unblock';
+    wrap.innerHTML = `<div class="tm-ub" role="dialog" aria-modal="true" aria-labelledby="tm-ub-h">
+        <h3 id="tm-ub-h">🔔 افتح التنبيهات في خطوتين</h3>
+        <p>المتصفح قافل الإشعارات للبرنامج (غالبًا اتداس «حظر» بالغلط). ده قفل من المتصفح نفسه ومحدش يقدر يفتحه غير صاحب الموبايل — بس سهل:</p>
+        ${mock}<ol>${steps.map((x) => `<li>${x}</li>`).join('')}</ol>
+        <div class="tm-ub-btns"><button type="button" class="tm-ub-ok">✅ فتحتها</button><button type="button" class="tm-ub-later">بعدين</button></div></div>`;
+    document.body.appendChild(wrap);
+    const close = () => wrap.remove();
+    wrap.addEventListener('click', (e) => { if (e.target === wrap) close(); });
+    wrap.querySelector('.tm-ub-later').addEventListener('click', close);
+    wrap.querySelector('.tm-ub-ok').addEventListener('click', async () => {
+        const perm = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
+        if (perm === 'granted') { close(); await onPermissionGranted(); return; }
+        if (perm === 'default') { close(); await requestPermission(); updateEnableSection(); return; }
+        ErrorHandler.showError('لسه مقفولة — اتأكد إن «الإشعارات» اتشغّلت وارجع دوس «فتحتها» تاني.', 7000);
+    });
+}
+let grantedHandled = false;
+async function onPermissionGranted() {
+    if (grantedHandled) return;
+    grantedHandled = true;
+    try { document.getElementById('tm-unblock')?.remove(); } catch (e) { /* تجاهل */ }
+    try { document.getElementById('tm-notif-banner')?.remove(); } catch (e) { /* تجاهل */ }
+    markBellOff(false);
+    try { await requestPermission(); } catch (e) { /* تجاهل */ }
+    try { localStorage.removeItem('tm_push_want'); } catch (e) { /* تجاهل */ }
+    updateEnableSection();
+    try { ErrorHandler.showSuccess('✅ التنبيهات اشتغلت على الجهاز ده'); } catch (e) { /* تجاهل */ }
+}
+// لو المدرس فتح الإذن بعدين (من شريط Chrome أو إعدادات الموقع) نكمّل الاشتراك من غير ما يدوس حاجة
+function watchPermission() {
+    if (typeof Notification === 'undefined') return;
+    let wanted = false;
+    try { wanted = !!localStorage.getItem('tm_push_want'); } catch (e) { /* تجاهل */ }
+    let last = Notification.permission;
+    const check = () => {
+        const now = Notification.permission;
+        if (now === last) return;
+        last = now;
+        if (now === 'granted') onPermissionGranted();
+        else { markBellOff(true); updateEnableSection(); }
+    };
+    try {
+        if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: 'notifications' }).then((st) => { st.onchange = check; }).catch(() => {});
+    } catch (e) { /* تجاهل */ }
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(check, 300); });
+    if (wanted && Notification.permission === 'granted') setTimeout(onPermissionGranted, 2500);
+}
+
 export async function initPushNotifications() {
     // مركز الإشعارات (نافذة الجرس): يشتغل دايمًا بغض النظر عن حالة إعداد
     // OneSignal أو إذن الإشعارات - لأنه بس بيعرض سجل إشعارات مخزّن عندنا
@@ -879,6 +977,7 @@ export async function initPushNotifications() {
         markBellOff(permNow !== 'granted');
         if (permNow !== 'granted') setTimeout(showEnablePrompt, 1500);
     } catch (e) { /* تجاهل */ }
+    try { watchPermission(); } catch (e) { /* تجاهل */ }
 
     // إشعارات Push الفعلية عبر OneSignal
     try {
@@ -900,7 +999,7 @@ export async function initPushNotifications() {
 
         // v32: فحص إن الإشعارات واصلة فعلًا (مش بس إن الإذن متاح) + إصلاح تلقائي + تبليغ السيرفر
         setTimeout(() => {
-            import('./push-health.js?v=80').then((m) => m.runPushHealth({ requestPermission })).catch(() => { /* تجاهل */ });
+            import('./push-health.js?v=81').then((m) => m.runPushHealth({ requestPermission })).catch(() => { /* تجاهل */ });
         }, 5000);
     } catch (e) {
         // فشل تفعيل الإشعارات مش المفروض يوقف استخدام باقي البرنامج
