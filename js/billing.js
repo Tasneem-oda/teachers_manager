@@ -10,9 +10,10 @@
  *   postpaid : الدفع بعد عدد حصص (مثلًا كل 4 حصص) → التذكير لما المستحق يوصل للعدد ده
  */
 
-import { api } from './api.js?v=82';
-import { Formatters, ErrorHandler, toLatinDigits } from './utils.js?v=82';
-import { icon } from './icons.js?v=82';
+import { toWhatsApp } from './phone.js?v=83';
+import { api } from './api.js?v=83';
+import { Formatters, ErrorHandler, toLatinDigits } from './utils.js?v=83';
+import { icon } from './icons.js?v=83';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 
@@ -294,17 +295,9 @@ function buildMoneyReminder(view, hi, tone) {
     return tone === 'short' ? `تذكير: المستحق ${money(owed)}. شكرًا 🙏` : `${hi}\nتذكير بسيط بالحساب: المستحق ${money(owed)} (${what} من بداية المتابعة، بعد خصم المدفوع).\nالدفع في أي وقت مناسب خلال الأسبوع ده.\nشكرًا جدًا 🙏`;
 }
 
-// رقم مصري محلي (01xxxxxxxxx) بيتحوّل لـ 201xxxxxxxxx، وأي رقم دولي بيتقبل زي ما هو
+// v53.9: أرقام كل البلاد: بكود الدولة زي ما هو، والمحلي حسب دولة المدرس (السعودية 05…، الكويت 5xxxxxxx…)
 export function normalizePhone(phone) {
-    let d = toLatinDigits(phone || '').replace(/[^\d+]/g, '');
-    if (!d) return null;
-    if (d.startsWith('+')) d = d.slice(1);
-    else if (d.startsWith('00')) d = d.slice(2);
-    else if (/^01\d{9}$/.test(d)) d = '20' + d.slice(1);
-    else if (/^1[0125]\d{8}$/.test(d)) d = '20' + d;   // رقم مصري اتكتب من غير الصفر (1012345678)
-    else if (d.startsWith('0')) return null;   // رقم محلي لبلد غير معروف
-    d = d.replace(/\D/g, '');
-    return d.length >= 8 ? d : null;
+    return toWhatsApp(phone);
 }
 
 /**
@@ -345,6 +338,17 @@ export function recipientChooser(st) {
     return { html, bind, initial };
 }
 
+/** فيه رقم مكتوب بس مش مفهوم (غالبًا ناقص كود الدولة) */
+export function phoneNeedsFix(st) {
+    if (!st) return false;
+    const raw = st.report_to === 'student' ? (st.phone || st.guardian_phone) : (st.guardian_phone || st.phone);
+    return !!(raw && String(raw).trim()) && !parentPhone(st);
+}
+export function noPhoneHint(st) {
+    return phoneNeedsFix(st)
+        ? '⚠️ رقم الطالب المسجّل ناقص كود الدولة أو مش مظبوط — واتساب هيفتح وتختار الشخص بنفسك. صلّحه من «تعديل بيانات الطالب».'
+        : 'لا يوجد رقم هاتف للطالب: واتساب هيفتح وتختار جهة الاتصال بنفسك.';
+}
 export function whatsappUrl(phone, text) {
     const n = normalizePhone(phone);
     const q = text ? `?text=${encodeURIComponent(text)}` : '';
@@ -748,7 +752,7 @@ export function openReminder(state) {
         ${to.html}
         <div class="bm-tones" role="tablist">${REMINDER_TONES.map((t, i) => `<button type="button" class="bm-tone ${i === 0 ? 'active' : ''}" data-tone="${t.value}">${t.label}</button>`).join('')}</div>
         <textarea id="bm-msg" class="bm-msg" rows="7" dir="rtl"></textarea>
-        <p class="bm-hint">${toPhone ? 'تقدر تعدّل الرسالة قبل الإرسال.' : 'لا يوجد رقم هاتف للطالب: واتساب هيفتح وتختار جهة الاتصال بنفسك.'}</p>
+        <p class="bm-hint">${toPhone ? 'تقدر تعدّل الرسالة قبل الإرسال.' : esc(noPhoneHint(student))}</p>
         <div class="bm-buttons">
             <a class="btn bm-wa" id="bm-wa" target="_blank" rel="noopener">${icon('messageCircle', { size: 16 })} إرسال واتساب</a>
             <button type="button" class="btn btn-ghost" id="bm-copy">${icon('copy', { size: 15 })} نسخ</button>

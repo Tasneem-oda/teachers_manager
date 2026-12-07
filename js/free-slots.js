@@ -4,10 +4,12 @@
  *  - openFreeSlots(): مواعيد فاضية من جدوله (الأيام الجاية) يختار منها وينسخها/يبعتها للطالب يختار
  *  - computeFreeSlots(): الحساب نفسه (من غير واجهة) عشان يتجرب
  */
-import { icon } from './icons.js?v=82';
-import { ErrorHandler, Formatters } from './utils.js?v=82';
-import { cachedPrefs, getPrefs, savePrefs } from './prefs.js?v=82';
-import { DAY_NAMES, itemsOn, lessonItem, eventItem, minutesToTime, formatClock12, addDays, isoDate } from './calendar-utils.js?v=82';
+import { icon } from './icons.js?v=83';
+import { ErrorHandler, Formatters } from './utils.js?v=83';
+import { toWhatsApp } from './phone.js?v=83';
+const whatsappUrl = (phone, text) => { const n = toWhatsApp(phone); const q = text ? `?text=${encodeURIComponent(text)}` : ''; return `https://wa.me/${n || ''}${q}`; };
+import { cachedPrefs, getPrefs, savePrefs } from './prefs.js?v=83';
+import { DAY_NAMES, itemsOn, lessonItem, eventItem, minutesToTime, formatClock12, addDays, isoDate } from './calendar-utils.js?v=83';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 const toMin = (t) => { const [h, m] = String(t || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
@@ -167,7 +169,7 @@ export function openWorkHours({ onSaved } = {}) {
 
 /** عناصر الجدول من الخادم (للصفحات اللي مافيهاش الجدول محمّل) */
 async function loadItems() {
-    const { api } = await import('./api.js?v=82');
+    const { api } = await import('./api.js?v=83');
     const [st, sc, ev] = await Promise.all([
         api.getAllStudents().catch(() => ({ students: [] })),
         api.getSchedules(),
@@ -213,8 +215,7 @@ export async function openFreeSlots({ items = null, onUse = null, name = '', pho
     const updWa = () => {
         const list = chosen();
         const msg = slotsMessage(list.length ? list : slots.slice(0, 6), { name });
-        const num = String(phone || '').replace(/\D/g, '').replace(/^0(?=1)/, '20');
-        box.querySelector('[data-fsl="wa"]').href = `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
+        box.querySelector('[data-fsl="wa"]').href = whatsappUrl(phone, msg);
         const n = list.length;
         box.querySelector('[data-fsl="copy"]').lastChild.textContent = n ? ` انسخ ${n === 1 ? 'الميعاد' : `الـ ${n} مواعيد`}` : ' انسخ المواعيد';
     };

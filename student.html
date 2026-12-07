@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=82">
+    <link rel="stylesheet" href="css/style.css?v=83">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -25,8 +25,8 @@
     <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#4B3A5A">
-    <link rel="stylesheet" href="css/lessons.css?v=82">
-    <link rel="stylesheet" href="css/groups.css?v=82">
+    <link rel="stylesheet" href="css/lessons.css?v=83">
+    <link rel="stylesheet" href="css/groups.css?v=83">
     <style>
         .loading { text-align: center; padding: 2rem; color: var(--primary); }
         .empty-state { text-align: center; padding: 2rem; color: var(--text-secondary); }
@@ -52,8 +52,8 @@
         .e-guard { background: #FAFAF7; border: 1px dashed #E2DCCB; border-radius: 12px; padding: 0.7rem 0.8rem 0.1rem; margin-bottom: 1rem; }
         .e-guard > p { margin: 0 0 0.5rem; font-size: 0.82rem; color: var(--text-secondary); }
     </style>
-    <link rel="stylesheet" href="css/v29.css?v=82">
-    <link rel="stylesheet" href="css/ui.css?v=82">
+    <link rel="stylesheet" href="css/v29.css?v=83">
+    <link rel="stylesheet" href="css/ui.css?v=83">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -257,24 +257,25 @@
     <div id="error-toast" style="display:none;"></div>
     <div id="success-toast" style="display:none;"></div>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=82"></script>
+    <script type="module" src="js/config.js?v=83"></script>
     <script type="module">
-        import { normalizeLink, installMeetLinks } from './js/meet-link.js?v=82';
-        import { Auth } from './js/auth.js?v=82';
-        import { api } from './js/api.js?v=82';
-        import { ErrorHandler, Formatters } from './js/utils.js?v=82';
-        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=82';
-        import { icon } from './js/icons.js?v=82';
-        import { openStudentAppointments } from './js/student-appointments.js?v=82';
-        import { subjectLabel, relativeDay, formatLessonDate, lessonDetailsHtml, nextOccurrence, formatNextOccurrence, attendanceStats, isAbsenceRow, attendanceInfo, normalizeLesson } from './js/lesson-utils.js?v=82';
-        import { openAttendanceModal } from './js/attendance.js?v=82';
-        import { openMonthlyReport, openLessonReport } from './js/report.js?v=82';
-        import { isTrial, trialCardHtml, bindTrialActions } from './js/trial.js?v=82';
-        import { showTips } from './js/tips.js?v=82';
-        import { computeBilling, billingCardHtml, bindBillingActions, openBillingSetup, lessonsText, money, whatsappUrl, normalizePhone, hoursText, monthLabel } from './js/billing.js?v=82';
-        import { groupTitle, groupColorClass } from './js/groups-utils.js?v=82';
-        import { confirmDeleteStudent, confirmRemoveFromGroup, setStudentStatus } from './js/student-actions.js?v=82';
-        import { openRecordingLinkModal } from './js/recording.js?v=82';
+        import { normalizeLink, installMeetLinks } from './js/meet-link.js?v=83';
+        import { Auth } from './js/auth.js?v=83';
+        import { api } from './js/api.js?v=83';
+        import { ErrorHandler, Formatters } from './js/utils.js?v=83';
+        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=83';
+        import { icon } from './js/icons.js?v=83';
+        import { openStudentAppointments } from './js/student-appointments.js?v=83';
+        import { subjectLabel, relativeDay, formatLessonDate, lessonDetailsHtml, nextOccurrence, formatNextOccurrence, attendanceStats, isAbsenceRow, attendanceInfo, normalizeLesson } from './js/lesson-utils.js?v=83';
+        import { openAttendanceModal } from './js/attendance.js?v=83';
+        import { openMonthlyReport, openLessonReport } from './js/report.js?v=83';
+        import { isTrial, trialCardHtml, bindTrialActions } from './js/trial.js?v=83';
+        import { showTips } from './js/tips.js?v=83';
+        import { computeBilling, billingCardHtml, bindBillingActions, openBillingSetup, lessonsText, money, whatsappUrl, normalizePhone, parentPhone, hoursText, monthLabel } from './js/billing.js?v=83';
+        import { mountPhoneField, checkPhoneFields } from './js/phone.js?v=83';
+        import { groupTitle, groupColorClass } from './js/groups-utils.js?v=83';
+        import { confirmDeleteStudent, confirmRemoveFromGroup, setStudentStatus } from './js/student-actions.js?v=83';
+        import { openRecordingLinkModal } from './js/recording.js?v=83';
 
         renderSidebar('students');
         renderTopHeader({ title: 'ملف الطالب', subtitle: 'كل ما يخص الطالب في مكان واحد' });
@@ -312,14 +313,14 @@
                 if (['overview', 'lessons', 'billing', 'notes', 'info'].includes(hashTab)) switchTab(hashTab);
                 // v30: حصة/دفعة اتسجلت من جهاز تاني (أو المدرس رجع للبرنامج): الملف يتحدّث لوحده
                 // (مش وقت تعديل البيانات أو الملاحظات، ولا بعد "عرض المزيد" عشان مانرجّعش القايمة لأولها)
-                import('./js/auto-refresh.js?v=82').then((m) => m.onAppResume(async () => {
+                import('./js/auto-refresh.js?v=83').then((m) => m.onAppResume(async () => {
                     const tab = document.querySelector('.sp-tab.active');
                     if (tab && ['info', 'notes'].includes(tab.dataset.tab)) return;
                     if (lessons.length > PAGE) return;
                     await loadOverview();
                 })).catch(() => { /* تجاهل */ });
                 // v53: كارت رابط الطالب (التذكير والرسايل) — بيتحمّل بعد الصفحة عشان مايأخرهاش
-                import('./js/student-link.js?v=82').then((m) => m.mountStudentLinkCard($('ov-link'), student)).catch(() => { $('ov-link').hidden = true; });
+                import('./js/student-link.js?v=83').then((m) => m.mountStudentLinkCard($('ov-link'), student)).catch(() => { $('ov-link').hidden = true; });
                 if (new URLSearchParams(window.location.search).get('appts') === '1') openStudentAppointments(studentId, student.name || '');
                 showTips([
                     { id: 'student_billing', target: '#sp-stats [data-goto="billing"]', title: 'حصص ودفع الطالب', text: 'من هنا تعرف فاضل كام حصة في الباقة، وتسجّل الدفعات وتبعت رسالة تذكير.' },
@@ -387,12 +388,14 @@
                 return `<a class="${groupColorClass(g.color)}" href="${href}">${icon('group', { size: 13 })} ${esc(groupTitle(g.group_name || g.name))}${esc(sub)}</a>`;
             }).join('');
 
-            const phoneOk = !!normalizePhone(student.phone);
+            const waPhone = parentPhone(student);
+            const phoneOk = !!waPhone;
+            const telNum = normalizePhone(student.phone) || normalizePhone(student.guardian_phone);
             const btns = [];
             // v35.3: كل أيقونة تحتها اسمها، والحذف اتنقل لتبويب "البيانات" (بعيد عن التعديل)
             const lab = (t) => `<span class="sp-ib-l">${t}</span>`;
-            btns.push(`<a class="sp-icon-btn sp-ib wa" ${phoneOk ? `href="${esc(whatsappUrl(student.phone, ''))}" target="_blank" rel="noopener"` : 'aria-disabled="true"'} title="واتساب" aria-label="واتساب">${icon('messageCircle', { size: 18 })}${lab('واتساب')}</a>`);
-            btns.push(`<a class="sp-icon-btn sp-ib" ${student.phone ? `href="tel:${esc(String(student.phone).replace(/[^\d+]/g, ''))}"` : 'aria-disabled="true"'} title="اتصال" aria-label="اتصال">${icon('phone', { size: 18 })}${lab('اتصال')}</a>`);
+            btns.push(`<a class="sp-icon-btn sp-ib wa" ${phoneOk ? `href="${esc(whatsappUrl(waPhone, ''))}" target="_blank" rel="noopener"` : 'aria-disabled="true"'} title="واتساب" aria-label="واتساب">${icon('messageCircle', { size: 18 })}${lab('واتساب')}</a>`);
+            btns.push(`<a class="sp-icon-btn sp-ib" ${telNum ? `href="tel:+${esc(telNum)}"` : 'aria-disabled="true"'} title="اتصال" aria-label="اتصال">${icon('phone', { size: 18 })}${lab('اتصال')}</a>`);
             btns.push(`<a class="sp-icon-btn sp-ib" ${student.lesson_link ? `href="${esc(student.lesson_link)}" target="_blank" rel="noopener"` : 'aria-disabled="true"'} title="رابط الحصة" aria-label="رابط الحصة">${icon('link', { size: 18 })}${lab('اللينك')}</a>`);
             btns.push(`<button type="button" class="sp-icon-btn sp-ib" id="hdr-edit" title="تعديل البيانات" aria-label="تعديل البيانات">${icon('edit', { size: 18 })}${lab('تعديل')}</button>`);
             $('sp-contact').innerHTML = btns.join('');
@@ -709,14 +712,14 @@
         function renderInfo() {
             $('info-title').innerHTML = icon('userCheck', { size: 17 }) + ' بيانات الطالب';
             const row = (label, value) => `<dt>${label}</dt><dd>${value || '<span class="muted">—</span>'}</dd>`;
-            const phone = student.phone ? `<a href="tel:${esc(String(student.phone).replace(/[^\d+]/g, ''))}" dir="ltr">${esc(student.phone)}</a>` : '';
+            const phone = student.phone ? `<a href="tel:${esc(normalizePhone(student.phone) ? '+' + normalizePhone(student.phone) : String(student.phone).replace(/[^\d+]/g, ''))}" dir="ltr">${esc(student.phone)}</a>` : '';
             const email = student.email ? `<a href="mailto:${esc(student.email)}" dir="ltr">${esc(student.email)}</a>` : '';
             const link = student.lesson_link ? `<a href="${esc(student.lesson_link)}" target="_blank" rel="noopener" dir="ltr">${esc(student.lesson_link)}</a>` : '';
             $('info-list').innerHTML = [
                 row('المادة', esc(subjectLabel(student.subject))),
                 row('الموضوع الحالي', esc(student.current_topic || '')),
                 row('رقم الهاتف', phone),
-                row('ولي الأمر', [student.guardian_name ? esc(student.guardian_name) : '', student.guardian_phone ? `<a href="tel:${esc(String(student.guardian_phone).replace(/[^\d+]/g, ''))}" dir="ltr">${esc(student.guardian_phone)}</a>` : ''].filter(Boolean).join(' · ')),
+                row('ولي الأمر', [student.guardian_name ? esc(student.guardian_name) : '', student.guardian_phone ? `<a href="tel:${esc(normalizePhone(student.guardian_phone) ? '+' + normalizePhone(student.guardian_phone) : String(student.guardian_phone).replace(/[^\d+]/g, ''))}" dir="ltr">${esc(student.guardian_phone)}</a>` : ''].filter(Boolean).join(' · ')),
                 row('التقارير بتروح لـ', esc(({ guardian: 'ولي الأمر', student: 'الطالب' })[student.report_to] || (student.guardian_phone ? 'ولي الأمر' : 'الطالب'))),
                 row('البريد الإلكتروني', email),
                 row('رابط الحصة', link),
@@ -736,6 +739,7 @@
             $('e-gname').value = student.guardian_name || '';
             $('e-gphone').value = student.guardian_phone || '';
             $('e-reportto').value = ['auto', 'guardian', 'student'].includes(student.report_to) ? student.report_to : 'auto';
+            ['e-phone', 'e-gphone'].forEach((id) => { const ph = mountPhoneField($(id)); if (ph) ph.refresh(); });
             $('edit-error').style.display = 'none';
             $('edit-modal').classList.add('active');
             setTimeout(() => $('e-name').focus(), 50);
@@ -750,6 +754,10 @@
                 guardian_name: $('e-gname').value.trim(), guardian_phone: $('e-gphone').value.trim(), report_to: $('e-reportto').value
             };
             if (!data.name) { err.textContent = 'اسم الطالب مطلوب'; err.style.display = 'block'; return; }
+            const phones = checkPhoneFields({ phone: $('e-phone'), guardian_phone: $('e-gphone') }, (m) => { err.textContent = m; err.style.display = 'block'; });
+            if (!phones) return;
+            data.phone = phones.phone || '';
+            data.guardian_phone = phones.guardian_phone || '';
             if (data.lesson_link && !/^https?:\/\//i.test(data.lesson_link) && /^[\w-]+(\.[\w-]+)+/.test(data.lesson_link)) data.lesson_link = 'https://' + data.lesson_link;
             if (data.lesson_link && !/^https?:\/\//i.test(data.lesson_link)) { err.textContent = 'رابط الحصة لازم يبدأ بـ https://'; err.style.display = 'block'; return; }
             const btn = $('edit-save');
@@ -804,7 +812,7 @@
         // ------------------------------------------------------------ المواعيد + حضّرلي الحصة
         $('btn-open-student-appts').addEventListener('click', () => {
             // v47: رقم واتساب لزرار "ابعت المواعيد الفاضية"
-            try { window.__tmStudentPhone = student ? ((student.report_to === 'student' ? student.phone : student.guardian_phone) || student.guardian_phone || student.phone || '') : ''; } catch (e) { /* تجاهل */ }
+            try { window.__tmStudentPhone = student ? (parentPhone(student) || student.phone || student.guardian_phone || '') : ''; } catch (e) { /* تجاهل */ }
             openStudentAppointments(studentId, student ? student.name : '');
         });
         document.querySelector('#prepare-lesson-modal .close-modal').addEventListener('click', () => $('prepare-lesson-modal').classList.remove('active'));
@@ -852,7 +860,7 @@
             }
             return all;
         }
-        $('btn-test').addEventListener('click', async () => { if (!student) return; const mt = await import('./js/monthly-test.js?v=82'); mt.openMonthlyTest({ student: { id: student.id, name: student.name }, students: [student], subject: student.subject || '' }); });
+        $('btn-test').addEventListener('click', async () => { if (!student) return; const mt = await import('./js/monthly-test.js?v=83'); mt.openMonthlyTest({ student: { id: student.id, name: student.name }, students: [student], subject: student.subject || '' }); });
         $('btn-report').addEventListener('click', () => openMonthlyReport({ student, loadLessons: loadLessonsSince, completedTotal: (ov && ov.stats && !ov.legacy) ? Number(ov.stats.completed) || 0 : 0 }));
         // جاي من شاشة "تم حفظ الحصة" (زرار ابعت التقرير): نفتح التقرير أول ما الصفحة تجهز
         if (new URLSearchParams(window.location.search).get('report') === '1') {
@@ -896,6 +904,6 @@
 
         window.openBillingSetup = () => openBillingSetup({ student, view: billView }, billingCtx.onChange);
     </script>
-    <script src="js/pwa-install.js?v=82" defer></script>
+    <script src="js/pwa-install.js?v=83" defer></script>
 </body>
 </html>

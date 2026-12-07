@@ -1,10 +1,10 @@
 /**
  * export-data.js — v29: نسخة من كل بيانات المدرس (ملف مضغوط فيه جداول Excel/CSV بالعربي)
  */
-import { api } from './api.js?v=82';
-import { ErrorHandler } from './utils.js?v=82';
-import { loadJsZip } from './book-libs.js?v=82';
-import { subjectLabel } from './lesson-utils.js?v=82';
+import { api } from './api.js?v=83';
+import { ErrorHandler } from './utils.js?v=83';
+import { loadJsZip } from './book-libs.js?v=83';
+import { subjectLabel } from './lesson-utils.js?v=83';
 
 const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const STATUS = { completed: 'تمت', cancelled: 'ملغاة/غياب', in_progress: 'جارية' };

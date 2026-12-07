@@ -6,9 +6,11 @@
  *  - مدرس مادة تانية: لازم يرفع محتوى مادته (كتاب) الأول، وبعدها المساعد الذكي بيعمل الاختبار من الكتاب
  *  - التذكير: المدرس بيختار أيام في الشهر (لحد 4 مرات) ← كارت على الرئيسية + إشعار من الخادم
  */
-import { Formatters, ErrorHandler } from './utils.js?v=82';
-import { cachedPrefs } from './prefs.js?v=82';
-import { isQuranTeacher, hasSubject, subjectsLine } from './subjects.js?v=82';
+import { Formatters, ErrorHandler } from './utils.js?v=83';
+import { toWhatsApp } from './phone.js?v=83';
+const whatsappUrl = (phone, text) => { const n = toWhatsApp(phone); const q = text ? `?text=${encodeURIComponent(text)}` : ''; return `https://wa.me/${n || ''}${q}`; };
+import { cachedPrefs } from './prefs.js?v=83';
+import { isQuranTeacher, hasSubject, subjectsLine } from './subjects.js?v=83';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 
@@ -169,11 +171,8 @@ async function copyText(t) {
         try { const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch (e2) { return false; }
     }
 }
-const waLink = (text, phone = '') => {
-    let p = String(phone || '').replace(/\D/g, '');
-    if (p.startsWith('0')) p = `20${p.slice(1)}`;
-    return `https://wa.me/${p}?text=${encodeURIComponent(text)}`;
-};
+// v53.9: نفس قواعد الأرقام في كل البرنامج (كل البلاد، أرقام عربي، 00…)
+const waLink = (text, phone = '') => whatsappUrl(phone, text);
 
 /** كارت "اختبار الشهر" على الرئيسية في أيام التذكير */
 export function mountTestCard(root) {
@@ -202,8 +201,8 @@ export function mountTestCard(root) {
  */
 export async function openMonthlyTest(o = {}) {
     css();
-    const ui = await import('./games/ui.js?v=82');
-    const { api } = await import('./api.js?v=82');
+    const ui = await import('./games/ui.js?v=83');
+    const { api } = await import('./api.js?v=83');
     ui.setupGamesUi({ api });
     ui.ensureUiCss();
     // مادة الطالب لو معروفة، غير كده مواد المدرس
@@ -225,7 +224,7 @@ export async function openMonthlyTest(o = {}) {
         <div id="mt-out"></div>
     </div>`, async (m) => {
         const $ = (id) => m.querySelector(`#${id}`);
-        const q = await import('./games/quran.js?v=82');
+        const q = await import('./games/quran.js?v=83');
         let list = [];
         let chosen = [];
         let students = o.students || null;
@@ -284,7 +283,7 @@ export async function openMonthlyTest(o = {}) {
         function renderOut(names) {
             const st = students && students.find((s) => String(s.id) === $('mt-st').value);
             const name = st ? st.name : '';
-            const phone = st ? (st.guardian_phone || st.parent_phone || st.phone || '') : '';
+            const phone = st ? ((st.report_to === 'student' ? [st.phone, st.guardian_phone, st.parent_phone] : [st.guardian_phone, st.parent_phone, st.phone]).find((x) => toWhatsApp(x)) || '') : '';
             $('mt-out').innerHTML = `<div class="mt-preview">${questions.map((x, i) => `<div class="mt-q"><p>${i + 1}) ${esc(x.q)}</p><ol>${x.options.map((op, j) => `<li class="${j === x.answer ? 'ok' : ''}">${esc(op)}</li>`).join('')}</ol></div>`).join('')}</div>
                 <label class="mt-ans"><input type="checkbox" id="mt-withans"> ابعت الإجابات كمان (للمدرس / المراجعة)</label>
                 <div class="mt-acts">
