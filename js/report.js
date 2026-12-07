@@ -5,12 +5,13 @@
  * الحضور والغياب، مستوى الحفظ/التلاوة/المراجعة، الواجبات، اللي خلصناه، والخطة الجاية.
  */
 
-import { ErrorHandler } from './utils.js?v=81';
-import { icon } from './icons.js?v=81';
-import { lessonDay, ratingFieldLabels, ratingLabel, normalizeLesson } from './lesson-utils.js?v=81';
-import { openReportImage } from './report-image.js?v=81';
-import { whatsappUrl, recipientChooser, lessonsText, hoursText, money } from './billing.js?v=81';
-import { CONFIG } from './config.js?v=81';
+import { ErrorHandler } from './utils.js?v=82';
+import { icon } from './icons.js?v=82';
+import { lessonDay, ratingFieldLabels, ratingLabel, normalizeLesson } from './lesson-utils.js?v=82';
+import { openReportImage } from './report-image.js?v=82';
+import { whatsappUrl, recipientChooser, lessonsText, hoursText, money } from './billing.js?v=82';
+import { CONFIG } from './config.js?v=82';
+import { lessonSubject } from './lesson-subject.js?v=82';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -158,7 +159,7 @@ export function openMonthlyReport({ student, loadLessons, completedTotal = 0 }) 
             <button type="button" class="bm-tone" data-month="-1">الشهر اللي فات</button>
         </div>
         <div class="bm-field"><label for="rp-note">ملاحظة منك <small>(اختياري)</small></label>
-            <input type="text" id="rp-note" maxlength="200" placeholder="مثلًا: مستواه اتحسن جدًا في التجويد"></div>
+            <input type="text" id="rp-note" maxlength="200" placeholder="${esc(lessonSubject(student && student.subject).report)}"></div>
         <textarea id="rp-msg" class="bm-msg" rows="9" dir="rtl" aria-label="نص التقرير"></textarea>
         <label class="ls-check" style="margin-top:0.5rem"><input type="checkbox" id="rp-sign" checked> إضافة سطر "من خلال Teachers Manager"</label>
         <p class="bm-hint" id="rp-hint"></p>

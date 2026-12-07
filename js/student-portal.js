@@ -7,8 +7,9 @@
  *  - اتجاه واحد (أمان الأطفال): الطالب بيشوف ويقرا بس، مابيبعتش رسايل
  *  - ملاحظات المدرس الخاصة على الحصص مابتظهرش هنا
  */
-import { CONFIG } from './config.js?v=81';
-import { normalizeLink } from './meet-link.js?v=81';
+import { CONFIG } from './config.js?v=82';
+import { normalizeLink } from './meet-link.js?v=82';
+import { subjectRatingLabels } from './lesson-subject.js?v=82';
 
 const API = `${CONFIG.N8N_WEBHOOK_BASE}/student-public`;
 const LINKS_KEY = 'tm_sd_links';
@@ -136,7 +137,8 @@ const RATINGS = { excellent: 'ممتاز', very_good: 'جيد جدًا', good: '
 const RATING_SCORE = { excellent: 5, very_good: 4, good: 3, fair: 2, poor: 1 };
 const ratingLabel = (v) => (v ? RATINGS[v] || String(v) : '');
 const isQuran = (s) => { const x = String(s || '').toLowerCase(); return x === 'quran' || x.includes('قرآن') || x.includes('قران') || x === 'tajweed'; };
-const fieldLabels = (s) => (isQuran(s) ? { memorization: 'الحفظ', recitation: 'التلاوة', revision: 'المراجعة' } : { memorization: 'الاستيعاب', recitation: 'المشاركة', revision: 'المراجعة' });
+// v53.8: نفس أسماء التقييم اللي المدرس شايفها في صفحة الحصة (حسب المادة)
+const fieldLabels = (s) => subjectRatingLabels(s);
 const HW_STATUS = { done: 'اتعمل ✓', partial: 'اتعمل جزء منه', not_done: 'ماتعملش' };
 const SUBJECTS = { quran: 'القرآن الكريم', english: 'اللغة الإنجليزية', arabic: 'اللغة العربية', math: 'الرياضيات', science: 'العلوم', programming: 'البرمجة', islamic: 'التربية الإسلامية', tajweed: 'التجويد' };
 const subjectLabel = (s) => (s ? SUBJECTS[s] || (/[؀-ۿ]/.test(s) ? s : '') : '');

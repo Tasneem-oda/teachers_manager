@@ -3,8 +3,9 @@
  * (أسماء المواد، التقييمات بالعربي، التواريخ النسبية، أقرب موعد قادم، مسودة الحصة)
  */
 
-import { Formatters } from './utils.js?v=81';
-import { appParts, clockOffset } from './server-time.js?v=81';
+import { Formatters } from './utils.js?v=82';
+import { appParts, clockOffset } from './server-time.js?v=82';
+import { subjectRatingLabels } from './lesson-subject.js?v=82';
 
 export const SUBJECTS = {
     quran: 'القرآن الكريم',
@@ -45,10 +46,9 @@ export function ratingLabel(value) {
 }
 
 // نفس الأعمدة (memorization / recitation / revision) بتسميات مناسبة لمادة الطالب
+// v53.8: كل مادة ليها أسماء تقييم بلغتها (رياضيات: الفهم/حل المسائل، إنجليزي: الفهم/المحادثة والنطق…)
 export function ratingFieldLabels(subject) {
-    return isQuran(subject)
-        ? { memorization: 'الحفظ', recitation: 'التلاوة', revision: 'المراجعة' }
-        : { memorization: 'الاستيعاب', recitation: 'المشاركة', revision: 'المراجعة' };
+    return subjectRatingLabels(subject);
 }
 
 // متابعة الواجب السابق (عمود homework_status)

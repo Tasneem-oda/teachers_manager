@@ -5,10 +5,10 @@
  *   الفيديو بيتحفظ على جهاز المدرس (مفيش رفع ولا تكلفة تخزين).
  * • openRecordingLinkModal: لينك التسجيل بعد ما المدرس يرفعه على Drive/YouTube، ويتبعت لولي الأمر بضغطة.
  */
-import { api } from './api.js?v=81';
-import { ErrorHandler, Formatters } from './utils.js?v=81';
-import { icon } from './icons.js?v=81';
-import { whatsappUrl, recipientChooser } from './billing.js?v=81';
+import { api } from './api.js?v=82';
+import { ErrorHandler, Formatters } from './utils.js?v=82';
+import { icon } from './icons.js?v=82';
+import { whatsappUrl, recipientChooser } from './billing.js?v=82';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 

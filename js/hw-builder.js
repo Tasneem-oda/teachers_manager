@@ -3,17 +3,17 @@
  * أزرار سريعة (حفظ / مراجعة / تلاوة / قراءة / كتابة / تمارين) + السورة أو الدرس + من/إلى ← سطر جاهز في الواجب.
  * الواجب بيفضل نص عادي (نفس الحقل)، فالتقرير والسجل بيشتغلوا زي ما هما.
  */
-const TYPES = {
-    quran: [['حفظ جديد', '📖'], ['مراجعة', '🔁'], ['تلاوة', '🎙️'], ['تسميع', '🗣️']],
-    other: [['قراءة', '📖'], ['كتابة', '✍️'], ['حل تمارين', '📝'], ['مراجعة', '🔁']]
-};
+// v53.8: أنواع الواجب حسب المادة (السور والآيات لمدرسين القرآن بس)
+import { lessonSubject } from './lesson-subject.js?v=82';
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function mountHomeworkBuilder(textarea, { subject = '' } = {}) {
     if (!textarea || textarea.dataset.hwb) return;
     textarea.dataset.hwb = '1';
-    const isQuran = /quran|قرآن|قران/i.test(subject || '');
-    const types = isQuran ? TYPES.quran : TYPES.other;
+    const cfg = lessonSubject(subject);
+    const isQuran = cfg.isQuran;
+    const types = cfg.hw.types;
+    const unitWord = cfg.hw.unit || 'صفحة';
     const box = document.createElement('div');
     box.className = 'hwb';
     box.innerHTML = `
@@ -28,9 +28,9 @@ export function mountHomeworkBuilder(textarea, { subject = '' } = {}) {
         </style>
         <div class="hwb-chips" role="group" aria-label="أضف للواجب بالتفصيل">${types.map(([t, em]) => `<button type="button" class="hwb-chip" data-t="${esc(t)}">${em} ${esc(t)}</button>`).join('')}</div>
         <div class="hwb-row" hidden>
-            <input type="text" data-w="what" list="hwb-surahs" placeholder="${isQuran ? 'السورة (مثلًا: النبأ)' : 'الدرس / الكتاب'}" maxlength="60">
-            <input type="text" data-w="from" inputmode="numeric" placeholder="${isQuran ? 'من آية' : 'من صفحة'}" maxlength="8">
-            <input type="text" data-w="to" inputmode="numeric" placeholder="${isQuran ? 'لحد آية' : 'لحد صفحة'}" maxlength="8">
+            <input type="text" data-w="what" ${isQuran ? 'list="hwb-surahs"' : ''} placeholder="${esc(cfg.hw.what)}" maxlength="60" ${isQuran ? '' : 'autocomplete="off"'}>
+            <input type="text" data-w="from" inputmode="numeric" placeholder="من ${esc(unitWord)}" maxlength="8">
+            <input type="text" data-w="to" inputmode="numeric" placeholder="لحد ${esc(unitWord)}" maxlength="8">
             <button type="button" data-w="add">أضف</button>
         </div>
         <datalist id="hwb-surahs"></datalist>`;
@@ -41,7 +41,7 @@ export function mountHomeworkBuilder(textarea, { subject = '' } = {}) {
     let surahsLoaded = false;
     const loadSurahs = () => {
         if (surahsLoaded || !isQuran) return; surahsLoaded = true;
-        import('./games/quran.js?v=81').then((m) => m.surahList()).then((l) => {
+        import('./games/quran.js?v=82').then((m) => m.surahList()).then((l) => {
             box.querySelector('#hwb-surahs').innerHTML = l.map((s) => `<option value="${esc(s.name)}">`).join('');
         }).catch(() => { surahsLoaded = false; });
     };
@@ -55,7 +55,7 @@ export function mountHomeworkBuilder(textarea, { subject = '' } = {}) {
     const add = () => {
         const what = w('what').value.trim(), from = w('from').value.trim(), to = w('to').value.trim();
         if (!what && !from) { w('what').focus(); return; }
-        const unit = isQuran ? 'آية' : 'صفحة';
+        const unit = unitWord;
         let line = `${type}: ${isQuran && what && !/^سورة/.test(what) ? `سورة ${what}` : what}`.trim();
         if (from && to && from !== to) line += ` من ${unit} ${from} لحد ${unit} ${to}`;
         else if (from) line += ` ${unit} ${from}`;
