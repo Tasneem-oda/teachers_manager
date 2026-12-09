@@ -300,7 +300,7 @@
         #tm-install-banner .tm-actions{display:flex;align-items:center;gap:.4rem;flex-shrink:0}
         .tm-ib-btn{background:var(--primary,#4B3A5A);color:#fff;border:0;border-radius:10px;padding:.55rem .95rem;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer;white-space:nowrap;min-height:42px}
         .tm-ib-btn:hover{background:var(--primary-hover,#3F304D)}
-        .tm-ib-x{background:transparent;color:var(--text-secondary,#716A74);border:0;font-size:1.1rem;line-height:1;cursor:pointer;padding:.5rem;min-width:40px;min-height:40px}
+        .tm-ib-x{background:transparent;color:var(--text-secondary,#716A74);border:0;font:inherit;font-size:.85rem;font-weight:600;line-height:1;cursor:pointer;padding:.5rem .6rem;min-width:44px;min-height:44px}
         #tm-install-sheet{position:fixed;inset:0;z-index:10050;background:rgba(41,37,45,.5);display:flex;align-items:flex-end;justify-content:center;direction:rtl;font-family:inherit}
         #tm-install-sheet[hidden]{display:none}
         .tm-is-card{background:var(--card-bg,#fff);width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:1.2rem 1.2rem calc(1.2rem + env(safe-area-inset-bottom,0px));
@@ -350,12 +350,12 @@
         banner.innerHTML = `
             <img class="tm-icon" src="assets/icons/icon-192.png" alt="">
             <div class="tm-text">
-                <p class="tm-title">ثبّت تطبيق Teachers Manager</p>
-                <p class="tm-desc">${bannerText()}</p>
+                <p class="tm-title">${inApp ? 'ثبّت تطبيق Teachers Manager' : 'ثبّت البرنامج على شاشتك — بيفتح أسرع وبيشتغل من غير نت'}</p>
+                ${inApp ? `<p class="tm-desc">${bannerText()}</p>` : ''}
             </div>
             <div class="tm-actions">
-                <button type="button" class="tm-ib-btn" id="tm-install-btn">${inApp ? (isIOS ? 'إزاي؟' : 'افتح في كروم') : 'تثبيت'}</button>
-                <button type="button" class="tm-ib-x" id="tm-dismiss-btn" aria-label="إغلاق">✕</button>
+                <button type="button" class="tm-ib-btn" id="tm-install-btn">${inApp ? (isIOS ? 'إزاي؟' : 'افتح في كروم') : 'ثبّت'}</button>
+                <button type="button" class="tm-ib-x" id="tm-dismiss-btn">بعدين</button>
             </div>`;
         document.body.appendChild(banner);
         document.getElementById('tm-dismiss-btn').addEventListener('click', () => { dismissBanner(); track('pwa_banner_dismissed'); });
@@ -453,7 +453,8 @@
         // v36: جوه البرنامج: مانقترحش التثبيت قبل أول حصة مسجّلة، ولا فوق رسالة إرشاد تانية (رسالة واحدة في المرة)
         if (!/\/(index)?(\.html)?$/.test(window.location.pathname)) {
             let has = false;
-            try { const st = (localStorage.getItem('tm_ob_state') || '').split(','); has = localStorage.getItem('tm_has_lesson') === '1' || st.includes('lesson') || localStorage.getItem('tm_ob_lesson_done') === '1'; } catch (e) { /* تجاهل */ }
+            // v53.11 (P0-1): tm_has_lesson بتتكتب من عدد الحصص في قاعدة البيانات (الرئيسية) أو بعد حفظ حصة فعلًا
+            try { has = localStorage.getItem('tm_has_lesson') === '1'; } catch (e) { /* تجاهل */ }
             if (!has) return;
             if (document.querySelector('.ob-card, .rm-card, .gd-card, .tip-bubble, #tm-notif-banner, .modal.active, .tm-confirm, .tm-sheet, .ls-first')) { setTimeout(maybeShowBanner, 20000); return; }
         }

@@ -3,9 +3,11 @@
  *  الرئيسية: ٣٠ جزء ← الجزء: سوره (أو جزء من السورة) ← السورة: تعريف بسيط + كل آية ومعناها
  *  التنقل بالـ hash (#j=30&s=112) عشان زرار الرجوع يشتغل، والطالب يقدر يفتح لينك مباشر
  */
-import { KIDS, JUZ_START, JUZ_NAMES, SURAH_NAMES, AYAHS } from './kids-tafsir-data.js?v=84';
-import { surahTafsir, surahText } from './tafsir.js?v=84';
-import { CARD_SURAHS } from './kids-cards-data.js?v=84';
+import { KIDS, JUZ_START, JUZ_NAMES, SURAH_NAMES, AYAHS } from './kids-tafsir-data.js?v=85';
+import { surahTafsir, surahText } from './tafsir.js?v=85';
+import { CARD_SURAHS } from './kids-cards-data.js?v=85';
+import { promoHtml, withMyRef, captureRef } from './promo-line.js?v=85';
+captureRef();
 
 const ar = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -163,7 +165,7 @@ export function mountKidsTafsir(root) {
     }
 
     function foot() {
-        return `<footer class="kt-foot">معاني الآيات من «التفسير الميسر» — مجمع الملك فهد لطباعة المصحف الشريف. تعريف السور مكتوب بأسلوب مبسط للأطفال.</footer>`;
+        return `<footer class="kt-foot">معاني الآيات من «التفسير الميسر» — مجمع الملك فهد لطباعة المصحف الشريف. تعريف السور مكتوب بأسلوب مبسط للأطفال.</footer>${promoHtml()}`;
     }
 
     function route() {
@@ -189,7 +191,7 @@ export function mountKidsTafsir(root) {
             pref.fs = Math.max(0.85, Math.min(1.6, Math.round((pref.fs + (act === 'fs+' ? 0.15 : -0.15)) * 100) / 100));
             root.style.setProperty('--kt-fs', pref.fs); savePref();
         } else if (act === 'share') {
-            const url = location.href;
+            const url = withMyRef(location.href);   // v53.11 (P0-5): اللينك فيه كود المدرس
             const { s } = parseHash();
             const text = s ? `تفسير سورة ${SURAH_NAMES[s - 1]} للأطفال 🌟\n${url}` : `تفسير القرآن للأطفال 🌟\n${url}`;
             try {

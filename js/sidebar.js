@@ -1,35 +1,35 @@
 /**
  * sidebar.js - السايدبار الموحّد لكل صفحات البرنامج (مطابق للثيم الجديد)
  */
-import { Auth } from './auth.js?v=84';
-import { icon } from './icons.js?v=84';
-import { initPushNotifications, unlinkOnSignOut } from './notifications.js?v=84';
-import { CONFIG } from './config.js?v=84';
-import { openSuggestionModal } from './suggestions.js?v=84';
-import { mountFloatingLesson } from './live-lesson.js?v=84';
-import { initTracking } from './track.js?v=84';
-import { askChoice } from './utils.js?v=84';
-import { applyAiGate, ensureLessonFlag } from './guide.js?v=84';
-import { installPlanUi } from './plan.js?v=84';
+import { Auth } from './auth.js?v=85';
+import { icon } from './icons.js?v=85';
+import { initPushNotifications, unlinkOnSignOut } from './notifications.js?v=85';
+import { CONFIG } from './config.js?v=85';
+import { openSuggestionModal } from './suggestions.js?v=85';
+import { mountFloatingLesson } from './live-lesson.js?v=85';
+import { initTracking } from './track.js?v=85';
+import { askChoice, Formatters } from './utils.js?v=85';
+import { applyAiGate, ensureLessonFlag } from './guide.js?v=85';
+import { installPlanUi } from './plan.js?v=85';
 // v47: المواد (المحتوى بيظهر حسب مواد المدرس) + مزامنة التفضيلات من الخادم
-import { isQuranTeacher, applySubjectClasses } from './subjects.js?v=84';
-import { getPrefs } from './prefs.js?v=84';
-import { priceFor, subscribeMessage, waUrl, currentUserInfo, offerActive, annualAvailable } from './pricing.js?v=84';
+import { isQuranTeacher, applySubjectClasses } from './subjects.js?v=85';
+import { getPrefs } from './prefs.js?v=85';
+import { priceFor, subscribeMessage, waUrl, currentUserInfo, offerActive, annualAvailable } from './pricing.js?v=85';
 
 const NAV_ITEMS = [
     { key: 'dashboard', href: 'dashboard.html', icon: 'home', label: 'الرئيسية' },
     { key: 'students', href: 'students.html', icon: 'users', label: 'الطلاب' },
-    // v26: على الموبايل المجموعات من تاب جوه صفحة الطلاب (شريط التنقل مايستحملش 6 أزرار)
-    { key: 'groups', href: 'groups.html', icon: 'group', label: 'المجموعات', desktopOnly: true },
     { key: 'schedule', href: 'schedule.html', icon: 'calendar', label: 'جدولي' },
-    { key: 'books', href: 'books.html', icon: 'bookOpen', label: 'مكتبتي' },
+    // v53.11 (P1-2): الشريط تحت على الموبايل: الرئيسية، الطلاب، جدولي، المجموعات، المزيد — و«مكتبتي» أول رابط في «المزيد»
+    { key: 'groups', href: 'groups.html', icon: 'group', label: 'المجموعات' },
+    { key: 'books', href: 'books.html', icon: 'bookOpen', label: 'مكتبتي', desktopOnly: true },
     { key: 'games', href: 'games.html', icon: 'gamepad', label: 'ألعاب الحصة', desktopOnly: true },
     // v36: على الموبايل «الإعدادات» جوه «المزيد»
     { key: 'settings', href: 'settings.html', icon: 'gear', label: 'الإعدادات', desktopOnly: true },
     { key: 'more', href: '#', icon: 'list', label: 'المزيد', mobileOnly: true }
 ];
 // الصفحات اللي «المزيد» بيبان نشط فيها على الموبايل
-const MORE_KEYS = ['groups', 'games', 'settings', 'mushaf', 'learn', 'subscription'];
+const MORE_KEYS = ['books', 'games', 'settings', 'mushaf', 'learn', 'subscription', 'whats-new', 'kids-tafsir'];
 const navCls = (item, activeKey) => [
     item.key === activeKey ? 'active' : '',
     item.desktopOnly ? 'nav-desktop-only' : '',
@@ -53,7 +53,7 @@ let subFetchPromise = null;
 function fetchSubscriptionNow() {
     if (subFetchPromise) return subFetchPromise;
     subFetchPromise = (async () => {
-        const { api } = await import('./api.js?v=84');
+        const { api } = await import('./api.js?v=85');
         const data = await api.checkSubscription();
         try {
             sessionStorage.setItem(SUB_CACHE_KEY, JSON.stringify({ ts: Date.now(), data }));
@@ -185,7 +185,7 @@ export function renderSidebar(activeKey) {
     } catch (e) { /* تجاهل */ }
     whenActive(() => { try { initTracking(); } catch (e) { /* التتبع إضافي: لو فشل الصفحة تكمّل عادي */ } });
     // v35: فيديوهات الشرح للصفحة دي (زرار صغير "▶ شرح" لو فيه فيديو مكانه هنا)
-    whenActive(() => { if (CONFIG.TUTORIALS && CONFIG.TUTORIALS.ENABLED === false) return; setTimeout(() => import('./tutorials.js?v=84').then((m) => m.initTutorials(pageKey())).catch(() => { /* إضافي */ }), 1800); });
+    whenActive(() => { if (CONFIG.TUTORIALS && CONFIG.TUTORIALS.ENABLED === false) return; setTimeout(() => import('./tutorials.js?v=85').then((m) => m.initTutorials(pageKey())).catch(() => { /* إضافي */ }), 1800); });
     installNavGuard();
     const root = document.getElementById('sidebar-root');
     if (!root) return;
@@ -202,8 +202,8 @@ export function renderSidebar(activeKey) {
             <div class="sidebar-logo">
                 <div class="logo-icon">${icon('graduationCap', { size: 22 })}</div>
                 <div>
-                    <h1>Teachers Manager</h1>
-                    <p>منصّة إدارة التدريس</p>
+                    <div class="sb-brand">Teachers Manager</div>
+                    <p>برنامجك لإدارة الدروس</p>
                 </div>
             </div>
             <nav class="sidebar-nav">${navHtml}</nav>
@@ -261,11 +261,11 @@ export function renderSidebar(activeKey) {
     });
     document.getElementById('sidebar-contact').addEventListener('click', (e) => {
         e.preventDefault();
-        import('./hub.js?v=84').then((m) => m.openContact()).catch(() => { window.open(`https://wa.me/${CONFIG.SUPPORT_WHATSAPP}`, '_blank', 'noopener'); });
+        import('./hub.js?v=85').then((m) => m.openContact()).catch(() => { window.open(`https://wa.me/${CONFIG.SUPPORT_WHATSAPP}`, '_blank', 'noopener'); });
     });
     // v33: إشعاراتك من المونيتور + الرسايل التلقائية (بعد ما الصفحة تخلص تحميل، من غير ما تأخرها)
     whenActive(() => { try {
-        const startHub = () => import('./hub.js?v=84').then((m) => m.initHub()).catch(() => { /* تجاهل */ });
+        const startHub = () => import('./hub.js?v=85').then((m) => m.initHub()).catch(() => { /* تجاهل */ });
         if ('requestIdleCallback' in window) requestIdleCallback(() => setTimeout(startHub, 600), { timeout: 3000 });
         else setTimeout(startHub, 1500);
     } catch (e) { /* تجاهل */ } });
@@ -305,17 +305,19 @@ export function openMoreSheet(activeKey = '') {
     if (document.getElementById('tm-more')) return;
     const installed = (window.tmInstall && window.tmInstall.isInstalled) ? window.tmInstall.isInstalled() : appInstalled();
     const items = [
-        { k: 'groups', href: 'groups.html', ic: 'group', t: 'المجموعات' },
+        { k: 'books', href: 'books.html', ic: 'bookOpen', t: 'مكتبتي' },
+        { k: 'help', ic: 'play', t: 'الشرح', act: () => import('./tutorials.js?v=85').then((m) => m.openPageTutorials(pageKey())).catch(() => { window.location.href = 'learn.html'; }) },
         { k: 'games', href: 'games.html', ic: 'gamepad', t: 'ألعاب الحصة' },
         { k: 'settings', href: 'settings.html', ic: 'gear', t: 'الإعدادات' },
         isQuranTeacher() ? { k: 'mushaf', href: 'mushaf.html', ic: 'bookOpen', t: 'المصحف' } : null,
         isQuranTeacher() ? { k: 'kids-tafsir', href: 'kids-tafsir.html', ic: 'star', t: 'تفسير للأطفال' } : null,
         { k: 'learn', href: 'learn.html', ic: 'play', t: 'الشروحات' },
-        { k: 'income', ic: 'creditCard', t: 'فلوس الشهر', act: () => import('./income.js?v=84').then((m) => m.openIncomeModal(new Date().getDate() <= 5 ? -1 : 0)) },
+        { k: 'whats-new', href: 'whats-new.html', ic: 'sparkles', t: 'اللي جديد' },
+        { k: 'income', ic: 'creditCard', t: 'فلوس الشهر', act: () => import('./income.js?v=85').then((m) => m.openIncomeModal(new Date().getDate() <= 5 ? -1 : 0)) },
         { k: 'subscription', href: 'subscription.html', ic: 'crown', t: 'الاشتراك' },
         installed ? null : { k: 'install', ic: 'download', t: 'ثبّت التطبيق', act: () => openInstall() },
         { k: 'suggest', ic: 'lightbulb', t: 'عندك اقتراح؟', act: () => openSuggestionModal() },
-        { k: 'contact', ic: 'headset', t: 'تواصل مع المطوّر', act: () => import('./hub.js?v=84').then((m) => m.openContact()).catch(() => { window.open(`https://wa.me/${CONFIG.SUPPORT_WHATSAPP}`, '_blank', 'noopener'); }) },
+        { k: 'contact', ic: 'headset', t: 'تواصل مع المطوّر', act: () => import('./hub.js?v=85').then((m) => m.openContact()).catch(() => { window.open(`https://wa.me/${CONFIG.SUPPORT_WHATSAPP}`, '_blank', 'noopener'); }) },
         { k: 'logout', ic: 'logout', t: 'تسجيل الخروج', act: signOutFlow, danger: true }
     ].filter(Boolean);
     const here = pageKey();
@@ -389,14 +391,25 @@ export function computeSubscriptionState(sub) {
 
 const WHATSAPP_NUMBER = CONFIG.SUPPORT_WHATSAPP;
 
-/** تاريخ نهاية الفترة المجانية للعرض (مثلًا: 31 ديسمبر 2026) */
+/** تاريخ نهاية الفترة المجانية للعرض — من trial_ends_at في قاعدة البيانات بس ('' لو مش موجود) */
 export function trialEndLabel(sub) {
     try {
         if (sub && sub.trial_ends_at) {
-            return new Date(sub.trial_ends_at).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Cairo' });
+            const d = new Date(sub.trial_ends_at);
+            if (!Number.isNaN(d.getTime())) return Formatters.dayMonth(d);   // v53.11 (P2-3): نفس دالة التاريخ في كل البرنامج
         }
     } catch (e) { /* تجاهل */ }
-    return CONFIG.PRICING.FREE_UNTIL_LABEL;
+    return '';
+}
+/** v53.11 (P0-2): جملة الفترة المجانية — نفس الجملة في اللوحة وصفحة الاشتراك */
+export function freePeriodText(sub, where = 'dashboard') {
+    const ended = sub && sub.status === 'trial' && sub.trial_ends_at && new Date(sub.trial_ends_at).getTime() < Date.now();
+    if (ended) return 'انتهت التجربة — فعّل الباقة';
+    const end = trialEndLabel(sub);
+    if (!end) return `فترتك المجانية ${CONFIG.PRICING.FREE_DAYS || 30} يوم من يوم التسجيل`;
+    return where === 'subscription'
+        ? `مجاني لحد ${end}. بعد كده اختار باقتك — مفيش خصم من غير موافقتك.`
+        : `حسابك مجاني لحد ${end}. بعد كده تختار باقتك، ومفيش أي خصم تلقائي.`;
 }
 
 async function enforceSubscriptionLock() {
@@ -488,10 +501,8 @@ export async function renderTrialBanner(containerId = 'trial-banner-root', { pro
                 <div class="trial-banner ${state.daysLeft > 7 ? 'compact' : ''}">
                     <div class="trial-banner-icon">${icon('sparkles', { size: 20 })}</div>
                     <div class="trial-banner-text">
-                        <strong>${progress ? escapeBannerText(progress) : 'البرنامج مجاني ليك دلوقتي'}</strong>
-                        <span>${state.daysLeft > 14
-                            ? `مجاني بالكامل لحد ${escapeBannerText(trialEndLabel(sub))} — كمّل وخلي كل متابعاتك في مكان واحد.`
-                            : `فاضل ${daysLabel(state.daysLeft)} على نهاية الفترة المجانية. احجز سعرك دلوقتي.`}</span>
+                        <strong>${escapeBannerText(freePeriodText(sub, 'dashboard'))}</strong>
+                        ${progress ? `<span>${escapeBannerText(progress)}</span>` : ''}
                     </div>
                     <a href="subscription.html" class="btn trial-banner-btn">${state.daysLeft > 14 ? 'الباقات' : 'احجز سعرك'}</a>
                 </div>
@@ -540,14 +551,15 @@ function escapeBannerText(s) {
 /**
  * الهيدر العلوي الموحّد (ترحيب + بحث + إشعارات + صورة المستخدم)
  */
-export function renderTopHeader({ title = '', subtitle = '', showSearch = false } = {}) {
+export function renderTopHeader({ title = '', subtitle = '', showSearch = false, pageName = '', level = 1 } = {}) {
     const root = document.getElementById('top-header-root');
     if (!root) return;
 
+    // v53.11 (P1-4): عنوان h1 واحد في كل صفحة باسمها. لو العنوان الظاهر تحية (الرئيسية) اسم الصفحة بيبقى h1 مخفي للقارئ الصوتي
     root.innerHTML = `
         <header class="top-header">
             <div class="greeting">
-                <h2>${title}</h2>
+                ${pageName ? `<h1 class="sr-only">${pageName}</h1><div class="tm-h-title" aria-hidden="true">${title}</div>` : (level === 2 ? `<h2>${title}</h2>` : `<h1>${title}</h1>`)}
                 <p>${subtitle}</p>
             </div>
             <div class="top-header-right">
@@ -579,11 +591,11 @@ export function renderTopHeader({ title = '', subtitle = '', showSearch = false 
     // الرئيسية فيها خانة بحث كبيرة، فعلى الموبايل مش محتاجين الزرار (والترحيب ياخد مساحته)
     if (document.getElementById('dash-search')) document.getElementById('header-search').classList.add('hs-has-box');
     document.getElementById('header-search').addEventListener('click', () => {
-        import('./feature-search.js?v=84').then((m) => m.openSearch()).catch(() => { /* تجاهل */ });
+        import('./feature-search.js?v=85').then((m) => m.openSearch()).catch(() => { /* تجاهل */ });
     });
-    import('./feature-search.js?v=84').then((m) => m.installSearchKeys()).catch(() => { /* تجاهل */ });
+    import('./feature-search.js?v=85').then((m) => m.installSearchKeys()).catch(() => { /* تجاهل */ });
     document.getElementById('header-contact').addEventListener('click', () => {
-        import('./hub.js?v=84').then((m) => m.openContact()).catch(() => { window.open(`https://wa.me/${CONFIG.SUPPORT_WHATSAPP}`, '_blank', 'noopener'); });
+        import('./hub.js?v=85').then((m) => m.openContact()).catch(() => { window.open(`https://wa.me/${CONFIG.SUPPORT_WHATSAPP}`, '_blank', 'noopener'); });
     });
 
     if (showSearch) {
@@ -605,14 +617,14 @@ export function renderTopHeader({ title = '', subtitle = '', showSearch = false 
 // على الموبايلات الضعيفة ده كان بيعلّق التطبيق أول ما يفتح
 function idle(fn, t) { if ('requestIdleCallback' in window) requestIdleCallback(() => fn(), { timeout: t }); else setTimeout(fn, Math.min(t, 1500)); }
 function startBackground() {
-    import('./net-status.js?v=84').then((m) => m.initNetStatus()).catch(() => { /* تجاهل */ });
+    import('./net-status.js?v=85').then((m) => m.initNetStatus()).catch(() => { /* تجاهل */ });
     idle(() => {
     // v29.7: الوقت الصح من السيرفر (لو ساعة الجهاز غلط التذكيرات وتاريخ الحصص بيمشوا على الوقت الحقيقي)
-    import('./server-time.js?v=84').then((m) => m.initServerTime()).catch(() => { /* تجاهل */ });
+    import('./server-time.js?v=85').then((m) => m.initServerTime()).catch(() => { /* تجاهل */ });
     // v30: مزامنة لحظية بين أجهزة نفس المدرس (حصة اتسجلت على اللابتوب ← الموبايل يتحدّث فورًا)
     }, 1500);
-    idle(() => import('./realtime-sync.js?v=84').then((m) => m.initRealtimeSync()).catch(() => { /* تجاهل */ }), 2500);
-    const startReminders = () => import('./local-reminders.js?v=84').then((m) => m.initLocalReminders()).catch(() => { /* تجاهل */ });
+    idle(() => import('./realtime-sync.js?v=85').then((m) => m.initRealtimeSync()).catch(() => { /* تجاهل */ }), 2500);
+    const startReminders = () => import('./local-reminders.js?v=85').then((m) => m.initLocalReminders()).catch(() => { /* تجاهل */ });
     idle(startReminders, 3500);
 
     // تفعيل إشعارات Push (تذكير الحصص اليومي) - مرة واحدة بعد رسم الهيدر
@@ -628,7 +640,7 @@ async function loadHeaderProfile() {
         const profile = Auth.cachedProfile(session.user && session.user.id) || await Auth.bootstrapSession();
         // v28: الحساب مجدول للحذف؟ نعرض "رجّع حسابي" قبل أي حاجة
         if (profile && profile.deletion_scheduled_for) {
-            try { const m = await import('./account-delete.js?v=84'); m.showDeletionScheduledGate(profile); } catch (e) { /* تجاهل */ }
+            try { const m = await import('./account-delete.js?v=85'); m.showDeletionScheduledGate(profile); } catch (e) { /* تجاهل */ }
         }
         const nameEl = document.getElementById('header-user-name');
         const avatarEl = document.getElementById('header-avatar-fallback');

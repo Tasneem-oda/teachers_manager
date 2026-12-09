@@ -3,10 +3,12 @@
  * كل سورة لوحة ملوّنة: يافطة باسم السورة ← الآيات في ورقة قديمة ← «معنى السورة» كروت مرقّمة لكل آية برسمة ومعنى بسيط
  * ← «خلاصة السورة» و«ماذا نتعلم من السورة؟». تتطبع أو تتبعت لينك للطالب (من غير تسجيل دخول)
  */
-import { CARDS, CARD_SURAHS } from './kids-cards-data.js?v=84';
-import { KIDS, SURAH_NAMES, AYAHS } from './kids-tafsir-data.js?v=84';
-import { surahText } from './tafsir.js?v=84';
-import { imgFor } from './kids-img.js?v=84';
+import { CARDS, CARD_SURAHS } from './kids-cards-data.js?v=85';
+import { KIDS, SURAH_NAMES, AYAHS } from './kids-tafsir-data.js?v=85';
+import { surahText } from './tafsir.js?v=85';
+import { imgFor } from './kids-img.js?v=85';
+import { promoHtml, withMyRef, captureRef } from './promo-line.js?v=85';
+captureRef();
 
 /** صورة حقيقية للرسمة (ولو مش موجودة: الإيموجي) */
 const pic = (em, cls = '') => { const u = imgFor(em); return u ? `<img class="kc-im ${cls}" src="${u}" alt="" loading="lazy" decoding="async" draggable="false">` : `<span class="kc-em ${cls}">${em}</span>`; };
@@ -122,7 +124,7 @@ export function mountKidsCards(root) {
     }
 
     function foot() {
-        return '<footer class="kc-foot">المعاني مبسطة للأطفال ومأخوذة من معنى «التفسير الميسر» — مجمع الملك فهد لطباعة المصحف الشريف.</footer>';
+        return '<footer class="kc-foot">المعاني مبسطة للأطفال ومأخوذة من معنى «التفسير الميسر» — مجمع الملك فهد لطباعة المصحف الشريف.</footer>' + promoHtml();
     }
 
     function route() {
@@ -150,7 +152,7 @@ export function mountKidsCards(root) {
             try { window.print(); } catch (er) { /* تجاهل */ }
         } else if (act === 'share') {
             const s = parseHash();
-            const url = location.href;
+            const url = withMyRef(location.href);   // v53.11 (P0-5): اللينك فيه كود المدرس
             const text = s ? `سورة ${SURAH_NAMES[s - 1]} بالصور للأطفال 🌼\n${url}` : `القرآن المصوّر للأطفال 🌼\n${url}`;
             try {
                 if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ title: 'القرآن المصوّر للأطفال', text, url }); return; }

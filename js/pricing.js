@@ -1,7 +1,7 @@
 /**
  * pricing.js — v29.3: الأسعار والعرض ورسالة الاشتراك على واتساب (مكان واحد لكل الصفحات)
  */
-import { CONFIG } from './config.js?v=84';
+import { CONFIG } from './config.js?v=85';
 
 const P = CONFIG.PRICING;
 const fmt = (n) => Number(n).toLocaleString('en-US');
@@ -24,13 +24,19 @@ export const annualAvailable = () => offerActive() || !!P.PRO_ANNUAL_AFTER_OFFER
  * سعر باقة لمدة معيّنة
  * @returns {{price:number, regular:number|null, unit:string, offer:boolean, note:string, available:boolean}}
  */
+/** v53.11 (P2-5): «يعني X جنيه في الشهر — توفير Y جنيه في السنة» محسوبة من الأسعار (مش مكتوبة بإيدينا) */
+export function annualNote(annual, monthly) {
+    const a = Number(annual) || 0; const m = Number(monthly) || 0;
+    const per = Math.round(a / 12); const save = Math.max(0, m * 12 - a);
+    return save > 0 ? `يعني ${fmt(per)} جنيه في الشهر — توفير ${fmt(save)} جنيه في السنة` : `يعني ${fmt(per)} جنيه في الشهر`;
+}
 export function priceFor(planId, period = 'monthly') {
     const plan = planById(planId); const o = P.OFFER; const on = offerActive();
     if (!plan) return { price: 0, regular: null, unit: '', offer: false, note: '', available: false };
     if (period === 'annual') {
         if (planId !== 'pro') return { price: plan.price, regular: null, unit: 'شهريًا', offer: false, note: 'الباقة دي بالدفع الشهري بس', available: false };
-        if (on) return { price: o.PRO_ANNUAL, regular: P.PRO_ANNUAL_REGULAR, unit: 'للسنة', offer: true, note: `يعني حوالي ${fmt(Math.round(o.PRO_ANNUAL / 12))} جنيه في الشهر · بتدفع مرة واحدة`, available: true };
-        if (P.PRO_ANNUAL_AFTER_OFFER) return { price: P.PRO_ANNUAL_AFTER_OFFER, regular: plan.price * 12, unit: 'للسنة', offer: false, note: 'بتدفع مرة واحدة', available: true };
+        if (on) return { price: o.PRO_ANNUAL, regular: P.PRO_ANNUAL_REGULAR, unit: 'للسنة', offer: true, note: annualNote(o.PRO_ANNUAL, o.PRO_MONTHLY), available: true };
+        if (P.PRO_ANNUAL_AFTER_OFFER) return { price: P.PRO_ANNUAL_AFTER_OFFER, regular: plan.price * 12, unit: 'للسنة', offer: false, note: annualNote(P.PRO_ANNUAL_AFTER_OFFER, plan.price), available: true };
         return { price: plan.price, regular: null, unit: 'شهريًا', offer: false, note: '', available: false };
     }
     if (planId === 'pro' && on) {
@@ -44,7 +50,7 @@ export function subscribeMessage({ planId, period = 'monthly', email = '', name 
     const plan = planById(planId); const pr = priceFor(planId, period);
     const realPeriod = pr.available ? period : 'monthly';
     const lines = [
-        'مرحباً، أرغب في الاشتراك في Teachers Manager',
+        'أهلًا، عايز أشترك في Teachers Manager',
         `• الباقة: ${plan ? plan.name : planId}`,
         `• الدفع: ${realPeriod === 'annual' ? 'سنوي' : 'شهري'} — ${money(pr.price)}${realPeriod === 'annual' ? ' للسنة' : ' في الشهر'}${pr.offer ? ` (${P.OFFER.TITLE})` : ''}`,
         `• إيميل حسابي: ${email || '(اكتب الإيميل اللي بتدخل بيه البرنامج)'}`

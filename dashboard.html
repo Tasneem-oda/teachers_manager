@@ -12,14 +12,14 @@
     <meta name="robots" content="noindex">
     <script>/* v29.5: الانتقال الناعم بين الصفحات لو اتلغى (تحويل سريع) مايتسجلش كخطأ */(function(){function q(t){if(!t)return;["ready","finished","updateCallbackDone"].forEach(function(k){try{t[k]&&t[k].catch(function(){})}catch(e){}})}addEventListener("pagereveal",function(e){q(e.viewTransition)});addEventListener("pageswap",function(e){var t=e.viewTransition;q(t);try{var to=e.activation&&e.activation.entry&&e.activation.entry.url;if(t&&(!to||new URL(to).origin!==location.origin))t.skipTransition()}catch(x){}})})();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>الرئيسية - Teachers Manager</title>
+    <title>لوحة التحكم — Teachers Manager</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=84">
-    <link rel="stylesheet" href="css/lessons.css?v=84">
-    <link rel="stylesheet" href="css/groups.css?v=84">
+    <link rel="stylesheet" href="css/style.css?v=85">
+    <link rel="stylesheet" href="css/lessons.css?v=85">
+    <link rel="stylesheet" href="css/groups.css?v=85">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -71,9 +71,16 @@
             .wa-cta { width: 100%; }
         }
         @media (prefers-reduced-motion: reduce) { .wa-cta { transition: none; } .wa-cta:hover { transform: none; } }
+        /* v53.11 (P0-1): أول جلسة هادية */
+        body.tm-dash-new #dash-search, body.tm-dash-new #guide-root, body.tm-dash-new #reminder-setup, body.tm-dash-new #trial-dash,
+        body.tm-dash-new #test-card, body.tm-dash-new .dashboard-grid, body.tm-dash-new #due-root, body.tm-dash-new #income-root,
+        body.tm-dash-new #quick-links-card, body.tm-dash-new #stats-row, body.tm-dash-new .wa-community, body.tm-dash-new #trial-banner-root { display: none !important; }
+        body.tm-dash-nolesson #dash-search, body.tm-dash-nolesson #stats-row, body.tm-dash-nolesson .wa-community, body.tm-dash-nolesson #trial-banner-root,
+        body.tm-dash-nolesson #due-root, body.tm-dash-nolesson #income-root, body.tm-dash-nolesson #test-card,
+        body.tm-dash-nolesson .dashboard-grid > :not(:first-child) { display: none !important; }
     </style>
-    <link rel="stylesheet" href="css/v29.css?v=84">
-    <link rel="stylesheet" href="css/ui.css?v=84">
+    <link rel="stylesheet" href="css/v29.css?v=85">
+    <link rel="stylesheet" href="css/ui.css?v=85">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -85,7 +92,7 @@
 
         <main class="main-content">
             <div id="top-header-root"></div>
-            <script>/* v29.5: الشريط الجانبي/السفلي والهيدر بيظهروا فورًا من آخر نسخة محفوظة (قبل ما ملفات الصفحة تتحمّل) */(function(){try{var c=JSON.parse(localStorage.getItem('tm_shell_v1')||'null');if(!c||!c.nav)return;var p=(location.pathname.split('/').pop()||'dashboard').replace(/\.html$/,'')||'dashboard';var s=document.getElementById('sidebar-root');if(s&&!s.firstChild){s.innerHTML=c.nav;var k=(c.active&&c.active[p])||p,a=s.querySelectorAll('.sidebar-nav a[data-key]');for(var i=0;i<a.length;i++){if(a[i].getAttribute('data-key')===k)a[i].classList.add('active');if(k==='groups'&&a[i].getAttribute('data-key')==='students')a[i].classList.add('active-mobile');}s.setAttribute('data-shell','1');}var h=document.getElementById('top-header-root');if(h&&!h.firstChild&&c.header&&c.header[p]){h.innerHTML=c.header[p];h.setAttribute('data-shell','1');}}catch(e){}})();</script>
+            <script>/* v29.5: الشريط الجانبي/السفلي والهيدر بيظهروا فورًا من آخر نسخة محفوظة (قبل ما ملفات الصفحة تتحمّل) */(function(){try{var c=JSON.parse(localStorage.getItem('tm_shell_v1')||'null');if(!c||!c.nav)return;var p=(location.pathname.split('/').pop()||'dashboard').replace(/\.html$/,'')||'dashboard';var s=document.getElementById('sidebar-root');if(s&&!s.firstChild){s.innerHTML=c.nav;var k=(c.active&&c.active[p])||p,a=s.querySelectorAll('.sidebar-nav a[data-key]');for(var i=0;i<a.length;i++){if(a[i].getAttribute('data-key')===k)a[i].classList.add('active');}s.setAttribute('data-shell','1');}var h=document.getElementById('top-header-root');if(h&&!h.firstChild&&c.header&&c.header[p]){h.innerHTML=c.header[p];h.setAttribute('data-shell','1');}}catch(e){}})();</script>
 
             <div class="page-body">
                 <div id="loading" class="loading">جاري تحميل البيانات...</div>
@@ -154,7 +161,7 @@
 
 
 
-                    <div class="card" style="margin-top:1.5rem;">
+                    <div class="card" id="quick-links-card" style="margin-top:1.5rem;">
                         <h3 style="margin-bottom:1rem;">روابط سريعة</h3>
                         <div class="quick-links-grid">
                             <a href="students.html?action=add" class="quick-link-btn"><span class="icon" id="ic-ql-add"></span> إضافة طالب</a>
@@ -204,34 +211,34 @@
     <div id="success-toast" style="display:none;"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=84"></script>
+    <script type="module" src="js/config.js?v=85"></script>
     <script type="module">
-        import { normalizeLink, installMeetLinks } from './js/meet-link.js?v=84';
-        import { Auth } from './js/auth.js?v=84';
-        import { api } from './js/api.js?v=84';
-        import { isTrial, trialState, trialDate, bindTrialActions } from './js/trial.js?v=84';
-        import { ErrorHandler, Formatters, TimeUtils } from './js/utils.js?v=84';
-        import { renderSidebar, renderTopHeader, renderTrialBanner } from './js/sidebar.js?v=84';
-        import { icon } from './js/icons.js?v=84';
-        import { renderOnboarding } from './js/onboarding.js?v=84';
-        import { openAttendanceModal } from './js/attendance.js?v=84';
-        import { ATTENDANCE } from './js/lesson-utils.js?v=84';
-        import { computeBilling, openReminder, lessonsText, buildReminder, parentPhone, openBulkReminders } from './js/billing.js?v=84';
-        import { showTips } from './js/tips.js?v=84';
-        import { renderIncomeCard, openIncomeModal } from './js/income.js?v=84';
-        import { eventItem, itemsOn, formatRange, EVENT_COLORS } from './js/calendar-utils.js?v=84';
-        import { LiveLesson, notifyLiveLessonChanged } from './js/live-lesson.js?v=84';
-        import { mountReminderSetupCard } from './js/reminder-settings.js?v=84';
-        import { requestPermission } from './js/notifications.js?v=84';
-        import { groupTitle, groupColorClass, membersText, monthLabel } from './js/groups-utils.js?v=84';
-        import { searchFeatures, featureHtml, runFeatureAction, ensureSearchCss, normAr } from './js/feature-search.js?v=84';
-        import { whatsappUrl } from './js/billing.js?v=84';
-        import { once, dayAfterFirstLesson, ensureLessonFlag } from './js/guide.js?v=84';
+        import { normalizeLink, installMeetLinks } from './js/meet-link.js?v=85';
+        import { Auth } from './js/auth.js?v=85';
+        import { api } from './js/api.js?v=85';
+        import { isTrial, trialState, trialDate, bindTrialActions } from './js/trial.js?v=85';
+        import { ErrorHandler, Formatters, TimeUtils } from './js/utils.js?v=85';
+        import { renderSidebar, renderTopHeader, renderTrialBanner } from './js/sidebar.js?v=85';
+        import { icon } from './js/icons.js?v=85';
+        import { renderOnboarding } from './js/onboarding.js?v=85';
+        import { openAttendanceModal } from './js/attendance.js?v=85';
+        import { ATTENDANCE } from './js/lesson-utils.js?v=85';
+        import { computeBilling, openReminder, lessonsText, buildReminder, parentPhone, openBulkReminders } from './js/billing.js?v=85';
+        import { showTips } from './js/tips.js?v=85';
+        import { renderIncomeCard, openIncomeModal } from './js/income.js?v=85';
+        import { eventItem, itemsOn, formatRange, EVENT_COLORS } from './js/calendar-utils.js?v=85';
+        import { LiveLesson, notifyLiveLessonChanged } from './js/live-lesson.js?v=85';
+        import { mountReminderSetupCard } from './js/reminder-settings.js?v=85';
+        import { requestPermission } from './js/notifications.js?v=85';
+        import { groupTitle, groupColorClass, membersText, monthLabel } from './js/groups-utils.js?v=85';
+        import { searchFeatures, featureHtml, runFeatureAction, ensureSearchCss, normAr } from './js/feature-search.js?v=85';
+        import { whatsappUrl } from './js/billing.js?v=85';
+        import { once, dayAfterFirstLesson, ensureLessonFlag } from './js/guide.js?v=85';
 
         renderSidebar('dashboard');
         installMeetLinks();   // v52: «ابدأ الحصة» للمجموعة بيفتح رابطها
         // v47: كارت اختبار الشهر + مزامنة التفضيلات (المواد/المواعيد/التذكير)
-        import('./js/monthly-test.js?v=84').then((mt) => { mt.mountTestCard(document.getElementById('test-card')); if (new URLSearchParams(location.search).get('test') === '1') setTimeout(() => mt.openMonthlyTest(), 500); import('./js/prefs.js?v=84').then((p) => p.getPrefs()).catch(() => {}); }).catch(() => {});
+        import('./js/monthly-test.js?v=85').then((mt) => { mt.mountTestCard(document.getElementById('test-card')); if (new URLSearchParams(location.search).get('test') === '1') setTimeout(() => mt.openMonthlyTest(), 500); import('./js/prefs.js?v=85').then((p) => p.getPrefs()).catch(() => {}); }).catch(() => {});
 
         // بيانات آخر تحميل للوحة التحكم - نحتفظ بيها هنا عشان زرار
         // "فتح المساعد الذكي" يقدر يقرر يوديك على شات حصة النهاردة مباشرة
@@ -655,19 +662,23 @@
                 }
 
                 renderTopHeader({
+                    pageName: 'لوحة التحكم',
                     title: `${greeting()} يا ${Formatters.escapeHtml((data.teacher?.name || '').split(' ')[0] || '')} 🌸`,
                     subtitle: dateStr()
                 });
                 renderStats(data);
                 renderTodayLessons(data.todayLessons, data.todayGroups);
                 try { window.__tmDashSearch && window.__tmDashSearch(Number(data.studentsCount) || 0); } catch (e) { /* تجاهل */ }
-                renderTrialBanner();
+                // v53.11 (P0-1): أول جلسة هادية — قبل أول طالب: كارت الخطوة بس. بانر الفترة المجانية بعد أول حصة (refreshOnboarding)
+                setDashStage(Number(data.studentsCount) || 0, null);
                 updateAiCardHint();
                 try { if (data.teacher && data.teacher.subject) localStorage.setItem('tm_teacher_subject', data.teacher.subject); } catch (e) { /* تجاهل */ }
 
                 document.getElementById('loading').style.display = 'none';
                 document.getElementById('content').style.display = 'block';
                 await Promise.all([refreshOnboarding(), ...sideLoads]);
+                // v53.11: جاي من «اللي جديد» ← «جرّب المساعد الذكي»
+                try { if (new URLSearchParams(location.search).get('ai') === '1') { history.replaceState(null, '', 'dashboard.html'); document.getElementById('btn-open-ai-assistant').click(); } } catch (e) { /* تجاهل */ }
                 // v28: لو المدرس لسه ماختارش مواعيد التذكير (مرة واحدة)
                 // جاي من إشعار "فاضل حصص متسجلتش": نوديه على حصص النهارده على طول
                 // v45: جاي من البحث ← "ملخص فلوس الشهر"
@@ -705,12 +716,21 @@
             window.__tmObStatus = st || null;
             const lessonsN = st ? Number(st.lessons) || 0 : 0;
             const studentsN = st ? Number(st.students) || 0 : 0;
+            if (st) setDashStage(studentsN, lessonsN);
             if (lessonsN > 0) {
                 renderTrialBanner('trial-banner-root', { progress: `سجّلت ${lessonsText(lessonsN)} لـ ${studentsText(studentsN)} — كمّل عليها!` });
             }
 
             // v36: رسالة إرشاد واحدة بس في المرة: الخطوات ← الاحتفال ← المساعد الذكي ← التذكير ← مجتمع واتساب ← التلميحات
             if (!(res && (res.active || res.celebrating))) await runGuides(lessonsN);
+        }
+
+        // v53.11 (P0-1): مرحلة المدرس من قاعدة البيانات: 0 طلاب ← كارت الخطوة بس، طلاب من غير حصص ← كارتين بالكتير
+        function setDashStage(studentsN, lessonsN) {
+            let lessonsKnown = lessonsN;
+            if (lessonsKnown == null) { try { lessonsKnown = localStorage.getItem('tm_has_lesson') === '1' ? 1 : 0; } catch (e) { lessonsKnown = 0; } }
+            document.body.classList.toggle('tm-dash-new', studentsN === 0);
+            document.body.classList.toggle('tm-dash-nolesson', studentsN > 0 && lessonsKnown === 0);
         }
 
         const WA_LINK = 'https://chat.whatsapp.com/LRWtf3mTrmBK6CA0FBwg3I?s=cl&p=a&mlu=4&ilr=4';
@@ -732,11 +752,7 @@
             try {
                 const root = document.getElementById('guide-root');
                 if (root.firstElementChild) return;
-                if (lessonsN > 0 && !once.seen('ai_news')) {
-                    guideCard(root, { key: 'ai_news', icon: 'sparkles', title: 'جديد: المساعد الذكي يحضّرلك الحصة الجاية في دقيقة', cta: 'جرّبه',
-                        onCta: () => document.getElementById('btn-open-ai-assistant').click() });
-                    return;
-                }
+                // v53.11 (P0-1): إعلان «جديد: المساعد الذكي» اتنقل لصفحة «اللي جديد» (whats-new.html) من قايمة المزيد
                 if (lessonsN > 0 && !reminderCardShown) {
                     reminderCardShown = true;
                     const rs = document.getElementById('reminder-setup');
@@ -856,16 +872,16 @@
         }
         window.addEventListener('tm:schedules-changed', () => { loadDashboard(); });
         // v29.8: لو اتسجّلت حصة من جهاز تاني (أو المدرس رجع للبرنامج) الرئيسية تتحدّث لوحدها
-        import('./js/auto-refresh.js?v=84').then((m) => m.onAppResume(() => loadDashboard())).catch(() => { /* تجاهل */ });
+        import('./js/auto-refresh.js?v=85').then((m) => m.onAppResume(() => loadDashboard())).catch(() => { /* تجاهل */ });
 
         (async () => {
             const authInfo = await Auth.requireAuth();
             if (!authInfo) return;
             // v29: أول دخول بحساب جوجل: سؤال المادة + الموبايل
-            try { const { maybeCompleteProfile } = await import('./js/complete-profile.js?v=84'); maybeCompleteProfile(authInfo.profile, authInfo.session); } catch (e) { /* تجاهل */ }
+            try { const { maybeCompleteProfile } = await import('./js/complete-profile.js?v=85'); maybeCompleteProfile(authInfo.profile, authInfo.session); } catch (e) { /* تجاهل */ }
             await loadDashboard();
         })();
     </script>
-    <script src="js/pwa-install.js?v=84" defer></script>
+    <script src="js/pwa-install.js?v=85" defer></script>
 </body>
 </html>

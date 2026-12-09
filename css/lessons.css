@@ -629,3 +629,4 @@ textarea[readonly]#f-homework { background: var(--bg-secondary, #F5F2F8); color:
 .ls-quick button { border: 1px dashed var(--border); background: var(--card-bg); color: var(--text-secondary); border-radius: 999px; padding: 0.25rem 0.7rem; font: inherit; font-size: 0.8rem; cursor: pointer; min-height: 32px; touch-action: manipulation; }
 .ls-quick button:hover { border-style: solid; border-color: var(--primary); color: var(--primary); }
 .ls-quick:empty { display: none; }
+.lh-rate-acts { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }

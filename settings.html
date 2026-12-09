@@ -12,12 +12,12 @@
     <meta name="robots" content="noindex">
     <script>/* v29.5: الانتقال الناعم بين الصفحات لو اتلغى (تحويل سريع) مايتسجلش كخطأ */(function(){function q(t){if(!t)return;["ready","finished","updateCallbackDone"].forEach(function(k){try{t[k]&&t[k].catch(function(){})}catch(e){}})}addEventListener("pagereveal",function(e){q(e.viewTransition)});addEventListener("pageswap",function(e){var t=e.viewTransition;q(t);try{var to=e.activation&&e.activation.entry&&e.activation.entry.url;if(t&&(!to||new URL(to).origin!==location.origin))t.skipTransition()}catch(x){}})})();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>الإعدادات - Teachers Manager</title>
+    <title>الإعدادات — Teachers Manager</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=84">
+    <link rel="stylesheet" href="css/style.css?v=85">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -97,8 +97,8 @@
             .st-actions .btn { flex: 1; }
         }
     </style>
-    <link rel="stylesheet" href="css/v29.css?v=84">
-    <link rel="stylesheet" href="css/ui.css?v=84">
+    <link rel="stylesheet" href="css/v29.css?v=85">
+    <link rel="stylesheet" href="css/ui.css?v=85">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -109,12 +109,12 @@
     <div id="sidebar-root"></div>
     <main class="main-content">
     <div id="top-header-root"></div>
-            <script>/* v29.5: الشريط الجانبي/السفلي والهيدر بيظهروا فورًا من آخر نسخة محفوظة (قبل ما ملفات الصفحة تتحمّل) */(function(){try{var c=JSON.parse(localStorage.getItem('tm_shell_v1')||'null');if(!c||!c.nav)return;var p=(location.pathname.split('/').pop()||'dashboard').replace(/\.html$/,'')||'dashboard';var s=document.getElementById('sidebar-root');if(s&&!s.firstChild){s.innerHTML=c.nav;var k=(c.active&&c.active[p])||p,a=s.querySelectorAll('.sidebar-nav a[data-key]');for(var i=0;i<a.length;i++){if(a[i].getAttribute('data-key')===k)a[i].classList.add('active');if(k==='groups'&&a[i].getAttribute('data-key')==='students')a[i].classList.add('active-mobile');}s.setAttribute('data-shell','1');}var h=document.getElementById('top-header-root');if(h&&!h.firstChild&&c.header&&c.header[p]){h.innerHTML=c.header[p];h.setAttribute('data-shell','1');}}catch(e){}})();</script>
+            <script>/* v29.5: الشريط الجانبي/السفلي والهيدر بيظهروا فورًا من آخر نسخة محفوظة (قبل ما ملفات الصفحة تتحمّل) */(function(){try{var c=JSON.parse(localStorage.getItem('tm_shell_v1')||'null');if(!c||!c.nav)return;var p=(location.pathname.split('/').pop()||'dashboard').replace(/\.html$/,'')||'dashboard';var s=document.getElementById('sidebar-root');if(s&&!s.firstChild){s.innerHTML=c.nav;var k=(c.active&&c.active[p])||p,a=s.querySelectorAll('.sidebar-nav a[data-key]');for(var i=0;i<a.length;i++){if(a[i].getAttribute('data-key')===k)a[i].classList.add('active');}s.setAttribute('data-shell','1');}var h=document.getElementById('top-header-root');if(h&&!h.firstChild&&c.header&&c.header[p]){h.innerHTML=c.header[p];h.setAttribute('data-shell','1');}}catch(e){}})();</script>
     <div class="page-body">
     <div class="st-wrap">
         <div class="st-hero">
             <div class="st-avatar" id="st-avatar">؟</div>
-            <div style="min-width:0"><h1 id="st-name">حسابي</h1><p id="st-email"></p></div>
+            <div style="min-width:0"><h2 id="st-name">حسابي</h2><p id="st-email"></p></div>
             <a class="st-chip" href="subscription.html" id="st-plan">اشتراكك</a>
         </div>
         <nav class="st-nav" aria-label="أقسام الإعدادات">
@@ -260,18 +260,18 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=84"></script>
+    <script type="module" src="js/config.js?v=85"></script>
     <script type="module">
-        import { Auth } from './js/auth.js?v=84';
-        import { Storage, ErrorHandler, toLatinDigits } from './js/utils.js?v=84';
-        import { api } from './js/api.js?v=84';
-        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=84';
-        import { icon } from './js/icons.js?v=84';
-        import { CONFIG } from './js/config.js?v=84';
-        import { requestPermission, unlinkOnSignOut } from './js/notifications.js?v=84';
-        import { mountReminderControls } from './js/reminder-settings.js?v=84';
-        import { openDeleteAccount } from './js/account-delete.js?v=84';
-        import { mountPhoneField, checkPhoneFields, rememberCountry } from './js/phone.js?v=84';
+        import { Auth } from './js/auth.js?v=85';
+        import { Storage, ErrorHandler, toLatinDigits } from './js/utils.js?v=85';
+        import { api } from './js/api.js?v=85';
+        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=85';
+        import { icon } from './js/icons.js?v=85';
+        import { CONFIG } from './js/config.js?v=85';
+        import { requestPermission, unlinkOnSignOut } from './js/notifications.js?v=85';
+        import { mountReminderControls } from './js/reminder-settings.js?v=85';
+        import { openDeleteAccount } from './js/account-delete.js?v=85';
+        import { mountPhoneField, checkPhoneFields, rememberCountry } from './js/phone.js?v=85';
 
         // v32: الحالة الحقيقية (الجهاز متسجل فعلًا عند خدمة الإشعارات) مش بس "الإذن متاح"
         let pushHealth = null;
@@ -282,7 +282,7 @@
             el.textContent = 'جاري التأكد من الإشعارات على الجهاز ده...';
             btn.hidden = true;
             try {
-                const ph = await import('./js/push-health.js?v=84');
+                const ph = await import('./js/push-health.js?v=85');
                 pushHealth = await ph.checkPushHealth({ waitSdkMs: 10000 });
                 const t = ph.healthText(pushHealth);
                 el.innerHTML = `<b>${t.title}</b>${t.desc ? `<br><small>${t.desc}</small>` : ''}`;
@@ -301,7 +301,7 @@
             b.disabled = true;
             b.textContent = 'لحظة...';
             try {
-                const ph = await import('./js/push-health.js?v=84');
+                const ph = await import('./js/push-health.js?v=85');
                 await ph.fixNow(pushHealth || { state: 'default', p: ph.devicePlatform() }, requestPermission);
             } finally { b.disabled = false; b.textContent = label; }
             renderPushStatus();
@@ -310,7 +310,7 @@
 
         renderSidebar('settings');
         // v47: المواد + مواعيد الشغل + اختبار الشهر
-        import('./js/settings-v47.js?v=84').then((m) => m.mountV47Settings({ api })).catch(() => {});
+        import('./js/settings-v47.js?v=85').then((m) => m.mountV47Settings({ api })).catch(() => {});
         document.getElementById('ic-profile').innerHTML = icon('userCheck', { size: 18 });
         document.getElementById('ic-security').innerHTML = icon('lock', { size: 18 });
         document.getElementById('ic-notif').innerHTML = icon('bell', { size: 18 });
@@ -331,7 +331,7 @@
             links.forEach((a) => a.addEventListener('click', (e) => { const t = document.querySelector(a.getAttribute('href')); if (t) { e.preventDefault(); t.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }));
         } catch (e) { /* تجاهل */ }
         document.getElementById('btn-export').addEventListener('click', async (e) => {
-            const { downloadAllData } = await import('./js/export-data.js?v=84');
+            const { downloadAllData } = await import('./js/export-data.js?v=85');
             downloadAllData(e.currentTarget);
         });
         document.getElementById('ic-install').innerHTML = icon('download', { size: 18 });
@@ -511,7 +511,7 @@
         document.getElementById('btn-delete-account').addEventListener('click', () => openDeleteAccount({ unlinkOnSignOut }));
 
         // v53: تذكير الطلاب قبل الحصة
-        import('./js/student-link.js?v=84').then((m) => m.mountStudentReminderSettings(document.getElementById('student-remind-box')))
+        import('./js/student-link.js?v=85').then((m) => m.mountStudentReminderSettings(document.getElementById('student-remind-box')))
             .catch(() => { document.getElementById('student-remind-box').innerHTML = '<p class="info-text">مش قادرين نحمّل الإعدادات دي دلوقتي. جرّب تاني بعد شوية.</p>'; });
 
         // v28: إعدادات التذكير + الواتساب
@@ -540,10 +540,10 @@
             rep.addEventListener('change', () => save({ report_after_lesson: rep.checked }));
         })();
     </script>
-    <script src="js/pwa-install.js?v=84" defer></script>
+    <script src="js/pwa-install.js?v=85" defer></script>
     <script type="module">
         // v35: ربط جوجل درايف (للكتب) من الإعدادات
-        import * as Drive from './js/gdrive.js?v=84';
+        import * as Drive from './js/gdrive.js?v=85';
         const row = document.getElementById('drive-section');
         const btn = document.getElementById('btn-drive');
         const st = document.getElementById('drive-state');

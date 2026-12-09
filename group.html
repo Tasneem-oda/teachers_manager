@@ -12,14 +12,14 @@
     <meta name="robots" content="noindex">
     <script>/* v29.5: الانتقال الناعم بين الصفحات لو اتلغى (تحويل سريع) مايتسجلش كخطأ */(function(){function q(t){if(!t)return;["ready","finished","updateCallbackDone"].forEach(function(k){try{t[k]&&t[k].catch(function(){})}catch(e){}})}addEventListener("pagereveal",function(e){q(e.viewTransition)});addEventListener("pageswap",function(e){var t=e.viewTransition;q(t);try{var to=e.activation&&e.activation.entry&&e.activation.entry.url;if(t&&(!to||new URL(to).origin!==location.origin))t.skipTransition()}catch(x){}})})();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>المجموعة - Teachers Manager</title>
+    <title>المجموعة — Teachers Manager</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=84">
-    <link rel="stylesheet" href="css/lessons.css?v=84">
-    <link rel="stylesheet" href="css/groups.css?v=84">
+    <link rel="stylesheet" href="css/style.css?v=85">
+    <link rel="stylesheet" href="css/lessons.css?v=85">
+    <link rel="stylesheet" href="css/groups.css?v=85">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -27,8 +27,8 @@
     <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#4B3A5A">
-    <link rel="stylesheet" href="css/v29.css?v=84">
-    <link rel="stylesheet" href="css/ui.css?v=84">
+    <link rel="stylesheet" href="css/v29.css?v=85">
+    <link rel="stylesheet" href="css/ui.css?v=85">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -40,7 +40,7 @@
 
         <main class="main-content">
             <div id="top-header-root"></div>
-            <script>/* v29.5: الشريط الجانبي/السفلي والهيدر بيظهروا فورًا من آخر نسخة محفوظة (قبل ما ملفات الصفحة تتحمّل) */(function(){try{var c=JSON.parse(localStorage.getItem('tm_shell_v1')||'null');if(!c||!c.nav)return;var p=(location.pathname.split('/').pop()||'dashboard').replace(/\.html$/,'')||'dashboard';var s=document.getElementById('sidebar-root');if(s&&!s.firstChild){s.innerHTML=c.nav;var k=(c.active&&c.active[p])||p,a=s.querySelectorAll('.sidebar-nav a[data-key]');for(var i=0;i<a.length;i++){if(a[i].getAttribute('data-key')===k)a[i].classList.add('active');if(k==='groups'&&a[i].getAttribute('data-key')==='students')a[i].classList.add('active-mobile');}s.setAttribute('data-shell','1');}var h=document.getElementById('top-header-root');if(h&&!h.firstChild&&c.header&&c.header[p]){h.innerHTML=c.header[p];h.setAttribute('data-shell','1');}}catch(e){}})();</script>
+            <script>/* v29.5: الشريط الجانبي/السفلي والهيدر بيظهروا فورًا من آخر نسخة محفوظة (قبل ما ملفات الصفحة تتحمّل) */(function(){try{var c=JSON.parse(localStorage.getItem('tm_shell_v1')||'null');if(!c||!c.nav)return;var p=(location.pathname.split('/').pop()||'dashboard').replace(/\.html$/,'')||'dashboard';var s=document.getElementById('sidebar-root');if(s&&!s.firstChild){s.innerHTML=c.nav;var k=(c.active&&c.active[p])||p,a=s.querySelectorAll('.sidebar-nav a[data-key]');for(var i=0;i<a.length;i++){if(a[i].getAttribute('data-key')===k)a[i].classList.add('active');}s.setAttribute('data-shell','1');}var h=document.getElementById('top-header-root');if(h&&!h.firstChild&&c.header&&c.header[p]){h.innerHTML=c.header[p];h.setAttribute('data-shell','1');}}catch(e){}})();</script>
 
             <div class="page-body">
                 <div class="loader" id="loader">جاري تحميل المجموعة...</div>
@@ -232,20 +232,20 @@
     <div id="success-toast" style="display:none;"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=84"></script>
+    <script type="module" src="js/config.js?v=85"></script>
     <script type="module">
-        import { normalizeLink, installMeetLinks } from './js/meet-link.js?v=84';
-        import { Auth } from './js/auth.js?v=84';
-        import { api } from './js/api.js?v=84';
-        import { ErrorHandler, Formatters, askChoice } from './js/utils.js?v=84';
-        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=84';
-        import { icon } from './js/icons.js?v=84';
-        import { subjectLabel, formatLessonDate } from './js/lesson-utils.js?v=84';
-        import { computeBilling, billingBadge, whatsappUrl, parentPhone } from './js/billing.js?v=84';
-        import { parseDate, formatClock12, timeToMinutes, lessonItem, findConflicts } from './js/calendar-utils.js?v=84';
-        import { groupTitle, groupColorClass, membersText, scheduleSummary, subjectOptionsHtml, mountScheduleEditor, mountStudentPicker, quickCreateStudent, sessionShareText, GROUP_COLORS, GROUP_COLOR_LABELS, saveWithConflictCheck, todayScheduleTime, monthLabel, shiftMonth, currentMonthKey } from './js/groups-utils.js?v=84';
-        import { money } from './js/billing.js?v=84';
-        import { openMonthlyReport, openGroupMonthlyReport, fullDate } from './js/report.js?v=84';
+        import { normalizeLink, installMeetLinks } from './js/meet-link.js?v=85';
+        import { Auth } from './js/auth.js?v=85';
+        import { api } from './js/api.js?v=85';
+        import { ErrorHandler, Formatters, askChoice } from './js/utils.js?v=85';
+        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=85';
+        import { icon } from './js/icons.js?v=85';
+        import { subjectLabel, formatLessonDate } from './js/lesson-utils.js?v=85';
+        import { computeBilling, billingBadge, whatsappUrl, parentPhone } from './js/billing.js?v=85';
+        import { parseDate, formatClock12, timeToMinutes, lessonItem, findConflicts } from './js/calendar-utils.js?v=85';
+        import { groupTitle, groupColorClass, membersText, scheduleSummary, subjectOptionsHtml, mountScheduleEditor, mountStudentPicker, quickCreateStudent, sessionShareText, GROUP_COLORS, GROUP_COLOR_LABELS, saveWithConflictCheck, todayScheduleTime, monthLabel, shiftMonth, currentMonthKey } from './js/groups-utils.js?v=85';
+        import { money } from './js/billing.js?v=85';
+        import { openMonthlyReport, openGroupMonthlyReport, fullDate } from './js/report.js?v=85';
 
         const $ = (id) => document.getElementById(id);
         const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
@@ -254,7 +254,7 @@
 
         renderSidebar('groups');
         installMeetLinks();   // v52
-        renderTopHeader({ title: 'المجموعة', subtitle: 'الطلاب والحصص والمواعيد' });
+        renderTopHeader({ level: 2, title: 'المجموعة', subtitle: 'الطلاب والحصص والمواعيد' });
         $('ic-members').innerHTML = icon('users', { size: 17 });
         $('ic-add').innerHTML = icon('plus', { size: 15 });
         $('ic-sessions').innerHTML = icon('clipboardList', { size: 17 });
@@ -281,7 +281,7 @@
             const tab = (location.hash || '').replace('#', '');
             if (['members', 'sessions', 'schedule', 'settings', 'billing', 'reports'].includes(tab)) showTab(tab);
             // v30: تحديث تلقائي (حصة اتسجلت من جهاز تاني…) — مش وقت تعديل المواعيد أو الإعدادات
-            import('./js/auto-refresh.js?v=84').then((m) => m.onAppResume(async () => {
+            import('./js/auto-refresh.js?v=85').then((m) => m.onAppResume(async () => {
                 if (['schedule', 'settings'].includes(currentTab)) return;
                 const d = await api.getGroup(groupId);
                 if (d) { detail = d; render(); }
@@ -769,6 +769,6 @@
         }));
         document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => $(b.dataset.close).classList.remove('active')));
     </script>
-    <script src="js/pwa-install.js?v=84" defer></script>
+    <script src="js/pwa-install.js?v=85" defer></script>
 </body>
 </html>
