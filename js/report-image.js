@@ -3,9 +3,9 @@
  * - الرسم على canvas يدوي (من غير مكتبات): عربي من اليمين للشمال مع لف السطور
  * - مشاركة الصورة (واتساب أو غيره) من الموبايل، أو تحميل/نسخ على الكمبيوتر
  */
-import { icon } from './icons.js?v=84';
-import { ErrorHandler } from './utils.js?v=84';
-import { isStarterCached, proOnly } from './plan.js?v=84';
+import { icon } from './icons.js?v=85';
+import { ErrorHandler } from './utils.js?v=85';
+import { isStarterCached, proOnly } from './plan.js?v=85';
 
 const W = 1080;
 const PAD = 64;
@@ -251,7 +251,7 @@ export async function renderReportImage(text, { title = 'تقرير' } = {}) {
     ctx.fillStyle = '#fff'; ctx.font = F(800, 74);
     ctx.fillText(title, TR, 108, TR - LX - LS - 40);
     let today = '';
-    try { today = new Date().toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { today = ''; }
+    try { today = new Date().toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Cairo' }); } catch (e) { today = ''; }
     ctx.globalAlpha = 0.88; ctx.font = F(400, 34);
     ctx.fillText(today, TR, 184);
     ctx.globalAlpha = 1;

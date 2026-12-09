@@ -3,9 +3,9 @@
  * (أسماء المواد، التقييمات بالعربي، التواريخ النسبية، أقرب موعد قادم، مسودة الحصة)
  */
 
-import { Formatters } from './utils.js?v=84';
-import { appParts, clockOffset } from './server-time.js?v=84';
-import { subjectRatingLabels } from './lesson-subject.js?v=84';
+import { Formatters } from './utils.js?v=85';
+import { appParts, clockOffset } from './server-time.js?v=85';
+import { subjectRatingLabels } from './lesson-subject.js?v=85';
 
 export const SUBJECTS = {
     quran: 'القرآن الكريم',
@@ -161,7 +161,7 @@ export function relativeDay(value) {
     if (diff === 2) return 'منذ يومين';
     if (diff > 2 && diff <= 10) return `منذ ${diff} أيام`;
     if (diff < 0 && diff >= -1) return 'غدًا';
-    return Formatters.formatDate(d);
+    return Formatters.dayMonth(d);   // v53.11 (P2-3)
 }
 
 const DAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];

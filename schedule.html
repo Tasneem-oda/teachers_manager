@@ -12,13 +12,13 @@
     <meta name="robots" content="noindex">
     <script>/* v29.5: الانتقال الناعم بين الصفحات لو اتلغى (تحويل سريع) مايتسجلش كخطأ */(function(){function q(t){if(!t)return;["ready","finished","updateCallbackDone"].forEach(function(k){try{t[k]&&t[k].catch(function(){})}catch(e){}})}addEventListener("pagereveal",function(e){q(e.viewTransition)});addEventListener("pageswap",function(e){var t=e.viewTransition;q(t);try{var to=e.activation&&e.activation.entry&&e.activation.entry.url;if(t&&(!to||new URL(to).origin!==location.origin))t.skipTransition()}catch(x){}})})();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>جدولي - Teachers Manager</title>
+    <title>جدول الحصص — Teachers Manager</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=84">
-    <link rel="stylesheet" href="css/lessons.css?v=84">
+    <link rel="stylesheet" href="css/style.css?v=85">
+    <link rel="stylesheet" href="css/lessons.css?v=85">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -34,7 +34,7 @@
             --sticky-top: 0px;
         }
         .cal-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
-        .cal-head h1 { margin: 0; font-size: 1.5rem; color: var(--primary); display: flex; align-items: center; gap: 0.5rem; }
+        .cal-head h1, .cal-head .cal-title { margin: 0; font-size: 1.5rem; color: var(--primary); display: flex; align-items: center; gap: 0.5rem; }
         .cal-head p { margin: 0.2rem 0 0; color: var(--text-secondary); font-size: 0.88rem; }
         .cal-add-btn { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 700; }
         /* v47 */
@@ -204,8 +204,8 @@
         .wk-block.is-conflict { border-style: dashed !important; border-width: 2px !important; background-image: repeating-linear-gradient(135deg, rgba(192,57,43,0.16) 0 6px, transparent 6px 12px) !important; box-shadow: 0 0 0 1px rgba(192,57,43,0.45); }
         .wk-block.is-conflict b { color: var(--cf-text); }
     </style>
-    <link rel="stylesheet" href="css/v29.css?v=84">
-    <link rel="stylesheet" href="css/ui.css?v=84">
+    <link rel="stylesheet" href="css/v29.css?v=85">
+    <link rel="stylesheet" href="css/ui.css?v=85">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -216,11 +216,11 @@
         <div id="sidebar-root"></div>
         <main class="main-content">
             <div id="top-header-root"></div>
-            <script>/* v29.5: الشريط الجانبي/السفلي والهيدر بيظهروا فورًا من آخر نسخة محفوظة (قبل ما ملفات الصفحة تتحمّل) */(function(){try{var c=JSON.parse(localStorage.getItem('tm_shell_v1')||'null');if(!c||!c.nav)return;var p=(location.pathname.split('/').pop()||'dashboard').replace(/\.html$/,'')||'dashboard';var s=document.getElementById('sidebar-root');if(s&&!s.firstChild){s.innerHTML=c.nav;var k=(c.active&&c.active[p])||p,a=s.querySelectorAll('.sidebar-nav a[data-key]');for(var i=0;i<a.length;i++){if(a[i].getAttribute('data-key')===k)a[i].classList.add('active');if(k==='groups'&&a[i].getAttribute('data-key')==='students')a[i].classList.add('active-mobile');}s.setAttribute('data-shell','1');}var h=document.getElementById('top-header-root');if(h&&!h.firstChild&&c.header&&c.header[p]){h.innerHTML=c.header[p];h.setAttribute('data-shell','1');}}catch(e){}})();</script>
+            <script>/* v29.5: الشريط الجانبي/السفلي والهيدر بيظهروا فورًا من آخر نسخة محفوظة (قبل ما ملفات الصفحة تتحمّل) */(function(){try{var c=JSON.parse(localStorage.getItem('tm_shell_v1')||'null');if(!c||!c.nav)return;var p=(location.pathname.split('/').pop()||'dashboard').replace(/\.html$/,'')||'dashboard';var s=document.getElementById('sidebar-root');if(s&&!s.firstChild){s.innerHTML=c.nav;var k=(c.active&&c.active[p])||p,a=s.querySelectorAll('.sidebar-nav a[data-key]');for(var i=0;i<a.length;i++){if(a[i].getAttribute('data-key')===k)a[i].classList.add('active');}s.setAttribute('data-shell','1');}var h=document.getElementById('top-header-root');if(h&&!h.firstChild&&c.header&&c.header[p]){h.innerHTML=c.header[p];h.setAttribute('data-shell','1');}}catch(e){}})();</script>
             <div class="page-body">
                 <div class="cal-head">
                     <div>
-                        <h1><span id="ic-page-title" class="icon" style="display:inline-flex;"></span> جدولي</h1>
+                        <h2 class="cal-title"><span id="ic-page-title" class="icon" style="display:inline-flex;"></span> جدولي</h2>
                         <p>حصصك ومواعيدك كلها في مكان واحد</p>
                     </div>
                     <div class="cal-head-acts">
@@ -373,23 +373,23 @@
     <div id="success-toast" style="display:none;"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=84"></script>
+    <script type="module" src="js/config.js?v=85"></script>
     <script type="module">
-        import { Auth } from './js/auth.js?v=84';
-        import { api } from './js/api.js?v=84';
-        import { ErrorHandler, Formatters, uuidv4, askChoice } from './js/utils.js?v=84';
-        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=84';
-        import { icon } from './js/icons.js?v=84';
-        import { mountTimePicker, refreshTimePicker, mountDayChips } from './js/form-widgets.js?v=84';
+        import { Auth } from './js/auth.js?v=85';
+        import { api } from './js/api.js?v=85';
+        import { ErrorHandler, Formatters, uuidv4, askChoice } from './js/utils.js?v=85';
+        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=85';
+        import { icon } from './js/icons.js?v=85';
+        import { mountTimePicker, refreshTimePicker, mountDayChips } from './js/form-widgets.js?v=85';
         import {
             DAY_NAMES, DAY_SHORT, EVENT_COLORS, isoDate, parseDate, weekStart, addDays, sameDay, weekDays,
             minutesToTime, formatClock12, formatRange, durationText, formatDayDate, occursOn,
             lessonItem, eventItem, itemsOn, layoutLanes, findConflicts, dayConflicts
-        } from './js/calendar-utils.js?v=84';
-        import { groupTitle, membersText } from './js/groups-utils.js?v=84';
+        } from './js/calendar-utils.js?v=85';
+        import { groupTitle, membersText } from './js/groups-utils.js?v=85';
 
         renderSidebar('schedule');
-        renderTopHeader({ title: 'جدولي', subtitle: 'حصصك ومواعيدك في مكان واحد' });
+        renderTopHeader({ title: 'جدول الحصص', subtitle: 'حصصك ومواعيدك في مكان واحد' });
         document.getElementById('ic-page-title').innerHTML = icon('calendar', { size: 22 });
         document.getElementById('ic-add').innerHTML = icon('plus', { size: 16 });
         // في الواجهة العربية (RTL): "اللي فات" على اليمين و"الجاي" على الشمال
@@ -698,7 +698,7 @@
         });
         // v47: اقترح ميعاد فاضي (من مواعيد الشغل والجدول الحالي) — "احجزه" بيفتح حصة جديدة بالميعاد
         $('btn-free').addEventListener('click', async () => {
-            const m = await import('./js/free-slots.js?v=84');
+            const m = await import('./js/free-slots.js?v=85');
             m.openFreeSlots({ items, onUse: (slot) => openItemModal({ type: 'lesson', date: slot.date, start: slot.start }) });
         });
         if (new URLSearchParams(location.search).get('free') === '1') setTimeout(() => $('btn-free').click(), 400);
@@ -1032,7 +1032,7 @@
             if (!authInfo) return;
             await loadData();
             // v29.8: لو اتسجّل موعد من جهاز تاني (أو المدرس رجع للبرنامج) الجدول يتحدّث لوحده
-            import('./js/auto-refresh.js?v=84').then((m) => m.onAppResume(refreshSilently)).catch(() => { /* تجاهل */ });
+            import('./js/auto-refresh.js?v=85').then((m) => m.onAppResume(refreshSilently)).catch(() => { /* تجاهل */ });
             const addStudent = new URLSearchParams(location.search).get('add_student');
             if (addStudent) openItemModal({ type: 'lesson', date: selected });
             if (new URLSearchParams(location.search).get('add') === 'event') openItemModal({ type: 'event', date: selected });
@@ -1040,6 +1040,6 @@
             setInterval(() => { if (!document.querySelector('.modal.active')) render(); }, 60000);
         })();
     </script>
-    <script src="js/pwa-install.js?v=84" defer></script>
+    <script src="js/pwa-install.js?v=85" defer></script>
 </body>
 </html>

@@ -8,7 +8,7 @@
  * • صفحة "الشروحات" (learn.html) فيها كل الفيديوهات مترتبة.
  * • القايمة بتتحفظ على الجهاز 6 ساعات (مابتتطلبش من السيرفر في كل صفحة).
  */
-import { api } from './api.js?v=84';
+import { api } from './api.js?v=85';
 
 const LS = 'tm_tutorials_v2';   // v45: بقى فيها الجهاز (موبايل/كمبيوتر)
 const SEEN = 'tm_tutorials_seen_v1';
@@ -143,7 +143,18 @@ export function openPlayer(list, startId, { title = 'شرح' } = {}) {
     document.body.appendChild(mini);
 }
 
-/** الزرار الصغير في الصفحة + أزرار ▶ جنب العناصر اللي عليها data-tutorial */
+let pageTutorials = null;
+/** v53.11: «المزيد ← الشرح»: فيديوهات الصفحة الحالية، ولو مفيش يفتح كل الشروحات */
+export async function openPageTutorials(pageKey) {
+    try {
+        let list = pageTutorials;
+        if (!list) { const items = await getVideos(); list = forPlaces(items, PAGE_PLACES[pageKey] || [pageKey]); }
+        if (list && list.length) { ensureCss(); openPlayer(list); return; }
+    } catch (e) { /* تجاهل */ }
+    window.location.href = 'learn.html';
+}
+
+/** أزرار ▶ جنب العناصر اللي عليها data-tutorial (الزرار العايم اتشال في v53.11) */
 export async function initTutorials(pageKey) {
     if (typeof document === 'undefined') return;
     const places = PAGE_PLACES[pageKey] || [pageKey];
@@ -151,21 +162,8 @@ export async function initTutorials(pageKey) {
     if (!items.length) return;
     ensureCss();
     const here = forPlaces(items, places);
-    const hidden = lsGet(HIDE, {});
-    if (here.length && !(hidden[pageKey] && hidden[pageKey] >= here.length)) {
-        const seen = new Set(lsGet(SEEN, []));
-        const fresh = here.filter((v) => !seen.has(v.id || youtubeId(v.youtube_id || v.url))).length;
-        const fab = document.createElement('button');
-        fab.type = 'button';
-        fab.className = 'tt-fab';
-        fab.setAttribute('aria-label', `فيديوهات شرح للصفحة دي (${here.length})`);
-        fab.innerHTML = `<span class="dot">▶</span> شرح${here.length > 1 ? ` (${here.length})` : ''}${fresh ? '' : ''}<span class="x" data-hide title="إخفاء" aria-label="إخفاء الزرار">✕</span>`;
-        fab.addEventListener('click', (e) => {
-            if (e.target.closest('[data-hide]')) { e.stopPropagation(); const h = lsGet(HIDE, {}); h[pageKey] = here.length; lsSet(HIDE, h); fab.remove(); return; }
-            openPlayer(here);
-        });
-        document.body.appendChild(fab);
-    }
+    // v53.11 (P0-1): الزرار العايم «شرح» اتشال من الشاشة — فيديوهات الصفحة بتتفتح من «المزيد ← الشرح» (openPageTutorials)
+    pageTutorials = here;
     const attach = () => document.querySelectorAll('[data-tutorial]:not([data-tt-done])').forEach((el) => {
         el.setAttribute('data-tt-done', '1');
         const list = forPlaces(items, [el.getAttribute('data-tutorial')]);

@@ -12,14 +12,14 @@
     <meta name="robots" content="noindex">
     <script>/* v29.5: الانتقال الناعم بين الصفحات لو اتلغى (تحويل سريع) مايتسجلش كخطأ */(function(){function q(t){if(!t)return;["ready","finished","updateCallbackDone"].forEach(function(k){try{t[k]&&t[k].catch(function(){})}catch(e){}})}addEventListener("pagereveal",function(e){q(e.viewTransition)});addEventListener("pageswap",function(e){var t=e.viewTransition;q(t);try{var to=e.activation&&e.activation.entry&&e.activation.entry.url;if(t&&(!to||new URL(to).origin!==location.origin))t.skipTransition()}catch(x){}})})();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>الطلاب - Teachers Manager</title>
+    <title>الطلاب — Teachers Manager</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=84">
-    <link rel="stylesheet" href="css/lessons.css?v=84">
-    <link rel="stylesheet" href="css/groups.css?v=84">
+    <link rel="stylesheet" href="css/style.css?v=85">
+    <link rel="stylesheet" href="css/lessons.css?v=85">
+    <link rel="stylesheet" href="css/groups.css?v=85">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -30,6 +30,8 @@
     <style>
         .students-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 1.5rem; }
         .students-grid .empty-state { grid-column: 1 / -1; }
+        /* v53.11 (P1-5): الكمبيوتر الكبير: كروت أعرض ومحتوى في النص */
+        @media (min-width: 1025px) { .students-grid { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; max-width: 1400px; margin-inline: auto; } }
         .link-field { background: #F7F3FA; border: 1px solid #E3D9EC; border-radius: 12px; padding: 0.75rem 0.8rem; }
         .link-field label { display: flex; align-items: center; gap: 0.35rem; font-weight: 700; color: var(--primary); }
         .link-field .lf-icon { display: inline-flex; }
@@ -79,6 +81,7 @@
         .guardian-box > p { margin: 0 0 0.6rem; font-size: 0.82rem; color: var(--text-secondary); line-height: 1.6; }
         .guardian-box .g-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
         .guardian-box .form-group { margin-bottom: 0.7rem; }
+        .g-help { display: block; font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.3rem; line-height: 1.6; }
         @media (max-width: 480px) { .guardian-box .g-grid { grid-template-columns: 1fr; } }
         @media (max-width: 480px) {
             .filters-row select { max-width: 100%; flex: 1; }
@@ -118,8 +121,8 @@
             .student-actions .btn { min-height: 40px; font-size: .84rem; }
         }
     </style>
-    <link rel="stylesheet" href="css/v29.css?v=84">
-    <link rel="stylesheet" href="css/ui.css?v=84">
+    <link rel="stylesheet" href="css/v29.css?v=85">
+    <link rel="stylesheet" href="css/ui.css?v=85">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -131,7 +134,7 @@
 
         <main class="main-content">
             <div id="top-header-root"></div>
-            <script>/* v29.5: الشريط الجانبي/السفلي والهيدر بيظهروا فورًا من آخر نسخة محفوظة (قبل ما ملفات الصفحة تتحمّل) */(function(){try{var c=JSON.parse(localStorage.getItem('tm_shell_v1')||'null');if(!c||!c.nav)return;var p=(location.pathname.split('/').pop()||'dashboard').replace(/\.html$/,'')||'dashboard';var s=document.getElementById('sidebar-root');if(s&&!s.firstChild){s.innerHTML=c.nav;var k=(c.active&&c.active[p])||p,a=s.querySelectorAll('.sidebar-nav a[data-key]');for(var i=0;i<a.length;i++){if(a[i].getAttribute('data-key')===k)a[i].classList.add('active');if(k==='groups'&&a[i].getAttribute('data-key')==='students')a[i].classList.add('active-mobile');}s.setAttribute('data-shell','1');}var h=document.getElementById('top-header-root');if(h&&!h.firstChild&&c.header&&c.header[p]){h.innerHTML=c.header[p];h.setAttribute('data-shell','1');}}catch(e){}})();</script>
+            <script>/* v29.5: الشريط الجانبي/السفلي والهيدر بيظهروا فورًا من آخر نسخة محفوظة (قبل ما ملفات الصفحة تتحمّل) */(function(){try{var c=JSON.parse(localStorage.getItem('tm_shell_v1')||'null');if(!c||!c.nav)return;var p=(location.pathname.split('/').pop()||'dashboard').replace(/\.html$/,'')||'dashboard';var s=document.getElementById('sidebar-root');if(s&&!s.firstChild){s.innerHTML=c.nav;var k=(c.active&&c.active[p])||p,a=s.querySelectorAll('.sidebar-nav a[data-key]');for(var i=0;i<a.length;i++){if(a[i].getAttribute('data-key')===k)a[i].classList.add('active');}s.setAttribute('data-shell','1');}var h=document.getElementById('top-header-root');if(h&&!h.firstChild&&c.header&&c.header[p]){h.innerHTML=c.header[p];h.setAttribute('data-shell','1');}}catch(e){}})();</script>
 
             <div class="page-body">
                 <nav class="people-tabs" aria-label="الطلاب والمجموعات">
@@ -139,7 +142,7 @@
                     <a href="groups.html"><span id="ic-tab-groups" class="icon" style="display:inline-flex"></span> المجموعات</a>
                 </nav>
                 <div class="flex" style="margin-bottom: 1.5rem;">
-                    <h1 class="page-title-dup" style="margin:0;">قائمة الطلاب</h1>
+                    <h2 class="page-title-dup" style="margin:0;">قائمة الطلاب</h2>
                     <!-- v53: رسالة لكل الطلاب (بتظهر في صفحاتهم + تنبيه) -->
                     <button class="btn btn-ghost btn-sm" id="btn-broadcast" type="button" style="margin-inline-start:auto; margin-inline-end:.5rem;">📣 رسالة للكل</button>
                     <!-- v35.3: زرار إضافة واحد بقايمة (كانوا 3 أزرار في سطرين على الموبايل) -->
@@ -229,7 +232,7 @@
                     <p><b>ولي الأمر</b> (اختياري): لو الطالب طفل، التقارير ورسايل الفلوس هتروح لرقم ولي الأمر.</p>
                     <div class="g-grid">
                         <div class="form-group"><label for="guardian-name">اسم ولي الأمر</label><input type="text" id="guardian-name" maxlength="120" placeholder="مثلًا: أم يوسف" autocomplete="off"></div>
-                        <div class="form-group"><label for="guardian-phone">رقم واتساب ولي الأمر</label><input type="tel" id="guardian-phone" dir="ltr" maxlength="40" placeholder="01xxxxxxxxx"></div>
+                        <div class="form-group"><label for="guardian-phone">رقم واتساب ولي الأمر</label><input type="tel" id="guardian-phone" dir="ltr" maxlength="40" placeholder="01xxxxxxxxx" aria-describedby="gp-help"><small class="g-help" id="gp-help">لو ضفت الرقم، تقرير كل حصة بيتبعت لولي الأمر على واتساب بضغطة</small></div>
                     </div>
                 </div>
                 <div class="form-group" id="student-subject-group">
@@ -313,22 +316,22 @@
     <div id="success-toast" style="display:none;"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=84"></script>
+    <script type="module" src="js/config.js?v=85"></script>
     <script type="module">
-        import { Auth } from './js/auth.js?v=84';
-        import { api } from './js/api.js?v=84';
-        import { ErrorHandler, Formatters, toLatinDigits, askChoice } from './js/utils.js?v=84';
-        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=84';
-        import { icon } from './js/icons.js?v=84';
-        import { openStudentAppointments } from './js/student-appointments.js?v=84';
-        import { subjectLabel } from './js/lesson-utils.js?v=84';
-        import { confirmDeleteStudent } from './js/student-actions.js?v=84';
-        import { normalizePhone, whatsappUrl } from './js/billing.js?v=84';
-        import { mountPhoneField, checkPhoneFields, phoneForSave, phoneSearchKeys } from './js/phone.js?v=84';
-        import { isTrial, trialState, trialWhen, localSlot, defaultTrialSlot, bookTrialSlot, bindTrialActions } from './js/trial.js?v=84';
+        import { Auth } from './js/auth.js?v=85';
+        import { api } from './js/api.js?v=85';
+        import { ErrorHandler, Formatters, toLatinDigits, askChoice } from './js/utils.js?v=85';
+        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=85';
+        import { icon } from './js/icons.js?v=85';
+        import { openStudentAppointments } from './js/student-appointments.js?v=85';
+        import { subjectLabel } from './js/lesson-utils.js?v=85';
+        import { confirmDeleteStudent } from './js/student-actions.js?v=85';
+        import { normalizePhone, whatsappUrl } from './js/billing.js?v=85';
+        import { mountPhoneField, checkPhoneFields, phoneForSave, phoneSearchKeys } from './js/phone.js?v=85';
+        import { isTrial, trialState, trialWhen, localSlot, defaultTrialSlot, bookTrialSlot, bindTrialActions } from './js/trial.js?v=85';
 
         renderSidebar('students');
-        renderTopHeader({ title: 'الطلاب', subtitle: 'إدارة كل طلابك من مكان واحد' });
+        renderTopHeader({ title: 'الطلاب', subtitle: 'كل طلابك في مكان واحد' });
         document.getElementById('ic-add-btn').innerHTML = icon('plus', { size: 16 });
         document.getElementById('ic-tab-students').innerHTML = icon('users', { size: 16 });
         document.getElementById('ic-tab-groups').innerHTML = icon('group', { size: 16 });
@@ -426,7 +429,7 @@
             if (urlParams.get('action') === 'bulk') openBulk();
             await loadStudents();
             // v29.8: لو اتضاف/اتعدّل طالب من جهاز تاني القايمة تتحدّث لوحدها (والبحث والفلتر بيفضلوا زي ما هما)
-            import('./js/auto-refresh.js?v=84').then((m) => m.onAppResume(() => loadStudents())).catch(() => { /* تجاهل */ });
+            import('./js/auto-refresh.js?v=85').then((m) => m.onAppResume(() => loadStudents())).catch(() => { /* تجاهل */ });
             const searchTerm = urlParams.get('search');
             if (searchTerm) {
                 document.getElementById('student-search').value = searchTerm;
@@ -661,7 +664,7 @@
         document.getElementById('btn-add-new').addEventListener('click', () => openAdd('normal'));
         document.getElementById('btn-add-trial').addEventListener('click', () => openAdd('trial'));
         document.getElementById('btn-add-bulk').addEventListener('click', openBulk);
-        document.getElementById('btn-broadcast').addEventListener('click', () => import('./js/student-link.js?v=84').then((m) => m.openBroadcast()).catch(() => { /* تجاهل */ }));
+        document.getElementById('btn-broadcast').addEventListener('click', () => import('./js/student-link.js?v=85').then((m) => m.openBroadcast()).catch(() => { /* تجاهل */ }));
         document.getElementById('open-bulk').addEventListener('click', openBulk);
         document.querySelectorAll('[data-close]').forEach(btn => {
             btn.addEventListener('click', () => document.getElementById(btn.dataset.close).classList.remove('active'));
@@ -828,6 +831,6 @@
         // v29: الطالب اتأرشف من رسالة الحذف
         window.addEventListener('tm:student-status', () => loadStudents());
     </script>
-    <script src="js/pwa-install.js?v=84" defer></script>
+    <script src="js/pwa-install.js?v=85" defer></script>
 </body>
 </html>

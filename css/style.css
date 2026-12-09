@@ -165,7 +165,7 @@ input:focus, textarea:focus, select:focus {
     background: #FFFFFF; color: var(--primary); display: flex; align-items: center; justify-content: center;
     font-size: 1.3rem; flex-shrink: 0; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
 }
-.sidebar-logo h1 { color: #fff; font-size: 1.05rem; margin: 0; }
+.sidebar-logo h1, .sidebar-logo .sb-brand { font-weight: 700; color: #fff; font-size: 1.05rem; margin: 0; }
 .sidebar-logo p { color: var(--sidebar-text-muted); font-size: 0.75rem; margin: 0; }
 
 .sidebar-nav { display: flex; flex-direction: column; gap: 0.25rem; flex: 1; }
@@ -253,7 +253,7 @@ input:focus, textarea:focus, select:focus {
     padding: 1rem 2rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem;
     flex-wrap: wrap;
 }
-.top-header .greeting h2 { margin: 0; font-size: 1.15rem; color: var(--text-primary); }
+.top-header .greeting :is(h1,h2,.tm-h-title) { margin: 0; font-size: 1.15rem; color: var(--text-primary); }
 .top-header .greeting p { margin: 0; font-size: 0.82rem; color: var(--text-secondary); }
 .top-header-right { display: flex; align-items: center; gap: 1rem; }
 .search-box {
@@ -405,7 +405,7 @@ input:focus, textarea:focus, select:focus {
     /* تصغير الحشو العام على الشاشات الصغيرة */
     .top-header { padding: 0.85rem 1rem; flex-wrap: nowrap; gap: 0.6rem; }
     .top-header .greeting { flex: 1 1 auto; min-width: 0; }
-    .top-header .greeting h2, .top-header .greeting p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .top-header .greeting :is(h1,h2,.tm-h-title), .top-header .greeting p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .page-body { padding: 1rem; }
     .search-box { min-width: 0; flex: 1; }
     .top-header-right { flex: 0 0 auto; justify-content: flex-end; gap: 0.5rem; }
@@ -446,7 +446,7 @@ input:focus, textarea:focus, select:focus {
 }
 
 @media (max-width: 480px) {
-    .top-header .greeting h2 { font-size: 1rem; }
+    .top-header .greeting :is(h1,h2,.tm-h-title) { font-size: 1rem; }
     .top-header .greeting p { font-size: 0.74rem; }
     .search-box { display: none; }
     .stats-row { grid-template-columns: 1fr 1fr; }
@@ -669,7 +669,7 @@ a.header-help { text-decoration: none; }
 .lesson-item .btn-start, .lesson-item .lesson-actions .btn { min-height: 40px; }
 @media (max-width: 300px) {
     .top-header .greeting p { display: none; }
-    .top-header .greeting h2 { font-size: .95rem; }
+    .top-header .greeting :is(h1,h2,.tm-h-title) { font-size: .95rem; }
     .sidebar-nav a .label { display: none; }
     .top-header-right { gap: .25rem; }
     .header-contact { display: none; }
@@ -697,3 +697,12 @@ a.header-help { text-decoration: none; }
 /* v45: زرار البحث في الهيدر (على الموبايل في الرئيسية بنستخدم خانة البحث الكبيرة بدله) */
 .bell-btn.header-search { font: inherit; cursor: pointer; }
 @media (max-width: 640px) { .bell-btn.header-search.hs-has-box { display: none; } }
+
+/* v53.11 (P1-4) */
+.sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.top-header .greeting .tm-h-title { font-weight: 700; }
+/* v53.11 (P1-2): شريط الموبايل: 5 أزرار، كل زرار 56px على الأقل، والاسم 11px من غير ما يتقص لحد 320px */
+@media (max-width: 900px) {
+    .sidebar-nav a { min-height: 56px; justify-content: center; padding-inline: 0.05rem; }
+    .sidebar-nav a .label { font-size: 11px; overflow: visible; text-overflow: clip; letter-spacing: 0; }
+}

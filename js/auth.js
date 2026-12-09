@@ -7,9 +7,9 @@
  * في كل مكان (وليس window.supabase، لأن هذا الأخير هو مكتبة supabase-js
  * الخام القادمة من الـ CDN وليس عميلاً مهيّأً، وليس لديه خاصية .auth).
  */
-import { CONFIG } from './config.js?v=84';
-import { APIUtils, Storage, ErrorHandler, Validators, toLatinDigits } from './utils.js?v=84';
-import { getFreshSession } from './session.js?v=84';
+import { CONFIG } from './config.js?v=85';
+import { APIUtils, Storage, ErrorHandler, Validators, toLatinDigits } from './utils.js?v=85';
+import { getFreshSession } from './session.js?v=85';
 
 /** fetch بمهلة: على النت الضعيف الدخول/التسجيل مايفضلش يلف للأبد */
 async function fetchWithTimeout(url, options = {}, ms = 12000) {
@@ -298,7 +298,7 @@ export const Auth = {
                 success: false,
                 error: /provider is not enabled|unsupported provider/i.test(msg)
                     ? 'الدخول بجوجل لسه مش متفعّل. ادخل بالإيميل وكلمة السر دلوقتي.'
-                    : authErrorMessage(error, 'مقدرناش نفتح تسجيل الدخول بجوجل. جرّب تاني.')
+                    : authErrorMessage(error, 'مقدرناش نفتح الدخول بجوجل. جرّب تاني.')
             };
         }
     },
@@ -378,7 +378,7 @@ export const Auth = {
             console.error('Login Error:', error);
             const code = String((error && (error.code || error.error_code)) || '');
             const msg = String((error && error.message) || '');
-            let text = 'البريد الإلكتروني أو كلمة المرور غير صحيحة';
+            let text = 'الإيميل أو كلمة المرور مش مظبوطين';
             if (code === 'email_not_confirmed' || /email not confirmed/i.test(msg)) {
                 text = 'لازم تأكّد الإيميل الأول: افتح رسالة التأكيد اللي وصلتك (بص كمان في الـ Spam).';
             } else if (/failed to fetch|network|load failed/i.test(msg)) {
@@ -386,7 +386,7 @@ export const Auth = {
             } else if (/[\u0600-\u06FF]/.test(msg)) {
                 text = msg;
             }
-            return { success: false, error: text, notConfirmed: code === 'email_not_confirmed' || /email not confirmed/i.test(msg) };
+            return { success: false, error: text, badCredentials: text === 'الإيميل أو كلمة المرور مش مظبوطين', notConfirmed: code === 'email_not_confirmed' || /email not confirmed/i.test(msg) };
         }
     },
 
@@ -489,7 +489,7 @@ export const Auth = {
         try { localStorage.removeItem('tm_shell_v1'); } catch (e) { /* تجاهل */ }
         // v29.5: اللي مستني يتبعت يتبعت الأول (بحد أقصى 4 ثواني)، وبعدين نمسح بيانات المدرس المحفوظة للعرض من غير نت
         try {
-            const m = await import('./api.js?v=84');
+            const m = await import('./api.js?v=85');
             if (m.Outbox && m.Outbox.count()) await Promise.race([m.Outbox.flush(), new Promise((r) => setTimeout(r, 4000))]);
             if (m.OfflineCache) m.OfflineCache.clear();
             ['tm_outbox_v1', 'tm_rem_sched_v1', 'tm_rem_shown_v1'].forEach((k) => localStorage.removeItem(k));

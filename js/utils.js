@@ -2,7 +2,7 @@
  * utils.js - دوال مساعدة موحدة للتطبيق
  */
 
-import { CONFIG } from './config.js?v=84';
+import { CONFIG } from './config.js?v=85';
 
 /** أرقام عربية/فارسية (٠١٢ / ۰۱۲) ← أرقام إنجليزية. كيبوردات كتير في مصر بتكتب الأرقام العربي افتراضيًا */
 export function toLatinDigits(value) {
@@ -98,6 +98,17 @@ export const Validators = {
  * تنسيق البيانات (Formatting)
  */
 export const Formatters = {
+    /** v53.11 (P2-3): «9 ديسمبر» في الشهر الحالي، و«9 ديسمبر 2026» غير كده — أرقام لاتيني، بتوقيت القاهرة */
+    dayMonth: (date, now = new Date()) => {
+        if (!date) return '';
+        const d = date instanceof Date ? date : new Date(date);
+        if (Number.isNaN(d.getTime())) return '';
+        const tz = 'Africa/Cairo';
+        const ym = (x) => x.toLocaleDateString('en-CA', { timeZone: tz }).slice(0, 7);
+        const opts = { day: 'numeric', month: 'long', timeZone: tz };
+        if (ym(d) !== ym(now)) opts.year = 'numeric';
+        return d.toLocaleDateString('ar-EG-u-nu-latn', opts);
+    },
     formatDate: (date, locale = 'ar-EG-u-nu-latn') => {
         if (!date) return '';
         const d = new Date(date);
@@ -193,6 +204,32 @@ export const Storage = {
 /**
  * معالجة الأخطاء (Error Handling)
  */
+/**
+ * v53.11 (P2-4): الرسايل الطايرة: النجاح role=status (مؤدب)، الخطأ role=alert، 5 ثواني على الأقل، وفيها زرار قفل
+ */
+function paintToast(div, text, role, duration) {
+    div.setAttribute('role', role);
+    div.setAttribute('aria-live', role === 'alert' ? 'assertive' : 'polite');
+    div.setAttribute('aria-atomic', 'true');
+    div.textContent = text;
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'tm-toast-x';
+    x.setAttribute('aria-label', 'قفل الرسالة');
+    x.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+    x.addEventListener('click', () => { clearTimeout(div._tmTimer); div.style.display = 'none'; });
+    div.appendChild(x);
+    if (!document.getElementById('tm-toast-x-style')) {
+        const st = document.createElement('style');
+        st.id = 'tm-toast-x-style';
+        st.textContent = '.tm-toast-x{background:transparent;border:0;color:inherit;opacity:.85;cursor:pointer;min-width:32px;min-height:32px;display:inline-flex;align-items:center;justify-content:center;margin-inline-start:auto;flex-shrink:0;border-radius:8px}.tm-toast-x:hover{opacity:1;background:rgba(255,255,255,.15)}#error-toast,#success-toast{gap:.5rem;align-items:center}';
+        document.head.appendChild(st);
+    }
+    div.style.display = 'flex';
+    clearTimeout(div._tmTimer);
+    div._tmTimer = setTimeout(() => { div.style.display = 'none'; }, Math.max(5000, Number(duration) || 0));
+}
+
 export const ErrorHandler = {
     getErrorMessage: (error) => {
         const GENERIC = 'حصلت مشكلة. جرّب تاني، ولو فضلت كلّمنا على واتساب.';
@@ -216,23 +253,13 @@ export const ErrorHandler = {
         try { if (window.__tmPlanMsg && window.__tmPlanMsg.text === String(message) && Date.now() - window.__tmPlanMsg.at < 5000) return; } catch (e) { /* تجاهل */ }
         const errorDiv = document.getElementById('error-toast') || createErrorToast();
         message = cleanMsg(message);   // v42: أي كلام تقني مايوصلش للمدرس أبدًا
-        errorDiv.textContent = message;
-        errorDiv.style.display = 'flex';
-        clearTimeout(errorDiv._tmTimer);
-        errorDiv._tmTimer = setTimeout(() => {
-            errorDiv.style.display = 'none';
-        }, duration);
+        paintToast(errorDiv, message, 'alert', duration);
         try { window.dispatchEvent(new CustomEvent('tm:error-shown', { detail: String(message || '').slice(0, 120) })); } catch (e) { /* تجاهل */ }
     },
     
     showSuccess: (message, duration = 3000) => {
         const successDiv = document.getElementById('success-toast') || createSuccessToast();
-        successDiv.textContent = cleanMsg(message, 'تمام ✓');
-        successDiv.style.display = 'flex';
-        clearTimeout(successDiv._tmTimer);
-        successDiv._tmTimer = setTimeout(() => {
-            successDiv.style.display = 'none';
-        }, duration);
+        paintToast(successDiv, cleanMsg(message, 'تمام ✓'), 'status', duration);
     }
 };
 

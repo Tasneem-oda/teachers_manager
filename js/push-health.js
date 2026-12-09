@@ -12,7 +12,7 @@
  *  4) بنبلّغ السيرفر بالحالة (مرة كل يوم أو لما تتغير) ← تقدري تشوفي مين الإشعارات مش واصلاله
  *     من teachers_manager.push_problems قبل ما يشتكي.
  */
-import { api } from './api.js?v=84';
+import { api } from './api.js?v=85';
 
 const REPORT_KEY = 'tm_push_report_v1';
 const BANNER_KEY = 'tm_push_fix_off';
@@ -216,6 +216,7 @@ function showFixBanner(h, requestPermission) {
     if (document.getElementById('tm-push-fix')) return;
     const page = (location.pathname.split('/').pop() || '').replace(/\.html$/, '');
     if (/^(lesson|group-lesson|login|signup|reset-password|index|subscription)$/.test(page)) return;
+    if (lsGet('tm_has_lesson') !== '1') return;   // v53.11 (P0-1): بعد أول حصة محفوظة بس
     // المقفول من المتصفح والآيفون من غير تثبيت: مرة كل 3 أيام بس لو قفله (مانضايقش)، والباقي مرة في اليوم
     const off = Number(lsGet(BANNER_KEY) || 0);
     const wait = ['denied', 'ios-browser', 'unsupported'].includes(h.state) ? 3 * 86400000 : 86400000;

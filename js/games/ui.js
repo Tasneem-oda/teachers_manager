@@ -4,13 +4,14 @@
  *   - الألعاب الجاهزة
  *   - محرّر الألعاب (المدرس يعمل لعبته) + مشاركة لينك مع الطالب
  */
-import { TEMPLATES, templateOf, openGame, gi } from './engine.js?v=84';
-import { PACKS, packGame } from './packs.js?v=84';
-import { surahList, surahAyahs, QURAN_GAMES, buildQuranGame } from './quran.js?v=84';
+import { TEMPLATES, templateOf, openGame, gi } from './engine.js?v=85';
+import { PACKS, packGame } from './packs.js?v=85';
+import { surahList, surahAyahs, QURAN_GAMES, buildQuranGame } from './quran.js?v=85';
+import { withMyRef } from '../promo-line.js?v=85';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let api = null;
-let toast = { ok: (m) => import('../utils.js?v=84').then((u) => u.ErrorHandler.showSuccess(m)), err: (m) => import('../utils.js?v=84').then((u) => u.ErrorHandler.showError(m)) };
+let toast = { ok: (m) => import('../utils.js?v=85').then((u) => u.ErrorHandler.showSuccess(m)), err: (m) => import('../utils.js?v=85').then((u) => u.ErrorHandler.showError(m)) };
 export function setupGamesUi(o) { api = o.api; if (o.toast) toast = o.toast; }
 
 let cssDone = false;
@@ -261,7 +262,7 @@ export async function shareGame(game) {
     try {
         const r = await api.hub('game_share', { id: game.id });
         game.share_code = r.share_code;
-        const url = `${location.origin}/play.html?g=${r.share_code}`;
+        const url = withMyRef(`${location.origin}/play.html?g=${r.share_code}`);   // v53.11 (P0-5)
         const wa = `https://wa.me/?text=${encodeURIComponent(`لعبة "${game.title}"\nالعب من هنا: ${url}`)}`;
         modal('شارك اللعبة مع الطالب', `<p class="gx-help">الطالب يفتح اللينك ويلعب من موبايله على طول (من غير تسجيل). ينفع واجب بعد الحصة كمان.</p>
             <div class="gx-share"><input type="text" readonly value="${esc(url)}" aria-label="لينك اللعبة"><button type="button" class="btn btn-sm" data-copy>نسخ</button></div>

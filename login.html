@@ -12,12 +12,12 @@
     <link rel="canonical" href="https://teachers-manager.online/login">
     <script>/* v29.5: الانتقال الناعم بين الصفحات لو اتلغى (تحويل سريع) مايتسجلش كخطأ */(function(){function q(t){if(!t)return;["ready","finished","updateCallbackDone"].forEach(function(k){try{t[k]&&t[k].catch(function(){})}catch(e){}})}addEventListener("pagereveal",function(e){q(e.viewTransition)});addEventListener("pageswap",function(e){var t=e.viewTransition;q(t);try{var to=e.activation&&e.activation.entry&&e.activation.entry.url;if(t&&(!to||new URL(to).origin!==location.origin))t.skipTransition()}catch(x){}})})();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>تسجيل الدخول - Teachers Manager</title>
+    <title>دخول — Teachers Manager</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=84">
+    <link rel="stylesheet" href="css/style.css?v=85">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -29,7 +29,7 @@
         body { display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 1rem; }
         .login-container { background: var(--card-bg); padding: 2.5rem; border-radius: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border: 1px solid var(--border); width: 100%; max-width: 400px; }
         .login-logo { width: 56px; height: 56px; border-radius: 16px; background: #FFFFFF; color: var(--primary); border: 1px solid var(--border); box-shadow: 0 4px 14px rgba(41, 37, 45, 0.08); display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; }
-        .login-container h2 { color: var(--primary); margin-bottom: 2rem; text-align: center; font-size: 1.6rem; }
+        .login-container h2, .login-container .login-title { color: var(--primary); margin-bottom: 2rem; text-align: center; font-size: 1.6rem; }
         .form-group { margin-bottom: 1.5rem; }
         .form-group label { display: block; margin-bottom: 0.5rem; font-weight: 500; color: var(--text-primary); }
         .form-group input { width: 100%; padding: 0.75rem; margin-bottom: 0; border: 1px solid var(--field-border); border-radius: 8px; font-family: inherit; font-size: 1rem; }
@@ -57,8 +57,8 @@
             .login-container { padding: 1.75rem 1.25rem; }
         }
     </style>
-    <link rel="stylesheet" href="css/v29.css?v=84">
-    <link rel="stylesheet" href="css/ui.css?v=84">
+    <link rel="stylesheet" href="css/v29.css?v=85">
+    <link rel="stylesheet" href="css/ui.css?v=85">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -67,7 +67,7 @@
     <!-- End Google Tag Manager (noscript) -->
     <div class="login-container">
         <div class="login-logo" id="login-logo"></div>
-        <h2>تسجيل الدخول</h2>
+        <h1 class="login-title">دخول</h1>
         <div id="reset-notice" role="status" style="display:none; background:#E8F5E9; color:#4F6F52; padding:0.85rem 1rem; border-radius:8px; margin:-1rem 0 1.5rem; font-size:0.9rem; text-align:center;">تم تغيير كلمة المرور بنجاح. سجّل الدخول بكلمة المرور الجديدة.</div>
         
         <div class="g-wrap" id="google-root"></div>
@@ -95,7 +95,7 @@
         </form>
 
         <div class="forgot-password">
-            <a href="reset-password.html">هل نسيت كلمة المرور؟</a>
+            <a href="reset-password.html">نسيت كلمة المرور؟</a>
         </div>
 
         <div class="divider">أو</div>
@@ -109,12 +109,13 @@
     <div class="oauth-overlay" id="oauth-overlay" hidden><div class="spinner"></div><span>جاري الدخول بحساب جوجل...</span></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=84"></script>
+    <script type="module" src="js/config.js?v=85"></script>
     <script type="module">
-        import { Auth } from './js/auth.js?v=84';
-        import { Validators, ErrorHandler } from './js/utils.js?v=84';
-        import { icon } from './js/icons.js?v=84';
-        import { mountGoogleButton, handleOAuthReturn } from './js/google-auth.js?v=84';
+        import { Auth } from './js/auth.js?v=85';
+        import { Validators, ErrorHandler } from './js/utils.js?v=85';
+        import { icon } from './js/icons.js?v=85';
+        import { mountGoogleButton, handleOAuthReturn } from './js/google-auth.js?v=85';
+        import { setFieldError, clearFieldError, showSummary, clearSummary, focusField, ensureStyle } from './js/field-errors.js?v=85';
 
         document.getElementById('login-logo').innerHTML = icon('graduationCap', { size: 28 });
         if (new URLSearchParams(window.location.search).get('reset') === '1') document.getElementById('reset-notice').style.display = 'block';
@@ -139,29 +140,23 @@
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
 
-            // إخفاء الأخطاء السابقة
+            // v53.11 (P0-4): الأخطاء تحت الحقل نفسه (إطار أحمر + رسالة مقروءة) من غير رسالة طايرة
+            const emailEl = document.getElementById('email');
+            const passEl = document.getElementById('password');
             document.getElementById('emailError').style.display = 'none';
             document.getElementById('passwordError').style.display = 'none';
+            [emailEl, passEl].forEach(clearFieldError);
+            { const old = document.getElementById('login-err'); if (old) old.remove(); }
+            clearSummary(form);
 
-            const email = document.getElementById('email').value.trim();
-            const password = document.getElementById('password').value;
+            const email = emailEl.value.trim();
+            const password = passEl.value;
 
-            // التحقق من البيانات
-            let hasErrors = false;
-
-            if (!email) {
-                document.getElementById('emailError').textContent = 'أدخل البريد الإلكتروني';
-                document.getElementById('emailError').style.display = 'block';
-                hasErrors = true;
-            }
-
-            if (!password) {
-                document.getElementById('passwordError').textContent = 'أدخل كلمة المرور';
-                document.getElementById('passwordError').style.display = 'block';
-                hasErrors = true;
-            }
-
-            if (hasErrors) return;
+            const bad = [];
+            if (!email) { setFieldError(emailEl, 'اكتب الإيميل'); bad.push(emailEl); }
+            else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setFieldError(emailEl, 'الإيميل مكتوب غلط — مثال: name@gmail.com'); bad.push(emailEl); }
+            if (!password) { setFieldError(passEl, 'اكتب كلمة المرور'); bad.push(passEl); }
+            if (bad.length) { showSummary(form, bad.length); focusField(bad[0]); return; }
 
             // عرض حالة التحميل
             submitBtn.disabled = true;
@@ -175,7 +170,13 @@
                 // إعادة توجيه ناجحة
                 window.location.href = 'dashboard.html';
             } else {
-                ErrorHandler.showError(result.error);
+                if (result.badCredentials) { setFieldError(passEl, result.error); focusField(passEl); }
+                else {
+                    ensureStyle();
+                    const p = document.createElement('p');
+                    p.id = 'login-err'; p.className = 'tm-field-err'; p.setAttribute('role', 'alert'); p.textContent = result.error;
+                    submitBtn.insertAdjacentElement('afterend', p);
+                }
                 // v53.10: الإيميل لسه متأكدش: زرار يبعت رسالة التأكيد تاني
                 if (result.notConfirmed && !document.getElementById('resend-confirm')) {
                     const b = document.createElement('button');
@@ -196,6 +197,6 @@
             }
         });
     </script>
-    <script src="js/pwa-install.js?v=84" defer></script>
+    <script src="js/pwa-install.js?v=85" defer></script>
 </body>
 </html>

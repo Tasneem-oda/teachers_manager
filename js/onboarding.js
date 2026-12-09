@@ -7,10 +7,10 @@
  * بعد الثلاثة: رسالة احتفال مرة واحدة + اقتراحات اختيارية.
  */
 
-import { api } from './api.js?v=84';
-import { Formatters } from './utils.js?v=84';
-import { openStudentAppointments } from './student-appointments.js?v=84';
-import { setLessonsCount } from './guide.js?v=84';
+import { api } from './api.js?v=85';
+import { Formatters } from './utils.js?v=85';
+import { openStudentAppointments } from './student-appointments.js?v=85';
+import { setLessonsCount } from './guide.js?v=85';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 const LS = {
@@ -31,8 +31,8 @@ function stepsFrom(status) {
         {
             key: 'student', done: (Number(s.students) || 0) > 0,
             title: 'أضف أول طالب',
-            sub: 'الاسم بس يكفي. باقي البيانات تقدر تكمّلها بعدين.',
-            cta: 'أضف أول طالب', href: 'students.html?action=add&onboarding=1'
+            sub: 'دقيقة واحدة، وبعدها نقدر نسجل أول حصة',
+            cta: 'أضف طالب', href: 'students.html?action=add&onboarding=1'
         },
         {
             key: 'schedule', done: (Number(s.schedules) || 0) > 0,
@@ -57,10 +57,10 @@ function checklistHtml(steps) {
     const n = idx + 1;
     return `<div class="ob-card ob-one" role="region" aria-label="خطوات البداية">
         <div class="ob-top">
-            <span class="ob-count">الخطوة ${n} من ${steps.length}</span>
+            <span class="ob-count" aria-hidden="true">${doneCount} من ${steps.length}</span>
             <div class="ob-bar" role="progressbar" aria-valuenow="${doneCount}" aria-valuemin="0" aria-valuemax="${steps.length}" aria-label="${doneCount} من ${steps.length} خطوات خلصت"><span style="width:${Math.round(((doneCount) / steps.length) * 100)}%"></span></div>
         </div>
-        <h3>${esc(s.title)}</h3>
+        <h3>الخطوة ${n} من ${steps.length} — ${esc(s.title)}</h3>
         <p>${esc(s.sub)}</p>
         <div class="ob-actions">
             <button type="button" class="btn" data-ob-step="${idx}">${esc(s.cta)}</button>

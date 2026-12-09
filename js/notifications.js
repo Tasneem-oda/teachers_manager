@@ -33,10 +33,10 @@
  * كل جزء بيفشل بصمت (من غير ما يكسر باقي الصفحة) لو لسه معمولش الإعداد بتاعه.
  * ============================================================================
  */
-import { CONFIG } from './config.js?v=84';
-import { Auth } from './auth.js?v=84';
-import { api } from './api.js?v=84';
-import { ErrorHandler } from './utils.js?v=84';
+import { CONFIG } from './config.js?v=85';
+import { Auth } from './auth.js?v=85';
+import { api } from './api.js?v=85';
+import { ErrorHandler } from './utils.js?v=85';
 
 const PROMPT_DISMISS_KEY = 'tm_notif_prompt_dismissed';
 const BADGE_CACHE_KEY = 'tm_notif_badge_cache_v1';
@@ -144,7 +144,7 @@ async function initAndLinkTeacher() {
             // v32: لو الاشتراك اتغيّر بعدين (اتلغى/رجع) السيرفر يعرف على طول
             if (ps && typeof ps.addEventListener === 'function') {
                 ps.addEventListener('change', () => {
-                    import('./push-health.js?v=84').then(async (m) => m.reportPushStatus(await m.checkPushHealth())).catch(() => { /* تجاهل */ });
+                    import('./push-health.js?v=85').then(async (m) => m.reportPushStatus(await m.checkPushHealth())).catch(() => { /* تجاهل */ });
                 });
             }
         } catch (e) { /* تجاهل */ }
@@ -161,7 +161,7 @@ async function initAndLinkTeacher() {
                         return;
                     }
                     if (data.tm_sound === true || data.tm_sound === 'true') {
-                        import('./reminder-settings.js?v=84').then((m) => m.playReminderSound()).catch(() => { /* تجاهل */ });
+                        import('./reminder-settings.js?v=85').then((m) => m.playReminderSound()).catch(() => { /* تجاهل */ });
                     }
                 } catch (e) { /* تجاهل */ }
             });
@@ -195,6 +195,8 @@ function promptKind() {
 function showEnablePrompt() {
     if (document.getElementById('tm-notif-banner')) return;
     if (NO_PROMPT_PAGES.test(PAGE_NAME())) return;   // مانقاطعش الحصة نفسها
+    // v53.11 (P0-1): بانر التنبيهات بعد أول حصة محفوظة بس (العلامة دي بتتكتب من عدد الحصص في قاعدة البيانات أو بعد حفظ حصة)
+    try { if (localStorage.getItem('tm_has_lesson') !== '1') return; } catch (e) { return; }
 
     try {
         if (sessionStorage.getItem(PROMPT_DISMISS_KEY) === '1') return;
@@ -255,8 +257,8 @@ function showEnablePrompt() {
             #tm-notif-banner .tm-notif-btn-enable:hover { background: var(--primary-hover, #3F304D); }
             #tm-notif-banner .tm-notif-btn-dismiss {
                 background: transparent; color: var(--text-secondary, #716A74); border: none;
-                font-size: 1.1rem; line-height: 1; cursor: pointer; padding: 0.4rem;
-                min-width: 40px; min-height: 40px; border-radius: 10px;
+                font: inherit; font-size: 0.85rem; font-weight: 600; line-height: 1; cursor: pointer; padding: 0.4rem 0.6rem;
+                min-width: 44px; min-height: 44px; border-radius: 10px;
             }
             @media (max-width: 480px) { #tm-notif-banner .tm-notif-desc { display: none; } }
         `;
@@ -264,7 +266,7 @@ function showEnablePrompt() {
     }
 
     const TEXT = {
-        default: { ic: '🔔', t: 'فعّل تنبيهات الحصص', d: 'عشان يوصلك تذكير قبل كل حصة، وتنبيه الصبح بحصص النهارده — حتى والبرنامج مقفول.', b: 'فعّل التنبيهات' },
+        default: { ic: '🔔', t: 'فعّل تنبيهات الحصص — هنفكرك قبل الحصة بـ 15 دقيقة', d: '', b: 'فعّل التنبيهات' },
         ios: { ic: '📲', t: 'ثبّت البرنامج عشان التنبيهات توصلك', d: 'على الآيفون التنبيهات بتشتغل بس لما تفتح البرنامج من أيقونته على الشاشة الرئيسية.', b: 'إزاي أثبّته؟' },
         denied: { ic: '🔕', t: 'التنبيهات مقفولة على الجهاز ده', d: 'مش هيوصلك تذكير قبل الحصص. افتحها من إعدادات الموقع في المتصفح.', b: 'إزاي أفتحها؟' }
     }[kind];
@@ -275,11 +277,11 @@ function showEnablePrompt() {
         <div class="tm-notif-icon">${TEXT.ic}</div>
         <div class="tm-notif-text">
             <p class="tm-notif-title">${TEXT.t}</p>
-            <p class="tm-notif-desc">${TEXT.d}</p>
+            ${TEXT.d ? `<p class="tm-notif-desc">${TEXT.d}</p>` : ''}
         </div>
         <div class="tm-notif-actions">
             <button type="button" class="tm-notif-btn-enable" id="tm-notif-enable-btn">${TEXT.b}</button>
-            <button type="button" class="tm-notif-btn-dismiss" id="tm-notif-dismiss-btn" aria-label="إغلاق">✕</button>
+            <button type="button" class="tm-notif-btn-dismiss" id="tm-notif-dismiss-btn">بعدين</button>
         </div>
     `;
     document.body.appendChild(banner);
@@ -1007,7 +1009,7 @@ export async function initPushNotifications() {
 
         // v32: فحص إن الإشعارات واصلة فعلًا (مش بس إن الإذن متاح) + إصلاح تلقائي + تبليغ السيرفر
         setTimeout(() => {
-            import('./push-health.js?v=84').then((m) => m.runPushHealth({ requestPermission })).catch(() => { /* تجاهل */ });
+            import('./push-health.js?v=85').then((m) => m.runPushHealth({ requestPermission })).catch(() => { /* تجاهل */ });
         }, 5000);
     } catch (e) {
         // فشل تفعيل الإشعارات مش المفروض يوقف استخدام باقي البرنامج
