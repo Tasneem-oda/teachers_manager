@@ -15,9 +15,9 @@
  *   وأي event بيتعمله push في dataLayer في أي مكان في البرنامج.
  */
 
-import { CONFIG } from './config.js?v=86';
-import { APIUtils } from './utils.js?v=86';
-import { getFreshSession } from './session.js?v=86';
+import { CONFIG } from './config.js?v=87';
+import { APIUtils } from './utils.js?v=87';
+import { getFreshSession } from './session.js?v=87';
 
 const QUEUE_KEY = 'tm_track_queue_v1';
 const SESSION_KEY = 'tm_track_session';

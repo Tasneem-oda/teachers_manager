@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=86">
+    <link rel="stylesheet" href="css/style.css?v=87">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -25,12 +25,12 @@
     <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#4B3A5A">
-    <link rel="stylesheet" href="css/lessons.css?v=86">
-    <link rel="stylesheet" href="css/books.css?v=86">
+    <link rel="stylesheet" href="css/lessons.css?v=87">
+    <link rel="stylesheet" href="css/books.css?v=87">
     <style>body { margin: 0; }</style>
-    <link rel="stylesheet" href="css/v29.css?v=86">
-    <link rel="stylesheet" href="css/ui.css?v=86">
-    <link rel="stylesheet" href="css/viewer.css?v=86">
+    <link rel="stylesheet" href="css/v29.css?v=87">
+    <link rel="stylesheet" href="css/ui.css?v=87">
+    <link rel="stylesheet" href="css/viewer.css?v=87">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -320,33 +320,33 @@
     </style>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=86"></script>
+    <script type="module" src="js/config.js?v=87"></script>
     <script type="module">
-        import { normalizeLink, openMeetLink, showMeetBar, openedRecently, installMeetLinks } from './js/meet-link.js?v=86';
-        import { Auth } from './js/auth.js?v=86';
-        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=86';
-        import { api } from './js/api.js?v=86';
-        import { ErrorHandler, Formatters, uuidv4, toLatinDigits, askChoice } from './js/utils.js?v=86';
-        import { icon } from './js/icons.js?v=86';
+        import { normalizeLink, openMeetLink, showMeetBar, openedRecently, installMeetLinks } from './js/meet-link.js?v=87';
+        import { Auth } from './js/auth.js?v=87';
+        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=87';
+        import { api } from './js/api.js?v=87';
+        import { ErrorHandler, Formatters, uuidv4, toLatinDigits, askChoice } from './js/utils.js?v=87';
+        import { icon } from './js/icons.js?v=87';
         import {
             subjectLabel, ratingFieldLabels, RATINGS, HOMEWORK_STATUS, relativeDay, localDateISO, localTimeISO,
             formatDuration, minutesText, LessonDraft, lessonHasContent, lessonDetailsHtml, nextOccurrence, formatNextOccurrence,
             normalizeLesson, isAbsenceRow, attendanceInfo, lessonDay, deviceMsToDateISO, serverTimeToDateISO
-        } from './js/lesson-utils.js?v=86';
-        import { openAttendanceModal } from './js/attendance.js?v=86';
-        import { showTips, dismissTip } from './js/tips.js?v=86';
-        import { computeBilling, billingCardHtml, bindBillingActions, billingBadge, lessonsText, liveBillingInfo, whatsappUrl, normalizePhone, parentPhone } from './js/billing.js?v=86';
-        import { LiveLesson, timeState, notifyLiveLessonChanged } from './js/live-lesson.js?v=86';
-        import { occursOn, timeToMinutes, formatClock12 } from './js/calendar-utils.js?v=86';
-        import { openBookViewer, Shelf } from './js/book-viewer.js?v=86';
-        import { openMushafTab, wantsMushaf, mushafTileHtml } from './js/mushaf-link.js?v=86';
-        import { lessonSubject } from './js/lesson-subject.js?v=86';
-        import { openLessonReport, buildLessonReport } from './js/report.js?v=86';
-        import { isTrial, trialCardHtml, bindTrialActions } from './js/trial.js?v=86';
-        import { openWhiteboard } from './js/whiteboard.js?v=86';
-        import { markLessonSaved } from './js/guide.js?v=86';
-        import { setFieldError, clearFieldError, showSummary, clearSummary, focusField } from './js/field-errors.js?v=86';
-        import { LessonRecorder, recordingSupported, explainRecordingOnce, showRecordingReady, openRecordingLinkModal, formatDuration as recDuration } from './js/recording.js?v=86';
+        } from './js/lesson-utils.js?v=87';
+        import { openAttendanceModal } from './js/attendance.js?v=87';
+        import { showTips, dismissTip } from './js/tips.js?v=87';
+        import { computeBilling, billingCardHtml, bindBillingActions, billingBadge, lessonsText, liveBillingInfo, whatsappUrl, normalizePhone, parentPhone } from './js/billing.js?v=87';
+        import { LiveLesson, timeState, notifyLiveLessonChanged } from './js/live-lesson.js?v=87';
+        import { occursOn, timeToMinutes, formatClock12 } from './js/calendar-utils.js?v=87';
+        import { openBookViewer, Shelf } from './js/book-viewer.js?v=87';
+        import { openMushafTab, wantsMushaf, mushafTileHtml } from './js/mushaf-link.js?v=87';
+        import { lessonSubject } from './js/lesson-subject.js?v=87';
+        import { openLessonReport, buildLessonReport, studentPortalUrl, reportLinkWanted } from './js/report.js?v=87';
+        import { isTrial, trialCardHtml, bindTrialActions } from './js/trial.js?v=87';
+        import { openWhiteboard } from './js/whiteboard.js?v=87';
+        import { markLessonSaved } from './js/guide.js?v=87';
+        import { setFieldError, clearFieldError, showSummary, clearSummary, focusField } from './js/field-errors.js?v=87';
+        import { LessonRecorder, recordingSupported, explainRecordingOnce, showRecordingReady, openRecordingLinkModal, formatDuration as recDuration } from './js/recording.js?v=87';
 
         renderSidebar('students');
         renderTopHeader({ level: 2, title: 'الحصة', subtitle: 'ابدأ الحصة وتابعها وسجّلها في مكان واحد', showSearch: false });
@@ -618,7 +618,7 @@
             $('ai-chat-input').placeholder = subjCfg.ai.placeholder;
             document.body.dataset.subject = subjCfg.key;
             // «الواجب بالتفصيل» بلغة المادة (كان بيظهر قبل بداية الحصة بس، دلوقتي في التسجيل اليدوي والتعديل كمان)
-            import('./js/hw-builder.js?v=86').then((m) => m.mountHomeworkBuilder($('f-homework'), { subject: student && student.subject })).catch(() => { /* تجاهل */ });
+            import('./js/hw-builder.js?v=87').then((m) => m.mountHomeworkBuilder($('f-homework'), { subject: student && student.subject })).catch(() => { /* تجاهل */ });
             // اختصارات سريعة تحت «ماذا تم في الحصة» بلغة المادة
             let quick = $('ls-quick');
             if (!quick) {
@@ -644,7 +644,7 @@
             // التقرير بالصوت (مرة واحدة)
             if (!window.__lvMounted) {
                 window.__lvMounted = true;
-                import('./js/lesson-voice.js?v=86').then((m) => m.mountLessonVoice({
+                import('./js/lesson-voice.js?v=87').then((m) => m.mountLessonVoice({
                     anchor: $('f-content').closest('.ls-block'),
                     fields: { content: $('f-content'), homework: $('f-homework'), next: $('f-next'), performance: $('f-performance'), notes: $('f-notes') },
                     labels: () => ratingFieldLabels(student && student.subject),
@@ -688,7 +688,7 @@
             mode = null;
             stopTimer();
             // v33: "الواجب بالتفصيل" (حفظ/مراجعة/تلاوة + السورة + من/إلى)
-            import('./js/hw-builder.js?v=86').then((m) => m.mountHomeworkBuilder($('f-homework'), { subject: student && student.subject })).catch(() => { /* تجاهل */ });
+            import('./js/hw-builder.js?v=87').then((m) => m.mountHomeworkBuilder($('f-homework'), { subject: student && student.subject })).catch(() => { /* تجاهل */ });
             unpublishLive();
             $('r-name').textContent = student.name || 'بدون اسم';
             const sub = [`<span>${icon('bookOpen', { size: 14 })} ${esc(subjectLabel(student.subject))}</span>`];
@@ -955,7 +955,7 @@
         try { document.querySelector('#btn-game .ic-game').innerHTML = icon('gamepad', { size: 16 }); } catch (e) { /* تجاهل */ }
         $('btn-game').addEventListener('click', async () => {
             try {
-                const m = await import('./js/games/picker.js?v=86');
+                const m = await import('./js/games/picker.js?v=87');
                 m.openGamePicker({ api, subject: student && student.subject, toast: { ok: (t) => ErrorHandler.showSuccess(t), err: (e) => ErrorHandler.showError(ErrorHandler.getErrorMessage(e)) } });
             } catch (e) { ErrorHandler.showError('الألعاب ماتحمّلتش. اتأكد من النت وجرّب تاني.'); }
         });
@@ -1423,7 +1423,7 @@
                     await api.saveTeacherSettings({ remind_before_minutes: v === 'none' ? null : Number(v), reminders_configured: true });
                     box.dataset.answered = '1';
                     box.innerHTML = `<strong>${icon('checkCircle', { size: 17 })} تمام!</strong><span>${v === 'none' ? 'هيوصلك ملخص الصبح بس.' : `هنفكرك ${v === '60' ? 'قبل كل حصة بساعة' : 'قبل كل حصة بنص ساعة'}.`} تقدر تغيّره من الإعدادات.</span>`;
-                    try { const { requestPermission } = await import('./js/notifications.js?v=86'); await requestPermission(); } catch (er) { /* تجاهل */ }
+                    try { const { requestPermission } = await import('./js/notifications.js?v=87'); await requestPermission(); } catch (er) { /* تجاهل */ }
                     done();
                 } catch (err) {
                     msg.textContent = '';
@@ -1458,11 +1458,15 @@
                 ${saved0.lessonId ? `<button type="button" class="btn btn-sm btn-ghost lh-recbtn" id="btn-lesson-rec">${icon('video', { size: 15 })} ضيف لينك تسجيل الحصة</button>` : ''}`;
             const saved = lastSaved;
             $('btn-lesson-report').addEventListener('click', () => openLessonReport({ student, fields: saved.fields, date: saved.date, recordingUrl: saved.recordingUrl || '', lessonNumber: saved.lessonNumber, prevHomework: saved.prevHomework, billing: saved.billing }));
+            // v54.1: نجهّز رابط متابعة الطالب من دلوقتي عشان النسخ يبقى فوري
+            try { if (reportLinkWanted(student.id)) studentPortalUrl(student.id); } catch (e) { /* تجاهل */ }
             const copyBtn = $('btn-lesson-copy');
             if (copyBtn) copyBtn.addEventListener('click', async () => {
                 let ref = '';
                 try { const raw = localStorage.getItem('auth_session'); ref = String(((raw && JSON.parse(raw)) || {}).user_id || '').replace(/-/g, '').slice(0, 8); } catch (e) { /* تجاهل */ }
-                const text = buildLessonReport(student, saved.fields, { date: saved.date, recordingUrl: saved.recordingUrl || '', lessonNumber: saved.lessonNumber, prevHomework: saved.prevHomework, billing: saved.billing, refCode: ref });
+                // v54.1: التقرير فيه رابط متابعة الطالب (لو المدرس ماشالوش قبل كده)
+                const portalUrl = reportLinkWanted(student.id) ? await studentPortalUrl(student.id) : '';
+                const text = buildLessonReport(student, saved.fields, { date: saved.date, recordingUrl: saved.recordingUrl || '', lessonNumber: saved.lessonNumber, prevHomework: saved.prevHomework, billing: saved.billing, refCode: ref, portalUrl });
                 try { await navigator.clipboard.writeText(text); ErrorHandler.showSuccess('اتنسخ — الصقه في واتساب'); }
                 catch (e) { openLessonReport({ student, fields: saved.fields, date: saved.date, recordingUrl: saved.recordingUrl || '', lessonNumber: saved.lessonNumber, prevHomework: saved.prevHomework, billing: saved.billing }); }
             });
@@ -2258,6 +2262,6 @@
             }
         });
         </script>
-    <script src="js/pwa-install.js?v=86" defer></script>
+    <script src="js/pwa-install.js?v=87" defer></script>
 </body>
 </html>

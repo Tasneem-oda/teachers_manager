@@ -7,9 +7,9 @@
  *  - اتجاه واحد (أمان الأطفال): الطالب بيشوف ويقرا بس، مابيبعتش رسايل
  *  - ملاحظات المدرس الخاصة على الحصص مابتظهرش هنا
  */
-import { CONFIG } from './config.js?v=86';
-import { normalizeLink } from './meet-link.js?v=86';
-import { subjectRatingLabels } from './lesson-subject.js?v=86';
+import { CONFIG } from './config.js?v=87';
+import { normalizeLink } from './meet-link.js?v=87';
+import { subjectRatingLabels } from './lesson-subject.js?v=87';
 
 const API = `${CONFIG.N8N_WEBHOOK_BASE}/student-public`;
 const LINKS_KEY = 'tm_sd_links';

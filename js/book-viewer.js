@@ -10,15 +10,15 @@
  * + زر شات صغير بيفتح نافذة أسئلة عن الكتاب ده بالذات، والاستشهادات فيها بتفتح مكانها هنا.
  */
 
-import { icon } from './icons.js?v=86';
-import { cleanMsg, ErrorHandler } from './utils.js?v=86';
-import { openMushafTab } from './mushaf-link.js?v=86';
-import { isQuranTeacher } from './subjects.js?v=86';
-import { CONFIG } from './config.js?v=86';
-import { loadPdfJs, pdfDocumentParams, loadDocxPreview, loadPptxPreview, loadJsZip, loadStyle, CDN, repairPdfBytes } from './book-libs.js?v=86';
-import { detectDir } from './book-chunker.js?v=86';
-import { BookChat } from './book-chat.js?v=86';
-import { PresentTools } from './present-tools.js?v=86';
+import { icon } from './icons.js?v=87';
+import { cleanMsg, ErrorHandler } from './utils.js?v=87';
+import { openMushafTab } from './mushaf-link.js?v=87';
+import { isQuranTeacher } from './subjects.js?v=87';
+import { CONFIG } from './config.js?v=87';
+import { loadPdfJs, pdfDocumentParams, loadDocxPreview, loadPptxPreview, loadJsZip, loadStyle, CDN, repairPdfBytes } from './book-libs.js?v=87';
+import { detectDir } from './book-chunker.js?v=87';
+import { BookChat } from './book-chat.js?v=87';
+import { PresentTools } from './present-tools.js?v=87';
 
 const ZOOM_STEPS = [0.5, 0.67, 0.8, 1, 1.25, 1.5, 2, 2.5, 3];
 const TYPE_LABEL = { pdf: 'PDF', docx: 'Word', pptx: 'PowerPoint', txt: 'نص', image: 'صورة' };
