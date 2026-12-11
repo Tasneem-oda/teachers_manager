@@ -6,14 +6,15 @@
  * لو فيه حصة جارية (lessonId) بتتحوّل هي نفسها لغياب بدل ما يتعمل صف جديد.
  */
 
-import { api } from './api.js?v=87';
-import { Formatters, ErrorHandler } from './utils.js?v=87';
-import { uuidv4 } from './utils.js?v=87';
-import { icon } from './icons.js?v=87';
-import { localDateISO, addDaysISO as addDaysFromToday } from './lesson-utils.js?v=87';
-import { whatsappUrl, parentPhone, noPhoneHint } from './billing.js?v=87';
-import { saveWithConflictCheck } from './groups-utils.js?v=87';
-import { DAY_NAMES, formatClock12, timeToMinutes } from './calendar-utils.js?v=87';
+import { api } from './api.js?v=88';
+import { Formatters, ErrorHandler } from './utils.js?v=88';
+import { uuidv4 } from './utils.js?v=88';
+import { icon } from './icons.js?v=88';
+import { localDateISO, addDaysISO as addDaysFromToday } from './lesson-utils.js?v=88';
+import { whatsappUrl, parentPhone, noPhoneHint } from './billing.js?v=88';
+import { saveWithConflictCheck } from './groups-utils.js?v=88';
+import { DAY_NAMES, formatClock12, timeToMinutes } from './calendar-utils.js?v=88';
+import { timeNoteFor } from './student-tz.js?v=88';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 
@@ -216,7 +217,9 @@ export function openAttendanceModal(opts) {
         const st = res.student || {};
         const first = String(st.name || studentName || '').split(' ')[0];
         const when = `${dayLabel(newDate)} الساعة ${formatClock12(timeToMinutes(newTime))}`;
-        const msg = `السلام عليكم 🌸\n${mode === 'always' ? `ميعاد حصة ${first} اتغير وبقى كل ${DAY_NAMES[new Date(newDate + 'T12:00:00').getDay()]} الساعة ${formatClock12(timeToMinutes(newTime))}، أول مرة ${dayLabel(newDate)}.` : `حصة ${first} اتأجلت لـ ${when}.`}${st.lesson_link ? `\nلينك الحصة: ${st.lesson_link}` : ''}\nشكرًا 🌷`;
+        // v54.2: لو الطالب في بلد توقيتها غير مصر (من رقم ولي الأمر) نكتب الميعاد بتوقيته كمان
+        const tzNote = timeNoteFor(parentPhone(st), newDate, newTime, { weekly: mode === 'always' });
+        const msg = `السلام عليكم 🌸\n${mode === 'always' ? `ميعاد حصة ${first} اتغير وبقى كل ${DAY_NAMES[new Date(newDate + 'T12:00:00').getDay()]} الساعة ${formatClock12(timeToMinutes(newTime))}${tzNote ? ` بتوقيت مصر${tzNote}` : ''}، أول مرة ${dayLabel(newDate)}.` : `حصة ${first} اتأجلت لـ ${when}${tzNote ? ` بتوقيت مصر${tzNote}` : ''}.`}${st.lesson_link ? `\nلينك الحصة: ${st.lesson_link}` : ''}\nشكرًا 🌷`;
         pp.hidden = true;
         const box = $('.att-pp-done');
         box.hidden = false;

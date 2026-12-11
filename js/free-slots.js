@@ -4,12 +4,13 @@
  *  - openFreeSlots(): مواعيد فاضية من جدوله (الأيام الجاية) يختار منها وينسخها/يبعتها للطالب يختار
  *  - computeFreeSlots(): الحساب نفسه (من غير واجهة) عشان يتجرب
  */
-import { icon } from './icons.js?v=87';
-import { ErrorHandler, Formatters } from './utils.js?v=87';
-import { toWhatsApp } from './phone.js?v=87';
+import { icon } from './icons.js?v=88';
+import { ErrorHandler, Formatters } from './utils.js?v=88';
+import { toWhatsApp } from './phone.js?v=88';
+import { timeNoteFor } from './student-tz.js?v=88';
 const whatsappUrl = (phone, text) => { const n = toWhatsApp(phone); const q = text ? `?text=${encodeURIComponent(text)}` : ''; return `https://wa.me/${n || ''}${q}`; };
-import { cachedPrefs, getPrefs, savePrefs } from './prefs.js?v=87';
-import { DAY_NAMES, itemsOn, lessonItem, eventItem, minutesToTime, formatClock12, addDays, isoDate } from './calendar-utils.js?v=87';
+import { cachedPrefs, getPrefs, savePrefs } from './prefs.js?v=88';
+import { DAY_NAMES, itemsOn, lessonItem, eventItem, minutesToTime, formatClock12, addDays, isoDate } from './calendar-utils.js?v=88';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 const toMin = (t) => { const [h, m] = String(t || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
@@ -68,9 +69,15 @@ export function computeFreeSlots({ items = [], workHours = [], slot = 60, from =
 }
 
 /** نص الرسالة اللي بتتبعت للطالب/ولي الأمر */
-export function slotsMessage(slots, { name = '' } = {}) {
-    const lines = slots.map((s) => `• ${dayLabel(s.date)} الساعة ${formatClock12(s.start)}`);
-    return [`السلام عليكم${name ? ` ${name}` : ''} 🌸`, 'دي المواعيد المتاحة عندي للحصة:', ...lines, '', 'اختار الميعاد اللي يناسبك وابعتلي 🙏'].join('\n');
+export function slotsMessage(slots, { name = '', phone = '' } = {}) {
+    // v54.2: لو الطالب في بلد توقيتها غير مصر نكتب كل ميعاد بتوقيته كمان
+    let abroad = false;
+    const lines = slots.map((s) => {
+        const note = phone ? timeNoteFor(phone, s.date instanceof Date ? isoDate(s.date) : String(s.date).slice(0, 10), minutesToTime(s.start)) : '';
+        if (note) abroad = true;
+        return `• ${dayLabel(s.date)} الساعة ${formatClock12(s.start)}${note}`;
+    });
+    return [`السلام عليكم${name ? ` ${name}` : ''} 🌸`, `دي المواعيد المتاحة عندي للحصة${abroad ? ' (بتوقيت مصر)' : ''}:`, ...lines, '', 'اختار الميعاد اللي يناسبك وابعتلي 🙏'].join('\n');
 }
 
 // ------------------------------------------------------------------ واجهة
@@ -169,7 +176,7 @@ export function openWorkHours({ onSaved } = {}) {
 
 /** عناصر الجدول من الخادم (للصفحات اللي مافيهاش الجدول محمّل) */
 async function loadItems() {
-    const { api } = await import('./api.js?v=87');
+    const { api } = await import('./api.js?v=88');
     const [st, sc, ev] = await Promise.all([
         api.getAllStudents().catch(() => ({ students: [] })),
         api.getSchedules(),
@@ -214,7 +221,7 @@ export async function openFreeSlots({ items = null, onUse = null, name = '', pho
     const chosen = () => slots.filter((s, i) => box.querySelector(`[data-si="${i}"]`)?.checked);
     const updWa = () => {
         const list = chosen();
-        const msg = slotsMessage(list.length ? list : slots.slice(0, 6), { name });
+        const msg = slotsMessage(list.length ? list : slots.slice(0, 6), { name, phone });
         box.querySelector('[data-fsl="wa"]').href = whatsappUrl(phone, msg);
         const n = list.length;
         box.querySelector('[data-fsl="copy"]').lastChild.textContent = n ? ` انسخ ${n === 1 ? 'الميعاد' : `الـ ${n} مواعيد`}` : ' انسخ المواعيد';
@@ -246,7 +253,7 @@ export async function openFreeSlots({ items = null, onUse = null, name = '', pho
         if (b.dataset.fsl === 'copy') {
             const list = chosen();
             if (!list.length) { ErrorHandler.showError('علّم على ميعاد واحد على الأقل.'); return; }
-            const text = slotsMessage(list, { name });
+            const text = slotsMessage(list, { name, phone });
             try { await navigator.clipboard.writeText(text); ErrorHandler.showSuccess('اتنسخت المواعيد ✓ ابعتها للطالب'); } catch (er) {
                 const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
                 try { document.execCommand('copy'); ErrorHandler.showSuccess('اتنسخت المواعيد ✓'); } catch (er2) { ErrorHandler.showError('مقدرناش ننسخ، انسخها بإيدك.'); }

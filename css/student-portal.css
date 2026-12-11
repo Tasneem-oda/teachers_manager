@@ -287,3 +287,6 @@ button { font: inherit; color: inherit; }
 .sp-slots b { display: block; font-size: .95rem; }
 .sp-slots small { color: var(--mute); font-size: .8rem; }
 .sp-small { font-size: .82rem; margin-top: 10px; }
+/* v54.2: المواعيد بتوقيت الطالب */
+.sp-tz { margin: 0 0 12px; padding: 9px 12px; border-radius: 14px; background: #EEF6FA; color: #0F4C63; font-size: .86rem; line-height: 1.7; }
+.sp-hero-src { margin: -8px 0 12px; font-size: .84rem; color: var(--muted, #6B6470); }
