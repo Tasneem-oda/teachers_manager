@@ -4,12 +4,12 @@
  *  - openFreeSlots(): مواعيد فاضية من جدوله (الأيام الجاية) يختار منها وينسخها/يبعتها للطالب يختار
  *  - computeFreeSlots(): الحساب نفسه (من غير واجهة) عشان يتجرب
  */
-import { icon } from './icons.js?v=85';
-import { ErrorHandler, Formatters } from './utils.js?v=85';
-import { toWhatsApp } from './phone.js?v=85';
+import { icon } from './icons.js?v=86';
+import { ErrorHandler, Formatters } from './utils.js?v=86';
+import { toWhatsApp } from './phone.js?v=86';
 const whatsappUrl = (phone, text) => { const n = toWhatsApp(phone); const q = text ? `?text=${encodeURIComponent(text)}` : ''; return `https://wa.me/${n || ''}${q}`; };
-import { cachedPrefs, getPrefs, savePrefs } from './prefs.js?v=85';
-import { DAY_NAMES, itemsOn, lessonItem, eventItem, minutesToTime, formatClock12, addDays, isoDate } from './calendar-utils.js?v=85';
+import { cachedPrefs, getPrefs, savePrefs } from './prefs.js?v=86';
+import { DAY_NAMES, itemsOn, lessonItem, eventItem, minutesToTime, formatClock12, addDays, isoDate } from './calendar-utils.js?v=86';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 const toMin = (t) => { const [h, m] = String(t || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
@@ -169,7 +169,7 @@ export function openWorkHours({ onSaved } = {}) {
 
 /** عناصر الجدول من الخادم (للصفحات اللي مافيهاش الجدول محمّل) */
 async function loadItems() {
-    const { api } = await import('./api.js?v=85');
+    const { api } = await import('./api.js?v=86');
     const [st, sc, ev] = await Promise.all([
         api.getAllStudents().catch(() => ({ students: [] })),
         api.getSchedules(),

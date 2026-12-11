@@ -18,6 +18,8 @@ const G = {
     letters: '<rect x="2.5" y="6.5" width="9" height="11" rx="2"/><rect x="12.5" y="6.5" width="9" height="11" rx="2"/><text x="7" y="15.4" text-anchor="middle" font-size="8.5" font-weight="700" fill="currentColor" stroke="none" font-family="Tahoma,Arial">ب</text><text x="17" y="15.4" text-anchor="middle" font-size="8.5" font-weight="700" fill="currentColor" stroke="none" font-family="Tahoma,Arial">أ</text>',
     wheel: '<circle cx="12" cy="13" r="8"/><path d="M12 5v16M4 13h16M6.35 7.35l11.3 11.3M17.65 7.35 6.35 18.65" opacity=".7"/><circle cx="12" cy="13" r="1.8" fill="currentColor"/><path d="M10 1.8h4L12 4.6z" fill="currentColor"/>',
     // ---------------------------------------------------------------- ألعاب القرآن
+    meaning: '<path d="M3 6h8M3 10h6M3 14h8"/><path d="M13 12h3"/><circle cx="19" cy="8" r="2.5"/><path d="M16.5 17.5a2.5 2.5 0 0 1 5 0"/><path d="M19 13v-2.5"/>',
+    meaningq: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
     complete: '<path d="M3.5 19.5h7"/><path d="M14.4 4.6l4.9 4.9-8.6 8.6H5.8v-4.9z"/><path d="M12.5 6.5l4.9 4.9"/>',
     recite: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.8 21h6.4"/>',
     words: '<rect x="2.5" y="3.5" width="9" height="5" rx="1.6"/><rect x="12.5" y="9.5" width="9" height="5" rx="1.6"/><rect x="5" y="15.5" width="9.5" height="5" rx="1.6"/><path d="M14 6h4.5l-1.2-1.2M18.5 6l-1.2 1.2" opacity=".7"/>',
@@ -62,7 +64,7 @@ const C = {
     sort: ['#0F7C78', '#36B3AC'], memory: ['#B23A67', '#E66F98'], fill: ['#8C6A12', '#D4A62A'], flash: ['#3B4A9C', '#6E7FD6'],
     letters: ['#A33B2B', '#E0705E'], wheel: ['#8A3FA0', '#C977DE'],
     complete: ['#1F6B4F', '#3E9A73'], recite: ['#0F6E6A', '#2FA79F'], words: ['#5B3F7A', '#8C6FA3'], ayahs: ['#8C6A12', '#D4A62A'],
-    next: ['#1F5AA6', '#4C8BD9'], halves: ['#B5651D', '#E08E3C'], cards: ['#3B4A9C', '#6E7FD6'], surahs: ['#6B3A2A', '#A8674F'],
+    next: ['#1F5AA6', '#4C8BD9'], halves: ['#B5651D', '#E08E3C'], cards: ['#3B4A9C', '#6E7FD6'], surahs: ['#6B3A2A', '#A8674F'], meaning: ['#0F5E7A', '#2E8DB0'], meaningq: ['#10B981', '#3B82F6'],
     quran: ['#1F6B4F', '#3E9A73'], gift: ['#B23A67', '#E66F98'], dice: ['#5B3F7A', '#8C6FA3'], gamepad: ['#5B3F7A', '#8C6FA3'],
     star: ['#C79A1E', '#F2C14E'], trophy: ['#C79A1E', '#F2C14E'], books: ['#6B3A2A', '#A8674F'], globe: ['#1F5AA6', '#4C8BD9']
 };

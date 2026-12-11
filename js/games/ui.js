@@ -4,14 +4,15 @@
  *   - الألعاب الجاهزة
  *   - محرّر الألعاب (المدرس يعمل لعبته) + مشاركة لينك مع الطالب
  */
-import { TEMPLATES, templateOf, openGame, gi } from './engine.js?v=85';
-import { PACKS, packGame } from './packs.js?v=85';
-import { surahList, surahAyahs, QURAN_GAMES, buildQuranGame } from './quran.js?v=85';
-import { withMyRef } from '../promo-line.js?v=85';
+import { TEMPLATES, templateOf, openGame, gi } from './engine.js?v=86';
+import { PACKS, packGame } from './packs.js?v=86';
+import { surahList, surahAyahs, surahMeaningsEn, QURAN_GAMES, buildQuranGame } from './quran.js?v=86';
+import { SURAH_EN } from '../kids-tafsir-en-data.js?v=86';
+import { withMyRef } from '../promo-line.js?v=86';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let api = null;
-let toast = { ok: (m) => import('../utils.js?v=85').then((u) => u.ErrorHandler.showSuccess(m)), err: (m) => import('../utils.js?v=85').then((u) => u.ErrorHandler.showError(m)) };
+let toast = { ok: (m) => import('../utils.js?v=86').then((u) => u.ErrorHandler.showSuccess(m)), err: (m) => import('../utils.js?v=86').then((u) => u.ErrorHandler.showError(m)) };
 export function setupGamesUi(o) { api = o.api; if (o.toast) toast = o.toast; }
 
 let cssDone = false;
@@ -79,6 +80,7 @@ export function mountQuranBuilder(box, { onPlay, onSave }) {
             <div class="form-group" style="flex:0 1 110px"><label>من آية</label><input type="number" min="1" data-q="from" value="1" inputmode="numeric"></div>
             <div class="form-group" style="flex:0 1 110px"><label>لحد آية</label><input type="number" min="1" data-q="to" value="7" inputmode="numeric"></div>
             <div class="form-group" style="flex:0 1 130px" data-q="levelbox"><label>الصعوبة</label><select data-q="level"><option value="easy">سهل</option><option value="medium" selected>متوسط</option><option value="hard">صعب</option></select></div>
+            <div class="form-group" style="flex:0 1 190px"><label>لغة اللعبة</label><select data-q="lang"><option value="">عربي</option><option value="en">English (للطلاب الأجانب)</option></select></div>
         </div>
         <p class="gx-help" data-q="msg"></p>
         <div class="gx-tiles" data-q="kinds" style="margin-top:.6rem">${QURAN_GAMES.map((g) => `<button type="button" class="gx-tile ${g.id === kind ? 'is-on' : ''}" data-k="${g.id}"><span class="em">${gi(g.id, { size: 40 })}</span><b>${g.name}</b><small>${g.desc}</small></button>`).join('')}</div>
@@ -99,6 +101,7 @@ export function mountQuranBuilder(box, { onPlay, onSave }) {
         q('surah').value = String(pref.surah || 1);
         if (pref.from) q('from').value = pref.from;
         if (pref.to) q('to').value = pref.to;
+        if (pref.lang) q('lang').value = pref.lang;
         syncKind();
     }).catch(() => { q('surah').innerHTML = '<option value="">مفيش نت؟</option>'; msg('مقدرناش نجيب قايمة السور. اتأكد من النت وجرّب تاني.', true); });
     q('surah').addEventListener('change', () => {
@@ -119,7 +122,7 @@ export function mountQuranBuilder(box, { onPlay, onSave }) {
         if (kind === 'surahs') {
             from = Math.min(from, 114); to = Math.min(to, 114);
             if (to - from < 1) { msg('اختار سورتين على الأقل', true); return null; }
-            return buildQuranGame('surahs', { from, to, list });
+            return buildQuranGame('surahs', { from, to, list, lang: q('lang').value });
         }
         const s = list.find((x) => x.n === n);
         if (!s) { msg('اختار السورة', true); return null; }
@@ -127,11 +130,16 @@ export function mountQuranBuilder(box, { onPlay, onSave }) {
         if (to - from > 60) { to = from + 60; q('to').value = to; }
         msg('جاري تجهيز الآيات...');
         let ayahs;
-        try { ayahs = await surahAyahs(n); } catch (e) { msg('مقدرناش نجيب الآيات. اتأكد من النت (أول مرة بس، وبعدها بتتحفظ).', true); return null; }
-        const g = buildQuranGame(kind, { surah: s, from, to, ayahs, level: q('level').value });
+        let meanings = [];
+        const enKind = QURAN_GAMES.some((x) => x.id === kind && x.en);
+        try {
+            [ayahs, meanings] = await Promise.all([surahAyahs(n), enKind ? surahMeaningsEn(n) : Promise.resolve([])]);
+        } catch (e) { msg('مقدرناش نجيب الآيات. اتأكد من النت (أول مرة بس، وبعدها بتتحفظ).', true); return null; }
+        const lang = enKind ? 'en' : q('lang').value;
+        const g = buildQuranGame(kind, { surah: { ...s, en: (SURAH_EN[n - 1] || [])[0] }, from, to, ayahs, meanings, lang, level: q('level').value });
         if (!g) { msg('الآيات دي مش كفاية للعبة دي. اختار آيات أكتر أو لعبة تانية.', true); return null; }
         msg('');
-        try { localStorage.setItem(QPREF, JSON.stringify({ surah: n, from, to, kind })); } catch (e) { /* تجاهل */ }
+        try { localStorage.setItem(QPREF, JSON.stringify({ surah: n, from, to, kind, lang: q('lang').value })); } catch (e) { /* تجاهل */ }
         return g;
     }
     q('play').addEventListener('click', async (e) => { const b = e.currentTarget; b.disabled = true; try { const g = await build(); if (g) onPlay(g); } finally { b.disabled = false; } });
@@ -140,7 +148,7 @@ export function mountQuranBuilder(box, { onPlay, onSave }) {
 
 // ------------------------------------------------------------------ الألعاب الجاهزة
 // v47: تصنيف الألعاب الجاهزة ← تصنيف موحّد (عشان تظهر لمدرسين المادة بس)
-const PACK_CAT = { 'تأسيس': 'foundation', 'لغة عربية': 'arabic', 'تجويد': 'tajweed', 'قرآن': 'quran' };
+const PACK_CAT = { 'تأسيس': 'foundation', 'لغة عربية': 'arabic', 'تجويد': 'tajweed', 'قرآن': 'quran', 'English': 'en_games' };
 export const packCatKey = (p) => PACK_CAT[p.cat] || p.subject || 'other';
 export function packsHtml(filterCat = '', visible = () => true) {
     ensureUiCss();
@@ -204,6 +212,7 @@ export function openEditor(game, template, onSaved) {
     modal(game ? 'تعديل اللعبة' : `لعبة جديدة: ${t.name}`, `
         <p class="gx-help gx-help-ic">${gi(t.id, { size: 30 })}<span>${esc(help)}</span></p>
         <div class="form-group"><label>اسم اللعبة</label><input type="text" data-title value="${esc(g.title)}" maxlength="120" placeholder="مثلًا: مراجعة سورة النبأ"></div>
+        <div class="form-group"><label>لغة اللعبة (الأزرار والتعليمات)</label><select data-lang><option value="">عربي</option><option value="en" ${C.lang === 'en' || g.lang === 'en' ? 'selected' : ''}>English — للطلاب اللي بيتكلموا إنجليزي</option></select></div>
         ${body}
         <div class="gx-actions"><button type="button" class="btn btn-outline" data-try>${gi('play', { tile: false, size: 15 })} جرّبها</button><button type="button" class="btn btn-primary" data-save>احفظ</button></div>`, (m, close) => {
         const list = m.querySelector('[data-list]');
@@ -241,6 +250,7 @@ export function openEditor(game, template, onSaved) {
                 content = { text: m.querySelector('[data-text]').value.trim(), mode: m.querySelector('[data-mode]').value, level: m.querySelector('[data-level]').value, quran: m.querySelector('[data-quran]').checked };
             } else if (t.id === 'letters') content.words = lines(m.querySelector('[data-text]').value);
             else content.items = lines(m.querySelector('[data-text]').value);
+            if (m.querySelector('[data-lang]').value === 'en') content.lang = 'en';   // v54: اللعبة بالإنجليزي
             return { ...g, title, content, subject: content.quran ? 'quran' : (g.subject || '') };
         };
         m.querySelector('[data-try]').addEventListener('click', () => openGame(collect()));

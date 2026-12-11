@@ -4,7 +4,7 @@
  * الواجب بيفضل نص عادي (نفس الحقل)، فالتقرير والسجل بيشتغلوا زي ما هما.
  */
 // v53.8: أنواع الواجب حسب المادة (السور والآيات لمدرسين القرآن بس)
-import { lessonSubject } from './lesson-subject.js?v=85';
+import { lessonSubject } from './lesson-subject.js?v=86';
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function mountHomeworkBuilder(textarea, { subject = '' } = {}) {
@@ -41,7 +41,7 @@ export function mountHomeworkBuilder(textarea, { subject = '' } = {}) {
     let surahsLoaded = false;
     const loadSurahs = () => {
         if (surahsLoaded || !isQuran) return; surahsLoaded = true;
-        import('./games/quran.js?v=85').then((m) => m.surahList()).then((l) => {
+        import('./games/quran.js?v=86').then((m) => m.surahList()).then((l) => {
             box.querySelector('#hwb-surahs').innerHTML = l.map((s) => `<option value="${esc(s.name)}">`).join('');
         }).catch(() => { surahsLoaded = false; });
     };

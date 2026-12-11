@@ -11,20 +11,20 @@
  *   - رفع كتاب جديد ومعالجته في المتصفح مع نسبة تقدّم حقيقية، إعادة المعالجة، إدارة الوصول، و"اسأل كتبك"
  */
 
-import { CONFIG } from './config.js?v=85';
-import { Auth } from './auth.js?v=85';
-import { renderSidebar, renderTopHeader } from './sidebar.js?v=85';
-import { icon } from './icons.js?v=85';
-import { openMushafTab } from './mushaf-link.js?v=85';
-import { catVisible, subjectsLine, isQuranTeacher } from './subjects.js?v=85';
-import { api } from './api.js?v=85';
-import { ErrorHandler, Formatters } from './utils.js?v=85';
-import { detectFileType, processBook } from './book-processor.js?v=85';
-import { openBookViewer, needsAnalysis } from './book-viewer.js?v=85';
-import { renderMarkdown, extractCitationNumbers } from './md-lite.js?v=85';
-import { CATS, catOf, guessCategory, FOLDER_COLORS, folderColor, FOLDER_ICONS, FOLDER_SUGGESTIONS } from './lib-meta.js?v=85';
-import * as Drive from './gdrive.js?v=85';
-import { track } from './track.js?v=85';
+import { CONFIG } from './config.js?v=86';
+import { Auth } from './auth.js?v=86';
+import { renderSidebar, renderTopHeader } from './sidebar.js?v=86';
+import { icon } from './icons.js?v=86';
+import { openMushafTab } from './mushaf-link.js?v=86';
+import { catVisible, subjectsLine, isQuranTeacher } from './subjects.js?v=86';
+import { api } from './api.js?v=86';
+import { ErrorHandler, Formatters } from './utils.js?v=86';
+import { detectFileType, processBook } from './book-processor.js?v=86';
+import { openBookViewer, needsAnalysis } from './book-viewer.js?v=86';
+import { renderMarkdown, extractCitationNumbers } from './md-lite.js?v=86';
+import { CATS, catOf, guessCategory, FOLDER_COLORS, folderColor, FOLDER_ICONS, FOLDER_SUGGESTIONS } from './lib-meta.js?v=86';
+import * as Drive from './gdrive.js?v=86';
+import { track } from './track.js?v=86';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => Formatters.escapeHtml(String(s == null ? '' : s));
@@ -320,6 +320,22 @@ export function initBooksPage() {
             <div class="fx-ico"><div class="fx-book-ic" style="--cv:linear-gradient(135deg,#4E9A3E,#2F5E3E)"><span class="em">🖼️</span><span class="ty">بالصور</span></div></div>
             <div class="fx-txt"><div class="fx-name">القرآن المصوّر للأطفال</div><div class="fx-meta">الفاتحة وجزء عمّ · كروت برسمة لكل آية</div></div>
             <div class="fx-col c-type">تفسير</div><div class="fx-col c-size">38 سورة</div><div class="fx-col c-date">—</div>
+            <div class="fx-foot"></div>
+        </a>
+        <a class="fx-tile kids-tf kids-en" href="kids-tafsir-en.html" aria-label="تفسير القرآن للأطفال بالإنجليزي — Quran Tafsir for Kids">
+            <div class="fx-ico"><div class="fx-book-ic" style="--cv:linear-gradient(135deg,#10B981,#3B82F6)"><span class="em">🌍</span><span class="ty">English</span></div></div>
+            <div class="fx-txt"><div class="fx-name">Quran Tafsir for Kids</div><div class="fx-meta">تفسير للأطفال بالإنجليزي · 30 جزء بالصور</div></div>
+            <div class="fx-col c-type">تفسير</div><div class="fx-col c-size">114 سورة</div><div class="fx-col c-date">—</div>
+            <div class="fx-foot"></div>
+        </a>` + tajweedEnTile();
+    }
+    // v54: كتب التجويد بالإنجليزي (للطلاب اللي بيتكلموا إنجليزي) — لمدرسين القرآن
+    function tajweedEnTile() {
+        if (!catVisible('tajweed')) return '';
+        return `<a class="fx-tile kids-tf tajweed-en" href="tajweed-en.html" aria-label="كتب التجويد بالإنجليزي — Tajweed Books in English">
+            <div class="fx-ico"><div class="fx-book-ic" style="--cv:linear-gradient(135deg,#0F5E7A,#2E8DB0)"><span class="em">🎙️</span><span class="ty">English</span></div></div>
+            <div class="fx-txt"><div class="fx-name">Tajweed Books</div><div class="fx-meta">كتابين تجويد بالإنجليزي · للأطفال ودليل كامل</div></div>
+            <div class="fx-col c-type">تجويد</div><div class="fx-col c-size">22 درس</div><div class="fx-col c-date">—</div>
             <div class="fx-foot"></div>
         </a>`;
     }
@@ -1678,7 +1694,7 @@ export function initBooksPage() {
     })();
 
     // v36: «مكتبتي» في الاحترافية بس: في البداية الكتب القديمة بتفضل موجودة وتتفتح، بس الرفع والإضافة مقفولين
-    import('./plan.js?v=85').then(({ getTier }) => getTier()).then((tier) => {
+    import('./plan.js?v=86').then(({ getTier }) => getTier()).then((tier) => {
         if (tier !== 'starter') return;
         const sec = document.getElementById('books-section');
         if (!sec || document.getElementById('lib-plan-note')) return;
