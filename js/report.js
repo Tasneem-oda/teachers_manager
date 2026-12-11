@@ -5,15 +5,62 @@
  * الحضور والغياب، مستوى الحفظ/التلاوة/المراجعة، الواجبات، اللي خلصناه، والخطة الجاية.
  */
 
-import { ErrorHandler } from './utils.js?v=86';
-import { icon } from './icons.js?v=86';
-import { lessonDay, ratingFieldLabels, ratingLabel, normalizeLesson } from './lesson-utils.js?v=86';
-import { openReportImage } from './report-image.js?v=86';
-import { whatsappUrl, recipientChooser, lessonsText, hoursText, money, noPhoneHint, phoneNeedsFix } from './billing.js?v=86';
-import { CONFIG } from './config.js?v=86';
-import { lessonSubject } from './lesson-subject.js?v=86';
+import { ErrorHandler } from './utils.js?v=87';
+import { icon } from './icons.js?v=87';
+import { lessonDay, ratingFieldLabels, ratingLabel, normalizeLesson } from './lesson-utils.js?v=87';
+import { openReportImage } from './report-image.js?v=87';
+import { whatsappUrl, recipientChooser, lessonsText, hoursText, money, noPhoneHint, phoneNeedsFix } from './billing.js?v=87';
+import { CONFIG } from './config.js?v=87';
+import { lessonSubject } from './lesson-subject.js?v=87';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ============================================================ v54.1: رابط متابعة الطالب في كل تقرير
+// الرابط خاص بالطالب ده عند المدرس ده (نفس رابط «صفحة الطالب»): لو موجود بيرجع زي ما هو، ولو مش موجود بيتعمل مرة واحدة.
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const LINK_OFF = 'tm_report_link_off';   // الطلاب اللي المدرس شال الرابط من تقريرهم (بيفضل مشال لحد ما يرجّعه)
+const linkMem = new Map();
+const offSet = () => { try { return new Set(JSON.parse(localStorage.getItem(LINK_OFF) || '[]')); } catch (e) { return new Set(); } };
+export function reportLinkWanted(studentId) { return !!studentId && !offSet().has(String(studentId)); }
+export function setReportLinkWanted(studentId, on) {
+    if (!studentId) return;
+    const s = offSet();
+    if (on) s.delete(String(studentId)); else s.add(String(studentId));
+    try { localStorage.setItem(LINK_OFF, JSON.stringify([...s].slice(-500))); } catch (e) { /* تجاهل */ }
+}
+/** رابط صفحة الطالب (https://teachers-manager.online/s/?t=…) أو '' لو مش متاح (من غير نت مثلًا) */
+export async function studentPortalUrl(studentId) {
+    const id = String(studentId || '');
+    if (!UUID_RE.test(id)) return '';
+    if (linkMem.has(id)) return linkMem.get(id);
+    const ssKey = `tm_slink_${id}`;
+    try { const c = sessionStorage.getItem(ssKey); if (c) { linkMem.set(id, c); return c; } } catch (e) { /* تجاهل */ }
+    const p = (async () => {
+        const [{ api }, { linkUrl }] = await Promise.all([import('./api.js?v=87'), import('./student-link.js?v=87')]);
+        const d = await api.studentPortal({ action: 'link', student_id: id });
+        const tok = d && d.link;
+        if (!tok || !/^[0-9a-z]{16,64}$/i.test(String(tok))) throw new Error('no link');
+        const url = linkUrl(tok);
+        try { sessionStorage.setItem(ssKey, url); } catch (e) { /* تجاهل */ }
+        return url;
+    })();
+    linkMem.set(id, p);
+    try { const url = await p; linkMem.set(id, url); return url; } catch (e) { linkMem.delete(id); return ''; }
+}
+/** سطر الرابط في التقرير */
+export function portalLine(student, url) {
+    if (!url) return '';
+    const name = String((student && student.name) || '').trim().split(/\s+/)[0] || 'الطالب';
+    return `🔗 صفحة متابعة ${name} (الحصص والواجبات والتقارير كلها في مكان واحد):\n${url}`;
+}
+/** التقرير من غير سطر الرابط (للصورة: الرابط بيتبعت مع الصورة كنص عشان يبقى بيتضغط) */
+export function splitPortalLine(text) {
+    const s = String(text || '');
+    const m = s.match(/🔗 صفحة متابعة[^\n]*\n(https?:\/\/\S+\/s\/\?t=[0-9a-z]+)/i) || s.match(/(https?:\/\/\S+\/s\/\?t=[0-9a-z]+)/i);
+    if (!m) return { text: s, url: '', line: '' };
+    const line = m[0];
+    return { text: s.replace(line, '').replace(/\n{3,}/g, '\n\n').replace(/^\n+|\n+$/g, ''), url: m[1], line };
+}
 
 export function monthStart(offset = 0, now = new Date()) {
     return new Date(now.getFullYear(), now.getMonth() + offset, 1);
@@ -62,7 +109,7 @@ function firstLine(s, max = 70) {
  * يحسب بيانات الشهر ويبني الرسالة
  * @returns {{text:string, stats:object}}
  */
-export function buildMonthlyReport(allLessons, student, start, { note = '', signature = true, refCode = '', completedTotal = 0 } = {}) {
+export function buildMonthlyReport(allLessons, student, start, { note = '', signature = true, refCode = '', completedTotal = 0, portalUrl = '' } = {}) {
     const lessons = (allLessons || []).map(normalizeLesson).filter((l) => inMonth(l, start));
     const done = lessons.filter((l) => l.status === 'completed' || (!l.status && !l.attendance));
     const excused = lessons.filter((l) => l.status === 'cancelled' && l.attendance === 'absent_excused').length;
@@ -118,6 +165,8 @@ export function buildMonthlyReport(allLessons, student, start, { note = '', sign
         if (latest) lines.push(`🎯 الخطة الجاية: ${firstLine(latest.next_assignment, 90)}`);
     }
     if (note && note.trim()) lines.push(`💬 ملاحظة: ${note.trim()}`);
+    const pl = portalLine(student, portalUrl);   // v54.1
+    if (pl) lines.push(pl);
     lines.push('مع تحياتي 🌷');
     // سطر التوقيع فيه رابط بكود المدرس: ولي الأمر (أو أي مدرس يشوف التقرير) يقدر يوصل للبرنامج،
     // والتسجيلات اللي جاية من الرابط ده بتتحسب ترشيح للمدرس (الكود بيتحفظ في صفحة التسجيل)
@@ -161,6 +210,7 @@ export function openMonthlyReport({ student, loadLessons, completedTotal = 0 }) 
         <div class="bm-field"><label for="rp-note">ملاحظة منك <small>(اختياري)</small></label>
             <input type="text" id="rp-note" maxlength="200" placeholder="${esc(lessonSubject(student && student.subject).report)}"></div>
         <textarea id="rp-msg" class="bm-msg" rows="9" dir="rtl" aria-label="نص التقرير"></textarea>
+        ${linkToggle(student, 'rp')}
         <label class="ls-check" style="margin-top:0.5rem"><input type="checkbox" id="rp-sign" checked> إضافة سطر "من خلال Teachers Manager"</label>
         <p class="bm-hint" id="rp-hint"></p>
         <div class="bm-buttons">
@@ -186,7 +236,7 @@ export function openMonthlyReport({ student, loadLessons, completedTotal = 0 }) 
     to.bind(modal, (ph) => { toPhone = ph; refreshLink(); });
 
     const rebuild = () => {
-        const r = buildMonthlyReport(lessons, student, monthStart(offset), { note: $('#rp-note').value, signature: $('#rp-sign').checked, refCode, completedTotal });
+        const r = buildMonthlyReport(lessons, student, monthStart(offset), { note: $('#rp-note').value, signature: $('#rp-sign').checked, refCode, completedTotal, portalUrl: linkOn() ? portalUrl : '' });
         msg.value = r.text;
         edited = false;
         $('#rp-hint').textContent = r.stats.scheduled
@@ -218,8 +268,17 @@ export function openMonthlyReport({ student, loadLessons, completedTotal = 0 }) 
     $('#rp-note').addEventListener('input', () => { if (!edited) rebuild(); });
     $('#rp-sign').addEventListener('change', () => { if (!edited) rebuild(); });
     msg.addEventListener('input', () => { edited = true; refreshLink(); });
-    // v43: التقرير كصورة (خيار جنب النص العادي)
-    $('#rp-img').addEventListener('click', () => openReportImage(msg.value, { title: 'تقرير الشهر', fileName: `تقرير ${(student && student.name) || ''}`, waHref: whatsappUrl(toPhone, ''), event: 'parent_report_image' }));
+    // v54.1: رابط متابعة الطالب
+    let portalUrl = '';
+    const linkOn = () => !!($('#rp-link') && $('#rp-link').checked);
+    const applyLink = () => { msg.value = withPortal(msg.value, student, linkOn() ? portalUrl : ''); refreshLink(); };
+    if ($('#rp-link')) {
+        $('#rp-link').addEventListener('change', () => { setReportLinkWanted(student.id, linkOn()); if (linkOn() && !portalUrl) fetchLink(); else applyLink(); });
+        const fetchLink = () => { $('#rp-link-st').textContent = '(بنجهّز الرابط…)'; studentPortalUrl(student.id).then((u) => { portalUrl = u; $('#rp-link-st').textContent = u ? '' : '(مقدرناش نجيب الرابط دلوقتي — اتأكد من النت)'; if (!msg.disabled) applyLink(); }); };
+        if (linkOn()) fetchLink();
+    }
+    // v43: التقرير كصورة (خيار جنب النص العادي) — v54.1: الرابط بيتبعت مع الصورة كنص
+    $('#rp-img').addEventListener('click', () => openImageWithLink(msg.value, student, toPhone, { title: 'تقرير الشهر', fileName: `تقرير ${(student && student.name) || ''}`, event: 'parent_report_image' }));
     $('#rp-copy').addEventListener('click', async () => {
         try { await navigator.clipboard.writeText(msg.value); } catch (e) { msg.select(); try { document.execCommand('copy'); } catch (x) { /* تجاهل */ } }
         ErrorHandler.showSuccess('تم نسخ التقرير');
@@ -232,6 +291,29 @@ export function openMonthlyReport({ student, loadLessons, completedTotal = 0 }) 
 
 // ============================================================ v28: تقرير الحصة الواحدة لولي الأمر
 const HW_TEXT = { done: 'عمله ✅', partial: 'عمل جزء منه', not_done: 'ماعملهوش ❌' };
+
+/** v54.1: اختيار «رابط متابعة الطالب» في نافذة التقرير (مفعّل افتراضيًا) */
+function linkToggle(student, p) {
+    if (!student || !UUID_RE.test(String(student.id || ''))) return '';
+    return `<label class="ls-check" style="margin-top:0.5rem"><input type="checkbox" id="${p}-link" ${reportLinkWanted(student.id) ? 'checked' : ''}> إضافة رابط متابعة الطالب <small id="${p}-link-st" style="color:var(--text-secondary)"></small></label>`;
+}
+/** يحط سطر الرابط في النص (أو يشيله) من غير ما يلمس باقي تعديلات المدرس */
+function withPortal(text, student, url) {
+    const cur = splitPortalLine(text);
+    let t = cur.text;
+    if (!url) return t;
+    const line = portalLine(student, url);
+    const lines = t.split('\n');
+    const at = lines.findIndex((l) => /^مع تحياتي/.test(l));
+    if (at >= 0) lines.splice(at, 0, line); else lines.push(line);
+    return lines.join('\n');
+}
+/** الصورة من غير سطر الرابط، والرابط بيتبعت مع الصورة كنص (عشان يبقى بيتضغط) */
+function openImageWithLink(text, student, toPhone, o) {
+    const { text: imgText, url } = splitPortalLine(text);
+    const caption = url ? portalLine(student, url) : '';
+    return openReportImage(imgText, { ...o, waHref: whatsappUrl(toPhone, caption), caption });
+}
 
 /** كود الترشيح (أول 8 حروف من معرّف المدرس) — نفس تقرير الشهر */
 function getRefCode() {
@@ -283,7 +365,7 @@ function hwLines(text) {
     return '\n' + parts.map((p) => `   • ${p}`).join('\n');
 }
 
-export function buildLessonReport(student, f, { date = new Date(), note = '', signature = true, refCode = '', recordingUrl = '', lessonNumber = null, groupName = '', groupSessionNumber = null, prevHomework = '', billing = null, showPackage = true } = {}) {
+export function buildLessonReport(student, f, { date = new Date(), note = '', signature = true, refCode = '', recordingUrl = '', lessonNumber = null, groupName = '', groupSessionNumber = null, prevHomework = '', billing = null, showPackage = true, portalUrl = '' } = {}) {
     const fields = f || {};
     const labels = ratingFieldLabels(student && student.subject);
     const name = String((student && student.name) || '').trim().split(/\s+/)[0] || 'الطالب';
@@ -315,6 +397,8 @@ export function buildLessonReport(student, f, { date = new Date(), note = '', si
     if (note && note.trim()) lines.push(`✍️ ${note.trim()}`);
     if (recordingUrl) lines.push(`🎥 تسجيل الحصة: ${recordingUrl}`);
     if (!fields.lesson_content && !levels.length && !fields.homework_status && !fields.performance && !fields.homework && !fields.next_assignment && !(note && note.trim()) && !recordingUrl) lines.push('✅ الحصة اتعملت.');
+    const pl = portalLine(student, portalUrl);
+    if (pl) lines.push(pl);
     lines.push('مع تحياتي 🌷');
     if (signature) lines.push(`— من خلال Teachers Manager\n${CONFIG.SITE_URL.replace(/^https?:\/\//, '')}${refCode ? `/?ref=${refCode}` : ''}`);
     return lines.join('\n');
@@ -335,6 +419,7 @@ export function openLessonReport({ student, fields, date, recordingUrl, lessonNu
             <input type="text" id="lr-note" maxlength="200" placeholder="مثلًا: ما شاء الله كان مركز جدًا النهارده"></div>
         <textarea id="lr-msg" class="bm-msg" rows="10" dir="rtl" aria-label="نص التقرير"></textarea>
         ${packageLine(billing) ? '<label class="ls-check" style="margin-top:0.5rem"><input type="checkbox" id="lr-pkg" checked> إضافة حالة الباقة (تم كام وفاضل كام)</label>' : ''}
+        ${linkToggle(student, 'lr')}
         <label class="ls-check" style="margin-top:0.5rem"><input type="checkbox" id="lr-sign" checked> إضافة سطر "من خلال Teachers Manager"</label>
         <p class="bm-hint" id="lr-hint">${toPhone ? 'تقدر تعدّل النص قبل الإرسال.' : esc(phoneNeedsFix(student) ? noPhoneHint(student) : 'مفيش رقم لولي الأمر ولا للطالب: واتساب هيفتح وتختار جهة الاتصال بنفسك.')}</p>
         <div class="bm-buttons">
@@ -356,7 +441,7 @@ export function openLessonReport({ student, fields, date, recordingUrl, lessonNu
     const refreshLink = () => { wa.href = whatsappUrl(toPhone, msg.value); };
     to.bind(modal, (ph) => { toPhone = ph; refreshLink(); });
     const rebuild = () => {
-        msg.value = buildLessonReport(student, fields, { date, note: $('#lr-note').value, signature: $('#lr-sign').checked, refCode, recordingUrl, lessonNumber, groupName, groupSessionNumber, prevHomework, billing, showPackage: !$('#lr-pkg') || $('#lr-pkg').checked });
+        msg.value = buildLessonReport(student, fields, { date, note: $('#lr-note').value, signature: $('#lr-sign').checked, refCode, recordingUrl, lessonNumber, groupName, groupSessionNumber, prevHomework, billing, showPackage: !$('#lr-pkg') || $('#lr-pkg').checked, portalUrl: linkOn() ? portalUrl : '' });
         edited = false;
         refreshLink();
     };
@@ -364,8 +449,17 @@ export function openLessonReport({ student, fields, date, recordingUrl, lessonNu
     $('#lr-sign').addEventListener('change', () => { if (!edited) rebuild(); });
     if ($('#lr-pkg')) $('#lr-pkg').addEventListener('change', () => { if (!edited) rebuild(); });
     msg.addEventListener('input', () => { edited = true; refreshLink(); });
-    // v43: التقرير كصورة (خيار جنب النص العادي)
-    $('#lr-img').addEventListener('click', () => openReportImage(msg.value, { title: 'تقرير الحصة', fileName: `تقرير حصة ${(student && student.name) || ''}`, waHref: whatsappUrl(toPhone, ''), event: 'lesson_report_image' }));
+    // v54.1: رابط متابعة الطالب (بيتضاف أول ما يجهز، من غير ما يمسح تعديلات المدرس)
+    let portalUrl = '';
+    const linkOn = () => !!($('#lr-link') && $('#lr-link').checked);
+    const applyLink = () => { msg.value = withPortal(msg.value, student, linkOn() ? portalUrl : ''); refreshLink(); };
+    if ($('#lr-link')) {
+        const fetchLink = () => { $('#lr-link-st').textContent = '(بنجهّز الرابط…)'; studentPortalUrl(student.id).then((u) => { portalUrl = u; $('#lr-link-st').textContent = u ? '' : '(مقدرناش نجيب الرابط دلوقتي — اتأكد من النت)'; applyLink(); }); };
+        $('#lr-link').addEventListener('change', () => { setReportLinkWanted(student.id, linkOn()); if (linkOn() && !portalUrl) fetchLink(); else applyLink(); });
+        if (linkOn()) fetchLink();
+    }
+    // v43: التقرير كصورة (خيار جنب النص العادي) — v54.1: الرابط بيتبعت مع الصورة كنص
+    $('#lr-img').addEventListener('click', () => openImageWithLink(msg.value, student, toPhone, { title: 'تقرير الحصة', fileName: `تقرير حصة ${(student && student.name) || ''}`, event: 'lesson_report_image' }));
     $('#lr-copy').addEventListener('click', async () => {
         try { await navigator.clipboard.writeText(msg.value); } catch (e) { msg.select(); try { document.execCommand('copy'); } catch (x) { /* تجاهل */ } }
         ErrorHandler.showSuccess('تم نسخ التقرير');

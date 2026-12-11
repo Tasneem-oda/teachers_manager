@@ -3,9 +3,9 @@
  * - الرسم على canvas يدوي (من غير مكتبات): عربي من اليمين للشمال مع لف السطور
  * - مشاركة الصورة (واتساب أو غيره) من الموبايل، أو تحميل/نسخ على الكمبيوتر
  */
-import { icon } from './icons.js?v=86';
-import { ErrorHandler } from './utils.js?v=86';
-import { isStarterCached, proOnly } from './plan.js?v=86';
+import { icon } from './icons.js?v=87';
+import { ErrorHandler } from './utils.js?v=87';
+import { isStarterCached, proOnly } from './plan.js?v=87';
 
 const W = 1080;
 const PAD = 64;
@@ -358,7 +358,7 @@ function canShareFiles(file) {
  * @param {string} text
  * @param {{title?:string, fileName?:string, waHref?:string, event?:string}} o
  */
-export async function openReportImage(text, { title = 'تقرير', fileName = 'تقرير', waHref = '', event = 'report_image' } = {}) {
+export async function openReportImage(text, { title = 'تقرير', fileName = 'تقرير', waHref = '', event = 'report_image', caption = '' } = {}) {
     // v44: التقرير كصورة في الباقة الاحترافية (التقرير النص متاح للكل)
     if (isStarterCached()) { proOnly('التقرير كصورة'); return; }
     if (!String(text || '').trim()) { ErrorHandler.showError('مفيش نص في التقرير لسه.'); return; }
@@ -369,6 +369,9 @@ export async function openReportImage(text, { title = 'تقرير', fileName = '
         <h2 class="bm-title">التقرير كصورة</h2>
         <div class="rpi-prev"><div class="rpi-wait">بنجهّز الصورة...</div></div>
         <p class="bm-hint rpi-hint"></p>
+        ${caption ? `<div class="rpi-cap"><p>${icon('link', { size: 14 })} <b>رابط متابعة الطالب</b> هيتبعت مع الصورة كرسالة عشان ولي الأمر يقدر يضغط عليه:</p>
+            <code dir="ltr">${String(caption.split('\n').pop()).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))}</code>
+            <button type="button" class="btn btn-sm btn-ghost" data-rpi="caplink">${icon('copy', { size: 14 })} انسخ الرابط</button></div>` : ''}
         <div class="bm-buttons rpi-acts" hidden>
             <button type="button" class="btn bm-wa" data-rpi="share" hidden>${icon('share', { size: 16 })} ابعت الصورة</button>
             <button type="button" class="btn btn-ghost" data-rpi="copy" hidden>${icon('copy', { size: 15 })} انسخ الصورة</button>
@@ -401,13 +404,17 @@ export async function openReportImage(text, { title = 'تقرير', fileName = '
     ov.querySelector('.rpi-acts').hidden = false;
     ov.querySelector('.rpi-hint').textContent = share
         ? 'اضغط "ابعت الصورة" واختار واتساب وبعدين ولي الأمر أو الجروب.'
-        : (copy ? 'انسخ الصورة وافتح واتساب والصقها في المحادثة (Ctrl+V)، أو حمّلها وابعتها.' : 'حمّل الصورة وابعتها في واتساب.');
+        : (copy ? (caption ? 'انسخ الصورة والصقها في المحادثة (Ctrl+V). زرار "افتح واتساب" بيفتح المحادثة ومعاه رابط متابعة الطالب.' : 'انسخ الصورة وافتح واتساب والصقها في المحادثة (Ctrl+V)، أو حمّلها وابعتها.') : (caption ? 'حمّل الصورة وابعتها في واتساب، وزرار "افتح واتساب" بيبعت رابط المتابعة.' : 'حمّل الصورة وابعتها في واتساب.'));
     const t = (how) => { try { window.tmTrack && window.tmTrack(event, { how }); } catch (e) { /* تجاهل */ } };
+    const capBtn = ov.querySelector('[data-rpi="caplink"]');
+    if (capBtn) capBtn.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(caption); ErrorHandler.showSuccess('اتنسخ الرابط ✓ الصقه مع الصورة'); } catch (err) { ErrorHandler.showError('مقدرناش ننسخ الرابط.'); }
+    });
     ov.querySelector('.rpi-acts').addEventListener('click', async (e) => {
         const b = e.target.closest('[data-rpi]'); if (!b) return;
         const act = b.dataset.rpi;
         if (act === 'share') {
-            try { await navigator.share({ files: [file], title }); t('share'); } catch (err) {
+            try { await navigator.share(caption ? { files: [file], title, text: caption } : { files: [file], title }); t('share'); } catch (err) {
                 if (err && err.name === 'AbortError') return;
                 ErrorHandler.showError('المشاركة مش متاحة هنا، حمّل الصورة وابعتها.');
             }

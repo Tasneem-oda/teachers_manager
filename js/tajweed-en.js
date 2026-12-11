@@ -3,8 +3,8 @@
  *  Home: the books ← book: table of contents ← chapter: lesson + key points + "Check yourself" (tap to reveal)
  *  Hash routing (#b=kids&c=noon) so Back works and a teacher can send a direct link. No login needed.
  */
-import { BOOKS, bookById } from './tajweed-en-data.js?v=86';
-import { withMyRef, captureRef, promoHtmlEn } from './promo-line.js?v=86';
+import { BOOKS, bookById } from './tajweed-en-data.js?v=87';
+import { withMyRef, captureRef, promoHtmlEn } from './promo-line.js?v=87';
 captureRef();
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
