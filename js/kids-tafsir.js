@@ -3,10 +3,10 @@
  *  الرئيسية: ٣٠ جزء ← الجزء: سوره (أو جزء من السورة) ← السورة: تعريف بسيط + كل آية ومعناها
  *  التنقل بالـ hash (#j=30&s=112) عشان زرار الرجوع يشتغل، والطالب يقدر يفتح لينك مباشر
  */
-import { KIDS, JUZ_START, JUZ_NAMES, SURAH_NAMES, AYAHS } from './kids-tafsir-data.js?v=85';
-import { surahTafsir, surahText } from './tafsir.js?v=85';
-import { CARD_SURAHS } from './kids-cards-data.js?v=85';
-import { promoHtml, withMyRef, captureRef } from './promo-line.js?v=85';
+import { KIDS, JUZ_START, JUZ_NAMES, SURAH_NAMES, AYAHS } from './kids-tafsir-data.js?v=86';
+import { surahTafsir, surahText } from './tafsir.js?v=86';
+import { CARD_SURAHS } from './kids-cards-data.js?v=86';
+import { promoHtml, withMyRef, captureRef } from './promo-line.js?v=86';
 captureRef();
 
 const ar = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
@@ -66,6 +66,7 @@ export function mountKidsTafsir(root) {
                 <div class="kt-hero-acts">
                     <a class="kt-btn kt-btn-main" href="#j=30">⭐ ابدأ بجزء عمّ</a>
                     <a class="kt-btn" href="kids-cards.html">🖼️ القرآن المصوّر (بالصور)</a>
+                    <a class="kt-btn" href="kids-tafsir-en.html" lang="en">🌍 English version</a>
                     ${last && last.s ? `<a class="kt-btn" href="#j=${last.j}&s=${last.s}">↩️ كمّل: سورة ${esc(SURAH_NAMES[last.s - 1])}</a>` : ''}
                 </div>
             </section>

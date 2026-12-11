@@ -6,7 +6,7 @@
  *  - المحتوى المشترك (تأسيس، تربية إسلامية، قصص الأطفال) بيظهر للاتنين
  *  - مدرس مالوش مادة متحددة (أو "أخرى") بيشوف كل حاجة عشان مايتخبّاش عنه حاجة
  */
-import { cachedPrefs } from './prefs.js?v=85';
+import { cachedPrefs } from './prefs.js?v=86';
 
 export const SUBJECT_LIST = [
     ['quran', 'القرآن الكريم', '📖'],
@@ -69,7 +69,8 @@ export const CAT_SUBJECTS = {
     noorania: ['quran', 'arabic'], foundation: ['quran', 'arabic'],
     arabic: ['arabic'], islamic: ['quran', 'islamic', 'arabic'],
     kids: ['*'], worksheets: ['*'], other: ['*'],
-    english: ['english'], math: ['math'], science: ['science'], programming: ['programming']
+    english: ['english'], math: ['math'], science: ['science'], programming: ['programming'],
+    en_games: ['quran', 'islamic', 'arabic']   // v54: ألعاب بالإنجليزي للطلاب الأجانب (قرآن وتجويد وحروف وتربية إسلامية)
 };
 export function catVisible(cat) {
     const subs = CAT_SUBJECTS[cat] || ['*'];

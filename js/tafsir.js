@@ -120,6 +120,20 @@ export function surahTafsir(s, id = 'muyassar') {
     return p;
 }
 
+/** v54: ترجمة معاني سورة (افتراضي Saheeh International بالإنجليزي) ← Map(ayah → text) */
+export function surahTranslation(s, edition = 'en.sahih') {
+    const key = `tr:${edition}:${s}`;
+    if (mem.has(key)) return mem.get(key);
+    const p = fetchJson(`${ALQ}/surah/${s}/${edition}`).then((j) => {
+        const m = new Map(((j && j.data && j.data.ayahs) || []).map((x) => [x.numberInSurah, clean(x.text)]));
+        if (!m.size) throw new Error('translation');
+        return m;
+    });
+    mem.set(key, p);
+    p.catch(() => mem.delete(key));
+    return p;
+}
+
 /** نص سورة بالرسم العثماني ← [{n, text}] */
 export function surahText(s) {
     const key = `t:${s}`;

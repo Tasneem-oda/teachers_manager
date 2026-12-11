@@ -19,13 +19,15 @@ export const TEMPLATES = [
     { id: 'letters', name: 'كوّن الكلمة', desc: 'حروف متلخبطة يكوّن منها الكلمة' },
     { id: 'wheel', name: 'العجلة', desc: 'لف واختار طالب أو سؤال عشوائي' }
 ];
-import { gi } from './gicons.js?v=85';
+import { gi } from './gicons.js?v=86';
 export { gi };
 export const templateOf = (id) => TEMPLATES.find((t) => t.id === id) || TEMPLATES[0];
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 // مقارنة من غير تشكيل (عشان "رتّب" و"كوّن الكلمة" مايفشلوش بسبب حركة)
+/** v54: أسماء القوالب بالإنجليزي (للألعاب الإنجليزي) */
+export const TEMPLATE_EN = { quiz: 'Multiple choice', truefalse: 'True or false', match: 'Match', order: 'Put in order', sort: 'Sort', memory: 'Memory cards', fill: 'Fill the blank', flash: 'Flashcards', letters: 'Build the word', wheel: 'Wheel' };
 export const plain = (s) => String(s || '').replace(/[ً-ٰٟۖ-ۭـ]/g, '').replace(/[إأآٱ]/g, 'ا').trim();
 
 // ------------------------------------------------------------------ الصوت (من غير ملفات)
@@ -58,7 +60,7 @@ function ensureCss() {
     if (cssDone) return; cssDone = true;
     const s = document.createElement('style');
     s.textContent = `
-.gm{position:fixed;inset:0;z-index:9600;display:flex;flex-direction:column;background:radial-gradient(circle at 20% 0%,#3B2D4A,#1E1726 70%);color:#fff;font-family:'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;direction:rtl}
+.gm{position:fixed;inset:0;z-index:9600;display:flex;flex-direction:column;background:radial-gradient(circle at 20% 0%,#3B2D4A,#1E1726 70%);color:#fff;font-family:'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;direction:rtl}.gm[dir=ltr]{direction:ltr}
 .gm *{box-sizing:border-box}
 .gm-top{display:flex;align-items:center;gap:.5rem;padding:.6rem .8rem;padding-top:calc(.6rem + env(safe-area-inset-top,0px));flex-wrap:wrap}
 .gm-title{flex:1 1 160px;min-width:0;font-weight:800;font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:.55rem}
@@ -153,22 +155,29 @@ function ensureQuranFont() {
 export function openGame(game, opts = {}) {
     ensureCss();
     const quran = game.subject === 'quran' || (game.content && game.content.quran);
+    // v54: ألعاب بالإنجليزي للطلاب اللي بيتكلموا إنجليزي (game.lang أو content.lang = 'en') ← كل كلام اللعبة إنجليزي والاتجاه من الشمال
+    const EN = game.lang === 'en' || !!(game.content && game.content.lang === 'en');
+    const L = (a, e) => (EN ? e : a);
+    const NEXT = L('اللي بعده ←', 'Next →');
+    const RESULT = () => `${L('النتيجة', 'Results')} ${gi('trophy', { tile: false, size: 18 })}`;
     if (quran) ensureQuranFont();
     const qc = quran ? 'quran' : '';
     const root = document.createElement('div');
     root.className = 'gm';
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'true');
-    root.setAttribute('aria-label', game.title || 'لعبة');
-    const t = templateOf(game.template);
+    root.setAttribute('aria-label', game.title || L('لعبة', 'Game'));
+    if (EN) { root.setAttribute('dir', 'ltr'); root.setAttribute('lang', 'en'); }
+    const t0 = templateOf(game.template);
+    const t = EN ? { ...t0, name: TEMPLATE_EN[t0.id] || t0.name } : t0;
     root.innerHTML = `
         <div class="gm-top">
-            ${opts.embedded ? '' : `<button type="button" class="gm-btn" data-g="close" aria-label="قفل اللعبة">${gi('close', { tile: false, size: 20 })}</button>`}
+            ${opts.embedded ? '' : `<button type="button" class="gm-btn" data-g="close" aria-label="${L('قفل اللعبة', 'Close the game')}">${gi('close', { tile: false, size: 20 })}</button>`}
             <div class="gm-title">${gi(t.id, { size: 34 })}<span>${esc(game.title || t.name)}<small>${esc(t.name)}</small></span></div>
             <div class="gm-score" data-g="score"></div>
-            <button type="button" class="gm-btn" data-g="teams" title="فريقين (للمجموعات)">${gi('teams', { tile: false, size: 20 })} <span class="t">فريقين</span></button>
-            <button type="button" class="gm-btn" data-g="mute" aria-label="الصوت">${gi(muted ? 'mute' : 'sound', { tile: false, size: 20 })}</button>
-            <button type="button" class="gm-btn" data-g="full" aria-label="ملء الشاشة">${gi('full', { tile: false, size: 20 })}</button>
+            <button type="button" class="gm-btn" data-g="teams" title="${L('فريقين (للمجموعات)', 'Two teams (for groups)')}">${gi('teams', { tile: false, size: 20 })} <span class="t">${L('فريقين', 'Teams')}</span></button>
+            <button type="button" class="gm-btn" data-g="mute" aria-label="${L('الصوت', 'Sound')}">${gi(muted ? 'mute' : 'sound', { tile: false, size: 20 })}</button>
+            <button type="button" class="gm-btn" data-g="full" aria-label="${L('ملء الشاشة', 'Full screen')}">${gi('full', { tile: false, size: 20 })}</button>
         </div>
         <div class="gm-bar"><i style="width:0%"></i></div>
         <div class="gm-stage" data-g="stage"></div>
@@ -246,11 +255,11 @@ export function openGame(game, opts = {}) {
         let msg = '';
         if (state.teams) {
             const [a, b] = state.teamScore;
-            msg = a === b ? `تعادل! ${a} - ${b}` : `فاز ${a > b ? 'الفريق الأزرق' : 'الفريق الأحمر'} (${Math.max(a, b)} - ${Math.min(a, b)})`;
-        } else msg = state.total ? `جاوبت ${state.score} من ${state.total}` : (state.wrong ? `خلصت بـ ${state.wrong} غلطة` : 'من غير ولا غلطة!');
-        stage.innerHTML = `<div class="gm-end"><div class="gm-stars" aria-label="${stars} نجوم">${gi('trophy', { size: 72 })}<span class="gm-starrow">${[0, 1, 2].map((k) => gi(k < stars ? 'star' : 'starEmpty', { tile: false, size: 40, cls: k < stars ? 'gold' : 'dim' })).join('')}</span></div>
-            <h2>${stars === 3 ? 'ممتاز! ما شاء الله' : stars === 2 ? 'برافو!' : 'كويس، نجرّب تاني؟'}</h2><p class="gm-sub">${msg}</p></div>`;
-        footer([{ id: 'again', label: `${gi('replay', { tile: false, size: 18 })} العب تاني`, pri: true, on: () => { state.score = 0; state.total = 0; state.wrong = 0; state.teamScore = [0, 0]; renderScore(); restart(); } }, ...(opts.embedded ? [] : [{ id: 'x', label: 'خروج', on: close }])]);
+            msg = a === b ? L(`تعادل! ${a} - ${b}`, `It's a draw! ${a} - ${b}`) : L(`فاز ${a > b ? 'الفريق الأزرق' : 'الفريق الأحمر'} (${Math.max(a, b)} - ${Math.min(a, b)})`, `${a > b ? 'Blue team' : 'Red team'} wins (${Math.max(a, b)} - ${Math.min(a, b)})`);
+        } else msg = state.total ? L(`جاوبت ${state.score} من ${state.total}`, `You got ${state.score} out of ${state.total}`) : (state.wrong ? L(`خلصت بـ ${state.wrong} غلطة`, `Finished with ${state.wrong} ${state.wrong === 1 ? 'mistake' : 'mistakes'}`) : L('من غير ولا غلطة!', 'No mistakes at all!'));
+        stage.innerHTML = `<div class="gm-end"><div class="gm-stars" aria-label="${stars} ${L('نجوم', 'stars')}">${gi('trophy', { size: 72 })}<span class="gm-starrow">${[0, 1, 2].map((k) => gi(k < stars ? 'star' : 'starEmpty', { tile: false, size: 40, cls: k < stars ? 'gold' : 'dim' })).join('')}</span></div>
+            <h2>${stars === 3 ? L('ممتاز! ما شاء الله', 'Excellent! Masha\'Allah') : stars === 2 ? L('برافو!', 'Well done!') : L('كويس، نجرّب تاني؟', 'Good — try again?')}</h2><p class="gm-sub">${msg}</p></div>`;
+        footer([{ id: 'again', label: `${gi('replay', { tile: false, size: 18 })} ${L('العب تاني', 'Play again')}`, pri: true, on: () => { state.score = 0; state.total = 0; state.wrong = 0; state.teamScore = [0, 0]; renderScore(); restart(); } }, ...(opts.embedded ? [] : [{ id: 'x', label: L('خروج', 'Exit'), on: close }])]);
         if (opts.onFinish) try { opts.onFinish({ score: state.score, total: state.total, wrong: state.wrong }); } catch (e) { /* تجاهل */ }
     }
 
@@ -269,7 +278,7 @@ export function openGame(game, opts = {}) {
                 progress(i, qs.length);
                 const q = qs[i];
                 const opts2 = shuffle(q.options.map((o, k) => ({ o, ok: k === (Number(q.answer) || 0) })));
-                stage.innerHTML = `<p class="gm-sub">سؤال ${i + 1} من ${qs.length}${state.teams ? ` · دور ${state.team === 0 ? 'الأزرق 🔵' : 'الأحمر 🔴'}` : ''}</p>
+                stage.innerHTML = `<p class="gm-sub">${L(`سؤال ${i + 1} من ${qs.length}`, `Question ${i + 1} of ${qs.length}`)}${state.teams ? ` · ${L('دور', 'Turn:')} ${state.team === 0 ? L('الأزرق 🔵', 'Blue 🔵') : L('الأحمر 🔴', 'Red 🔴')}` : ''}</p>
                     <div class="gm-q ${q.quran || C.quran ? 'quran' : ''}">${esc(q.q)}</div>
                     <div class="gm-opts">${opts2.map((x, k) => `<button type="button" class="gm-opt ${q.quran || C.quran ? 'quran' : ''}" data-k="${k}">${esc(x.o)}</button>`).join('')}</div>`;
                 let answered = false;
@@ -278,10 +287,10 @@ export function openGame(game, opts = {}) {
                     const btns = stage.querySelectorAll('.gm-opt');
                     btns.forEach((b, j) => { if (opts2[j].ok) b.classList.add('ok'); else if (j === k) b.classList.add('no'); else b.classList.add('dim'); });
                     feedback(k >= 0 && opts2[k].ok);
-                    footer([{ id: 'next', label: i + 1 < qs.length ? 'اللي بعده ←' : `النتيجة ${gi('trophy', { tile: false, size: 18 })}`, pri: true, on: () => { i += 1; nextTurn(); show(); } }]);
+                    footer([{ id: 'next', label: i + 1 < qs.length ? NEXT : RESULT(), pri: true, on: () => { i += 1; nextTurn(); show(); } }]);
                 };
                 stage.querySelectorAll('.gm-opt').forEach((b) => b.addEventListener('click', () => answer(Number(b.dataset.k))));
-                footer([{ id: 'skip', label: 'عدّي', on: () => { answer(-1); } }]);
+                footer([{ id: 'skip', label: L('عدّي', 'Skip'), on: () => { answer(-1); } }]);
                 if (timerSec) {
                     let left = timerSec;
                     const sc = $('score');
@@ -302,8 +311,8 @@ export function openGame(game, opts = {}) {
                 if (i >= items.length) return finish(RUN.truefalse);
                 progress(i, items.length);
                 const it = items[i];
-                stage.innerHTML = `<p class="gm-sub">${i + 1} من ${items.length}</p><div class="gm-q ${C.quran ? 'quran' : ''}">${esc(it.q)}</div>
-                    <div class="gm-big2"><button type="button" class="gm-opt" data-v="1" style="background:#D8F5D0">${gi('check', { tile: false, size: 26 })} صح</button><button type="button" class="gm-opt" data-v="0" style="background:#FBD3E0">${gi('cross', { tile: false, size: 26 })} غلط</button></div>
+                stage.innerHTML = `<p class="gm-sub">${L(`${i + 1} من ${items.length}`, `${i + 1} of ${items.length}`)}</p><div class="gm-q ${C.quran ? 'quran' : ''}">${esc(it.q)}</div>
+                    <div class="gm-big2"><button type="button" class="gm-opt" data-v="1" style="background:#D8F5D0">${gi('check', { tile: false, size: 26 })} ${L('صح', 'True')}</button><button type="button" class="gm-opt" data-v="0" style="background:#FBD3E0">${gi('cross', { tile: false, size: 26 })} ${L('غلط', 'False')}</button></div>
                     ${it.note ? `<p class="gm-sub" data-note hidden>${gi('hint', { tile: false, size: 16 })} ${esc(it.note)}</p>` : ''}`;
                 let done = false;
                 stage.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => {
@@ -312,7 +321,7 @@ export function openGame(game, opts = {}) {
                     b.classList.add(ok ? 'ok' : 'no');
                     const n = stage.querySelector('[data-note]'); if (n) n.hidden = false;
                     feedback(ok);
-                    footer([{ id: 'next', label: i + 1 < items.length ? 'اللي بعده ←' : `النتيجة ${gi('trophy', { tile: false, size: 18 })}`, pri: true, on: () => { i += 1; nextTurn(); show(); } }]);
+                    footer([{ id: 'next', label: i + 1 < items.length ? NEXT : RESULT(), pri: true, on: () => { i += 1; nextTurn(); show(); } }]);
                 }));
                 footer([]);
             };
@@ -329,9 +338,9 @@ export function openGame(game, opts = {}) {
                 if (r >= rounds.length) return finish(RUN.match);
                 progress(r, rounds.length);
                 const pairs = rounds[r].map((p, k) => ({ a: p[0], b: p[1], k }));
-                const L = shuffle(pairs), R = shuffle(pairs);
-                stage.innerHTML = `<p class="gm-sub">اضغط على كلمة من اليمين وبعدين اللي يناسبها من الشمال${rounds.length > 1 ? ` · جولة ${r + 1} من ${rounds.length}` : ''}</p>
-                    <div class="gm-cols"><div class="gm-col">${L.map((p) => `<button type="button" class="gm-chip ${qc}" data-l="${p.k}">${esc(p.a)}</button>`).join('')}</div>
+                const Lc = shuffle(pairs), R = shuffle(pairs);
+                stage.innerHTML = `<p class="gm-sub">${L('اضغط على كلمة من اليمين وبعدين اللي يناسبها من الشمال', 'Tap a word on the left, then its match on the right')}${rounds.length > 1 ? ` · ${L(`جولة ${r + 1} من ${rounds.length}`, `Round ${r + 1} of ${rounds.length}`)}` : ''}</p>
+                    <div class="gm-cols"><div class="gm-col">${Lc.map((p) => `<button type="button" class="gm-chip ${qc}" data-l="${p.k}">${esc(p.a)}</button>`).join('')}</div>
                     <div class="gm-col">${R.map((p) => `<button type="button" class="gm-chip ${qc}" data-r="${p.k}">${esc(p.b)}</button>`).join('')}</div></div>`;
                 let sel = null, left = pairs.length;
                 stage.querySelectorAll('[data-l]').forEach((b) => b.addEventListener('click', () => { stage.querySelectorAll('[data-l]').forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); sel = b; }));
@@ -339,7 +348,7 @@ export function openGame(game, opts = {}) {
                     if (!sel) { b.classList.add('no'); setTimeout(() => b.classList.remove('no'), 400); return; }
                     if (sel.dataset.l === b.dataset.r) {
                         sel.classList.remove('sel'); sel.classList.add('ok', 'done'); b.classList.add('ok', 'done'); feedback(true); sel = null; left -= 1;
-                        if (!left) footer([{ id: 'next', label: r + 1 < rounds.length ? 'الجولة الجاية ←' : `النتيجة ${gi('trophy', { tile: false, size: 18 })}`, pri: true, on: () => { r += 1; show(); } }]);
+                        if (!left) footer([{ id: 'next', label: r + 1 < rounds.length ? L('الجولة الجاية ←', 'Next round →') : RESULT(), pri: true, on: () => { r += 1; show(); } }]);
                     } else { b.classList.add('no'); sel.classList.add('no'); const s2 = sel; setTimeout(() => { b.classList.remove('no'); s2.classList.remove('no'); }, 450); feedback(false); nextTurn(); }
                 }));
                 footer([]);
@@ -361,21 +370,21 @@ export function openGame(game, opts = {}) {
                 const vert = rd.vertical || items.some((x) => String(x.txt).length > 38);
                 let line = [];
                 const draw = () => {
-                    stage.innerHTML = `<p class="gm-sub">${esc(rd.prompt || 'رتّب بالترتيب الصح')}${rounds.length > 1 ? ` · ${r + 1} من ${rounds.length}` : ''}</p>
-                        <div class="gm-line ${vert ? 'vert' : ''}" data-line>${line.map((p, k) => `<button type="button" class="gm-chip ${qc}" data-back="${k}">${vert ? `<span class="gm-no">${k + 1}</span>` : ''}${esc(p.txt)}</button>`).join('') || `<span class="gm-sub">${vert ? 'اضغط على الآيات بالترتيب ↓' : 'اضغط على الكلمات بالترتيب ↓'}</span>`}</div>
+                    stage.innerHTML = `<p class="gm-sub">${esc(rd.prompt || L('رتّب بالترتيب الصح', 'Put them in the right order'))}${rounds.length > 1 ? ` · ${L(`${r + 1} من ${rounds.length}`, `${r + 1} of ${rounds.length}`)}` : ''}</p>
+                        <div class="gm-line ${vert ? 'vert' : ''}" data-line>${line.map((p, k) => `<button type="button" class="gm-chip ${qc}" data-back="${k}">${vert ? `<span class="gm-no">${k + 1}</span>` : ''}${esc(p.txt)}</button>`).join('') || `<span class="gm-sub">${vert ? L('اضغط على الآيات بالترتيب ↓', 'Tap the verses in order ↓') : L('اضغط على الكلمات بالترتيب ↓', 'Tap the words in order ↓')}</span>`}</div>
                         <div class="gm-pool ${vert ? 'vert' : ''}">${pool.map((p, k) => `<button type="button" class="gm-chip ${qc}" data-take="${k}">${esc(p.txt)}</button>`).join('')}</div>`;
                     stage.querySelectorAll('[data-take]').forEach((b) => b.addEventListener('click', () => { line.push(pool.splice(Number(b.dataset.take), 1)[0]); draw(); }));
                     stage.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => { pool.push(line.splice(Number(b.dataset.back), 1)[0]); draw(); }));
-                    footer([{ id: 'check', label: `تحقق ${gi('check', { tile: false, size: 18 })}`, pri: true, disabled: pool.length > 0, on: check }, { id: 'reset', label: 'من الأول', on: () => { pool = shuffle(items); line = []; draw(); } }]);
+                    footer([{ id: 'check', label: `${L('تحقق', 'Check')} ${gi('check', { tile: false, size: 18 })}`, pri: true, disabled: pool.length > 0, on: check }, { id: 'reset', label: L('من الأول', 'Start over'), on: () => { pool = shuffle(items); line = []; draw(); } }]);
                 };
                 const check = () => {
                     const chips = stage.querySelectorAll('[data-back]');
                     let ok = true;
                     line.forEach((p, k) => { const good = plain(p.txt) === plain(items[k].txt); if (!good) ok = false; chips[k].classList.add(good ? 'ok' : 'no'); });
                     feedback(ok);
-                    if (ok) footer([{ id: 'next', label: r + 1 < rounds.length ? 'اللي بعده ←' : `النتيجة ${gi('trophy', { tile: false, size: 18 })}`, pri: true, on: () => { r += 1; nextTurn(); show(); } }]);
-                    else footer([{ id: 'retry', label: 'صحّح الغلط', pri: true, on: () => { const keep = []; for (let k = 0; k < line.length; k++) { if (plain(line[k].txt) === plain(items[k].txt) && keep.length === k) keep.push(line[k]); else break; } pool = shuffle(items.filter((x) => !keep.includes(x))); line = keep; nextTurn(); draw(); } },
-                        { id: 'show', label: 'وريني الحل', on: () => { line = items.slice(); pool = []; draw(); foot.innerHTML = ''; footer([{ id: 'next', label: r + 1 < rounds.length ? 'اللي بعده ←' : `النتيجة ${gi('trophy', { tile: false, size: 18 })}`, pri: true, on: () => { r += 1; nextTurn(); show(); } }]); } }]);
+                    if (ok) footer([{ id: 'next', label: r + 1 < rounds.length ? NEXT : RESULT(), pri: true, on: () => { r += 1; nextTurn(); show(); } }]);
+                    else footer([{ id: 'retry', label: L('صحّح الغلط', 'Fix my mistake'), pri: true, on: () => { const keep = []; for (let k = 0; k < line.length; k++) { if (plain(line[k].txt) === plain(items[k].txt) && keep.length === k) keep.push(line[k]); else break; } pool = shuffle(items.filter((x) => !keep.includes(x))); line = keep; nextTurn(); draw(); } },
+                        { id: 'show', label: L('وريني الحل', 'Show the answer'), on: () => { line = items.slice(); pool = []; draw(); foot.innerHTML = ''; footer([{ id: 'next', label: r + 1 < rounds.length ? NEXT : RESULT(), pri: true, on: () => { r += 1; nextTurn(); show(); } }]); } }]);
                 };
                 draw();
             };
@@ -393,7 +402,7 @@ export function openGame(game, opts = {}) {
                 if (i >= items.length) return finish(RUN.sort);
                 progress(i, items.length);
                 const it = items[i];
-                stage.innerHTML = `<p class="gm-sub">${esc(C.prompt || 'الكلمة دي تبع أنهي مجموعة؟')} · ${i + 1} من ${items.length}</p>
+                stage.innerHTML = `<p class="gm-sub">${esc(C.prompt || L('الكلمة دي تبع أنهي مجموعة؟', 'Which group does this belong to?'))} · ${L(`${i + 1} من ${items.length}`, `${i + 1} of ${items.length}`)}</p>
                     <div class="gm-card ${qc}" style="cursor:default">${esc(it.txt)}</div>
                     <div class="gm-groups">${groups.map((g, k) => `<button type="button" class="gm-group" data-gi="${k}" style="background:${colors[k % colors.length]}">${esc(g.name)}${g.hint ? `<small>${esc(g.hint)}</small>` : ''}</button>`).join('')}</div>`;
                 let done = false;
@@ -416,8 +425,8 @@ export function openGame(game, opts = {}) {
             const run = () => {
                 const cards = shuffle(pairs.flatMap((p, k) => [{ t: p[0], k }, { t: p[1], k }]));
                 const cols = cards.length <= 8 ? 4 : cards.length <= 12 ? 4 : 5;
-                stage.innerHTML = `<p class="gm-sub">اقلب كارتين… لو بيكمّلوا بعض يفضلوا مفتوحين</p>
-                    <div class="gm-mem" style="--cols:${cols}">${cards.map((c, i) => `<button type="button" class="gm-mc ${qc}" data-i="${i}" aria-label="كارت ${i + 1}"><span class="q">؟</span></button>`).join('')}</div>`;
+                stage.innerHTML = `<p class="gm-sub">${L('اقلب كارتين… لو بيكمّلوا بعض يفضلوا مفتوحين', 'Flip two cards… if they match, they stay open')}</p>
+                    <div class="gm-mem" style="--cols:${cols}">${cards.map((c, i) => `<button type="button" class="gm-mc ${qc}" data-i="${i}" aria-label="${L('كارت', 'Card')} ${i + 1}"><span class="q">${L('؟', '?')}</span></button>`).join('')}</div>`;
                 let open = [], got = 0, busy = false;
                 progress(0, pairs.length);
                 stage.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => {
@@ -432,7 +441,7 @@ export function openGame(game, opts = {}) {
                         if (got === pairs.length) setTimeout(() => finish(run), 600);
                     } else {
                         busy = true; feedback(false); nextTurn();
-                        setTimeout(() => { [bx, by].forEach((el) => { el.classList.remove('up'); el.innerHTML = '<span class="q">؟</span>'; }); busy = false; }, 1100);
+                        setTimeout(() => { [bx, by].forEach((el) => { el.classList.remove('up'); el.innerHTML = `<span class="q">${L('؟', '?')}</span>`; }); busy = false; }, 1100);
                     }
                 }));
                 footer([]);
@@ -461,7 +470,7 @@ export function openGame(game, opts = {}) {
                 const filled = {};
                 let selBlank = blanks[0];
                 const draw = () => {
-                    stage.innerHTML = `<p class="gm-sub">${reveal ? 'الطالب يقول الكلمة الناقصة… واضغط عليها تظهر' : 'اضغط على الفراغ وبعدين الكلمة المناسبة (أو الكلمة على طول)'}</p>
+                    stage.innerHTML = `<p class="gm-sub">${reveal ? L('الطالب يقول الكلمة الناقصة… واضغط عليها تظهر', 'Say the missing word… then tap the blank to show it') : L('اضغط على الفراغ وبعدين الكلمة المناسبة (أو الكلمة على طول)', 'Tap a blank, then the right word (or just tap the word)')}</p>
                         <div class="gm-text ${qc}">${tokens.map((tk, i) => tk.hide
                             ? `<button type="button" class="gm-blank ${filled[i] ? (filled[i].ok ? 'ok' : 'no') : ''} ${selBlank === i && !filled[i] ? 'sel' : ''}" data-b="${i}">${filled[i] ? esc(filled[i].w) : '&nbsp;'}</button>`
                             : esc(tk.w)).join(' ')}</div>
@@ -485,7 +494,7 @@ export function openGame(game, opts = {}) {
                         selBlank = blanks.find((i) => !filled[i]);
                         draw(); checkEnd();
                     }));
-                    footer([{ id: 'reveal', label: 'وريني الكل', on: () => { blanks.forEach((i) => { if (!filled[i]) filled[i] = { w: tokens[i].w, ok: true, shown: true }; }); draw(); checkEnd(); } }, { id: 'again', label: `${gi('shuffle', { tile: false, size: 18 })} فراغات تانية`, on: run }]);
+                    footer([{ id: 'reveal', label: L('وريني الكل', 'Show all'), on: () => { blanks.forEach((i) => { if (!filled[i]) filled[i] = { w: tokens[i].w, ok: true, shown: true }; }); draw(); checkEnd(); } }, { id: 'again', label: `${gi('shuffle', { tile: false, size: 18 })} ${L('فراغات تانية', 'New blanks')}`, on: run }]);
                 };
                 const checkEnd = () => { if (blanks.every((i) => filled[i] && filled[i].ok)) setTimeout(() => finish(run), 700); };
                 draw();
@@ -500,15 +509,15 @@ export function openGame(game, opts = {}) {
             const draw = () => {
                 progress(i, deck.length);
                 const c = deck[i];
-                stage.innerHTML = `<p class="gm-sub">${i + 1} من ${deck.length} · اضغط على الكارت يتقلب</p>
+                stage.innerHTML = `<p class="gm-sub">${L(`${i + 1} من ${deck.length} · اضغط على الكارت يتقلب`, `${i + 1} of ${deck.length} · Tap the card to flip it`)}</p>
                     <div class="gm-card ${back ? 'back' : ''} ${qc}" data-card role="button" tabindex="0">${esc(back ? (c[1] || c[0]) : c[0])}</div>`;
                 const card = stage.querySelector('[data-card]');
                 const flip = () => { back = !back; draw(); };
                 card.addEventListener('click', flip);
                 card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
-                footer([{ id: 'prev', label: '→ اللي قبله', disabled: i === 0, on: () => { i -= 1; back = false; draw(); } },
-                    { id: 'next', label: i + 1 < deck.length ? 'اللي بعده ←' : 'خلصنا', pri: true, on: () => { if (i + 1 >= deck.length) { finish(() => { i = 0; back = false; draw(); }); return; } i += 1; back = false; draw(); } },
-                    { id: 'sh', label: `${gi('shuffle', { tile: false, size: 18 })} لخبط`, on: () => { deck = shuffle(deck); i = 0; back = false; draw(); } }]);
+                footer([{ id: 'prev', label: L('→ اللي قبله', '← Previous'), disabled: i === 0, on: () => { i -= 1; back = false; draw(); } },
+                    { id: 'next', label: i + 1 < deck.length ? NEXT : L('خلصنا', 'Done'), pri: true, on: () => { if (i + 1 >= deck.length) { finish(() => { i = 0; back = false; draw(); }); return; } i += 1; back = false; draw(); } },
+                    { id: 'sh', label: `${gi('shuffle', { tile: false, size: 18 })} ${L('لخبط', 'Shuffle')}`, on: () => { deck = shuffle(deck); i = 0; back = false; draw(); } }]);
             };
             draw();
         },
@@ -528,14 +537,14 @@ export function openGame(game, opts = {}) {
                 let line = [];
                 let tries = 0;
                 const draw = () => {
-                    stage.innerHTML = `<p class="gm-sub">كوّن الكلمة من الحروف · ${i + 1} من ${words.length}</p>
+                    stage.innerHTML = `<p class="gm-sub">${L(`كوّن الكلمة من الحروف · ${i + 1} من ${words.length}`, `Build the word from the letters · ${i + 1} of ${words.length}`)}</p>
                         ${C.hints && C.hints[word] ? `<div class="gm-q">${esc(C.hints[word])}</div>` : ''}
-                        <div class="gm-line" style="direction:rtl">${line.map((p, k) => `<button type="button" class="gm-chip" data-back="${k}" style="min-width:52px;font-size:1.6rem">${esc(p.ch)}</button>`).join('') || '<span class="gm-sub">↓ اضغط الحروف بالترتيب</span>'}</div>
+                        <div class="gm-line" style="direction:rtl">${line.map((p, k) => `<button type="button" class="gm-chip" data-back="${k}" style="min-width:52px;font-size:1.6rem">${esc(p.ch)}</button>`).join('') || `<span class="gm-sub">${L('↓ اضغط الحروف بالترتيب', 'Tap the letters in order ↓')}</span>`}</div>
                         <div class="gm-pool">${pool.map((p, k) => `<button type="button" class="gm-chip" data-take="${k}" style="min-width:52px;font-size:1.6rem">${esc(p.ch)}</button>`).join('')}</div>
                         ${line.length ? `<div class="gm-q" style="font-size:2.2rem">${esc(line.map((p) => p.ch).join(''))}</div>` : ''}`;
                     stage.querySelectorAll('[data-take]').forEach((b) => b.addEventListener('click', () => { line.push(pool.splice(Number(b.dataset.take), 1)[0]); draw(); if (!pool.length) check(); }));
                     stage.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => { pool.push(line.splice(Number(b.dataset.back), 1)[0]); draw(); }));
-                    footer([{ id: 'hint', label: `${gi('hint', { tile: false, size: 18 })} أول حرف`, on: () => { if (line.length) return; const k = pool.findIndex((p) => p.ch === letters[0]); if (k >= 0) { line.push(pool.splice(k, 1)[0]); draw(); } } }, { id: 'skip', label: 'عدّي', on: () => { stage.insertAdjacentHTML('beforeend', `<div class="gm-res">${esc(word)}</div>`); setTimeout(() => { i += 1; nextTurn(); show(); }, 1200); } }]);
+                    footer([{ id: 'hint', label: `${gi('hint', { tile: false, size: 18 })} ${L('أول حرف', 'First letter')}`, on: () => { if (line.length) return; const k = pool.findIndex((p) => p.ch === letters[0]); if (k >= 0) { line.push(pool.splice(k, 1)[0]); draw(); } } }, { id: 'skip', label: L('عدّي', 'Skip'), on: () => { stage.insertAdjacentHTML('beforeend', `<div class="gm-res">${esc(word)}</div>`); setTimeout(() => { i += 1; nextTurn(); show(); }, 1200); } }]);
                 };
                 const check = () => {
                     const ok = line.map((p) => p.ch).join('') === letters.join('');
@@ -596,15 +605,15 @@ export function openGame(game, opts = {}) {
                 foot.querySelector('[data-f="spin"]').disabled = true;
                 requestAnimationFrame(step);
             };
-            footer([{ id: 'spin', label: `${gi('wheel', { tile: false, size: 18 })} لف العجلة`, pri: true, on: spin },
-                { id: 'rm', label: removeAfter ? 'شيل اللي يطلع: أيوه' : 'شيل اللي يطلع: لأ', on: (e) => { removeAfter = !removeAfter; e.currentTarget.textContent = removeAfter ? 'شيل اللي يطلع: أيوه' : 'شيل اللي يطلع: لأ'; } },
-                { id: 'reset', label: '↺ رجّع الكل', on: () => { items = all.slice(); draw(); stage.querySelector('[data-res]').textContent = ''; } }]);
+            footer([{ id: 'spin', label: `${gi('wheel', { tile: false, size: 18 })} ${L('لف العجلة', 'Spin the wheel')}`, pri: true, on: spin },
+                { id: 'rm', label: removeAfter ? L('شيل اللي يطلع: أيوه', 'Remove picked: yes') : L('شيل اللي يطلع: لأ', 'Remove picked: no'), on: (e) => { removeAfter = !removeAfter; e.currentTarget.textContent = removeAfter ? L('شيل اللي يطلع: أيوه', 'Remove picked: yes') : L('شيل اللي يطلع: لأ', 'Remove picked: no'); } },
+                { id: 'reset', label: L('↺ رجّع الكل', '↺ Reset all'), on: () => { items = all.slice(); draw(); stage.querySelector('[data-res]').textContent = ''; } }]);
             cv.addEventListener('click', spin);
         }
     };
     function empty() {
-        stage.innerHTML = '<div class="gm-end"><h2>اللعبة فاضية 🤔</h2><p class="gm-sub">ضيف محتوى للعبة الأول من "تعديل".</p></div>';
-        footer(opts.embedded ? [] : [{ id: 'x', label: 'رجوع', pri: true, on: close }]);
+        stage.innerHTML = L('<div class="gm-end"><h2>اللعبة فاضية 🤔</h2><p class="gm-sub">ضيف محتوى للعبة الأول من "تعديل".</p></div>', '<div class="gm-end"><h2>This game is empty 🤔</h2><p class="gm-sub">Add some content first from "Edit".</p></div>');
+        footer(opts.embedded ? [] : [{ id: 'x', label: L('رجوع', 'Back'), pri: true, on: close }]);
     }
     renderScore();
     (RUN[t.id] || empty)();

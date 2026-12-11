@@ -4,7 +4,7 @@
  * • لو المصحف مفتوح في تاب قبل كده بنرجعله نفس التاب (مش كل ضغطة تاب جديد)
  * • بيتبعت معاه اسم الطالب/المجموعة: الرسم على المصحف والسبورة بيتحفظوا ليهم
  */
-import { isQuranTeacher } from './subjects.js?v=85';
+import { isQuranTeacher } from './subjects.js?v=86';
 
 const TAB_NAME = 'tm_mushaf';
 

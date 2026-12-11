@@ -57,6 +57,12 @@ export function promoHtml(cls = '', text = PROMO_TEXT) {
     return `<p class="tm-promo ${cls}">${text} <a href="${signupUrl()}" target="_blank" rel="noopener">جرّبه 30 يوم مجانًا</a></p>`;
 }
 
+/** v54: نفس السطر بالإنجليزي (للكتب الإنجليزي) */
+export function promoHtmlEn(what = 'book') {
+    ensureStyle();
+    return `<p class="tm-promo" lang="en" dir="ltr">This ${what} is from Teachers Manager — an app for teachers to follow up with their students and lessons. <a href="${signupUrl()}" target="_blank" rel="noopener">Try it free for 30 days</a></p>`;
+}
+
 function ensureStyle() {
     if (typeof document === 'undefined' || document.getElementById('tm-promo-style')) return;
     const s = document.createElement('style');

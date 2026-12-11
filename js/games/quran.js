@@ -8,7 +8,7 @@ const LS_SURAHS = 'tm_q_surahs_v2';
 const LS_PREFIX = 'tm_q_s_v1_';
 const MAX_CACHED = 24;
 
-import { shuffle, plain } from './engine.js?v=85';
+import { shuffle, plain } from './engine.js?v=86';
 
 const lsGet = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
@@ -59,6 +59,17 @@ export async function surahAyahs(n) {
     return a;
 }
 
+/** v54: معاني آيات سورة بالإنجليزي (Saheeh International) ← [{n, text}] — بتتحفظ على الجهاز */
+export async function surahMeaningsEn(n) {
+    const key = `${LS_PREFIX}en_${n}`;
+    const hit = lsGet(key);
+    if (hit && Array.isArray(hit.a) && hit.a.length) return hit.a;
+    const data = await getJson(`${API}/surah/${n}/en.sahih`);
+    const a = (data.ayahs || []).map((x) => ({ n: x.numberInSurah, text: String(x.text || '').trim() }));
+    lsSet(key, { a, t: Date.now() });
+    return a;
+}
+
 export const QURAN_GAMES = [
     { id: 'complete', name: 'أكمل الآية', desc: 'كلمات مخفية والطالب يكمّلها' },
     { id: 'recite', name: 'سمّع وأظهر', desc: 'الطالب يقول الكلمة وانت تظهرها' },
@@ -67,7 +78,10 @@ export const QURAN_GAMES = [
     { id: 'next', name: 'الآية اللي بعدها', desc: 'يختار الآية الجاية صح' },
     { id: 'halves', name: 'وصّل أول الآية بآخرها', desc: 'نص الآية الأول بنصها التاني' },
     { id: 'cards', name: 'بطاقات التسميع', desc: 'أول الآية والطالب يكمّل' },
-    { id: 'surahs', name: 'رتّب السور', desc: 'ترتيب أسماء السور في المصحف' }
+    { id: 'surahs', name: 'رتّب السور', desc: 'ترتيب أسماء السور في المصحف' },
+    // v54: للطلاب اللي بيتكلموا إنجليزي
+    { id: 'meaning', name: 'وصّل الآية بمعناها (English)', desc: 'الآية ومعناها بالإنجليزي', en: true },
+    { id: 'meaningq', name: 'معنى الآية إيه؟ (English)', desc: 'يختار المعنى الصح بالإنجليزي', en: true }
 ];
 
 const words = (t) => String(t).split(/\s+/).filter(Boolean);
@@ -81,18 +95,43 @@ const short = (t, n = 7) => { const w = words(t); return w.length > n ? `${w.sli
 export function buildQuranGame(kind, o) {
     const { surah, from, to } = o;
     const sel = (o.ayahs || []).filter((a) => a.n >= from && a.n <= to);
-    const label = `${surah ? `سورة ${surah.name}` : ''}${from && to ? ` (${from === to ? from : `${from}-${to}`})` : ''}`;
+    // v54: o.lang = 'en' ← اللعبة كلها (العنوان والتعليمات والأزرار) بالإنجليزي للطلاب الأجانب
+    const EN = o.lang === 'en' || kind === 'meaning' || kind === 'meaningq';
+    const T = (a, e) => (EN ? e : a);
+    const range = from && to ? ` (${from === to ? from : `${from}-${to}`})` : '';
+    const label = T(`${surah ? `سورة ${surah.name}` : ''}${range}`, `${surah ? `Surah ${surah.en || surah.name}` : ''}${range}`);
     const base = { subject: 'quran' };
+    const out = (g) => (g && EN ? { ...g, content: { ...g.content, lang: 'en' } } : g);
+    if (kind === 'meaning' || kind === 'meaningq') {
+        const mean = new Map((o.meanings || []).map((m) => [m.n, m.text]));
+        const rows = sel.filter((a) => mean.get(a.n));
+        if (kind === 'meaning') {
+            const pairs = rows.slice(0, 8).map((a) => [short(a.text, 8), mean.get(a.n).length > 110 ? `${mean.get(a.n).slice(0, 107)}…` : mean.get(a.n)]);
+            if (pairs.length < 2) return null;
+            return out({ ...base, title: `Match the verse to its meaning: ${label}`, template: 'match', content: { pairs } });
+        }
+        const questions = rows.map((a) => {
+            const wrong = shuffle(rows.filter((b) => b.n !== a.n)).slice(0, 3).map((b) => mean.get(b.n));
+            return { q: short(a.text, 14), quran: true, options: [mean.get(a.n), ...wrong], answer: 0 };
+        }).filter((q) => q.options.length >= 2);
+        if (!questions.length) return null;
+        return out({ ...base, title: `What does this verse mean? ${label}`, template: 'quiz', content: { questions } });
+    }
+    return out(buildQuranGameAr(kind, o, T, label, base));
+}
+function buildQuranGameAr(kind, o, T, label, base) {
+    const { from, to } = o;
+    const sel = (o.ayahs || []).filter((a) => a.n >= from && a.n <= to);
     if (kind === 'surahs') {
         const list = (o.list || []).filter((s) => s.n >= from && s.n <= to);
         const rounds = [];
-        for (let i = 0; i < list.length; i += 6) rounds.push({ prompt: 'رتّب السور زي ترتيبها في المصحف', items: list.slice(i, i + 6).map((s) => s.name) });
-        return { ...base, title: `رتّب السور (${from}-${to})`, template: 'order', content: { rounds, quran: true } };
+        for (let i = 0; i < list.length; i += 6) rounds.push({ prompt: T('رتّب السور زي ترتيبها في المصحف', 'Put the surahs in their order in the Quran'), items: list.slice(i, i + 6).map((s) => s.name) });
+        return { ...base, title: T(`رتّب السور (${from}-${to})`, `Order the surahs (${from}-${to})`), template: 'order', content: { rounds, quran: true } };
     }
     if (!sel.length) return null;
     if (kind === 'complete' || kind === 'recite') {
         const text = sel.map((a) => `${a.text} ﴿${a.n}﴾`).join(' ');
-        return { ...base, title: `${kind === 'recite' ? 'سمّع' : 'أكمل'}: ${label}`, template: 'fill', content: { text, level: o.level || 'medium', mode: kind === 'recite' ? 'reveal' : 'choose', quran: true } };
+        return { ...base, title: kind === 'recite' ? T(`سمّع: ${label}`, `Recite: ${label}`) : T(`أكمل: ${label}`, `Complete the verse: ${label}`), template: 'fill', content: { text, level: o.level || 'medium', mode: kind === 'recite' ? 'reveal' : 'choose', quran: true } };
     }
     if (kind === 'words') {
         const rounds = [];
@@ -104,19 +143,19 @@ export function buildQuranGame(kind, o) {
             const size = Math.ceil(w.length / parts);
             for (let i = 0; i < w.length; i += size) {
                 const chunk = w.slice(i, i + size);
-                if (chunk.length >= 2) rounds.push({ prompt: `رتّب كلمات الآية ${a.n}${parts > 1 ? ` (جزء ${Math.floor(i / size) + 1} من ${parts})` : ''}`, items: chunk });
+                if (chunk.length >= 2) rounds.push({ prompt: T(`رتّب كلمات الآية ${a.n}${parts > 1 ? ` (جزء ${Math.floor(i / size) + 1} من ${parts})` : ''}`, `Put the words of verse ${a.n} in order${parts > 1 ? ` (part ${Math.floor(i / size) + 1} of ${parts})` : ''}`), items: chunk });
             }
         });
-        return { ...base, title: `رتّب الكلمات: ${label}`, template: 'order', content: { rounds, quran: true } };
+        return { ...base, title: T(`رتّب الكلمات: ${label}`, `Order the words: ${label}`), template: 'order', content: { rounds, quran: true } };
     }
     if (kind === 'ayahs') {
         const rounds = [];
         for (let i = 0; i < sel.length; i += 5) {
             const chunk = sel.slice(i, i + 5);
-            if (chunk.length >= 2) rounds.push({ prompt: `رتّب الآيات (${chunk[0].n}-${chunk[chunk.length - 1].n})`, items: chunk.map((a) => a.text), vertical: true });
+            if (chunk.length >= 2) rounds.push({ prompt: T(`رتّب الآيات (${chunk[0].n}-${chunk[chunk.length - 1].n})`, `Put the verses in order (${chunk[0].n}-${chunk[chunk.length - 1].n})`), items: chunk.map((a) => a.text), vertical: true });
         }
         if (!rounds.length) return null;
-        return { ...base, title: `رتّب الآيات: ${label}`, template: 'order', content: { rounds, quran: true } };
+        return { ...base, title: T(`رتّب الآيات: ${label}`, `Order the verses: ${label}`), template: 'order', content: { rounds, quran: true } };
     }
     if (kind === 'next') {
         const pool = o.ayahs || [];
@@ -126,7 +165,7 @@ export function buildQuranGame(kind, o) {
             return { q: short(a.text, 14), options: [short(right.text, 9), ...wrong.map((b) => short(b.text, 9))], answer: 0 };
         });
         if (!questions.length) return null;
-        return { ...base, title: `الآية اللي بعدها: ${label}`, template: 'quiz', content: { questions, quran: true } };
+        return { ...base, title: T(`الآية اللي بعدها: ${label}`, `Which verse comes next? ${label}`), template: 'quiz', content: { questions, quran: true } };
     }
     if (kind === 'halves') {
         const pairs = sel.filter((a) => words(a.text).length >= 4).slice(0, 8).map((a) => {
@@ -135,11 +174,11 @@ export function buildQuranGame(kind, o) {
             return [w.slice(0, mid).join(' '), w.slice(mid).join(' ')];
         });
         if (pairs.length < 2) return null;
-        return { ...base, title: `وصّل: ${label}`, template: 'match', content: { pairs, quran: true } };
+        return { ...base, title: T(`وصّل: ${label}`, `Match the two halves: ${label}`), template: 'match', content: { pairs, quran: true } };
     }
     if (kind === 'cards') {
         const cards = sel.map((a) => [`${short(a.text, 3)}`, `${a.text} ﴿${a.n}﴾`]);
-        return { ...base, title: `تسميع: ${label}`, template: 'flash', content: { cards, quran: true } };
+        return { ...base, title: T(`تسميع: ${label}`, `Memorisation cards: ${label}`), template: 'flash', content: { cards, quran: true } };
     }
     return null;
 }
