@@ -8,7 +8,17 @@
  */
 const KEY = 'tm_clock_v1';
 const SYNC_EVERY_MS = 10 * 60 * 1000;
-export const APP_TZ = 'Africa/Cairo';
+/**
+ * v54.3: توقيت المدرس — الافتراضي مصر، ولو المدرس في بلد تانية بيتقري من الجهاز (js/teacher-tz.js بيحفظه في tm_tz)
+ * ونفس التوقيت بيتبعت للسيرفر (profiles.tz) عشان التذكيرات و«النهارده» يمشوا على بلده.
+ */
+export const APP_TZ = (() => {
+    try {
+        const t = localStorage.getItem('tm_tz');
+        if (t && t.length <= 40) { new Intl.DateTimeFormat('en-US', { timeZone: t }); return t; }
+    } catch (e) { /* تجاهل */ }
+    return 'Africa/Cairo';
+})();
 
 function readState() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
 let state = readState();

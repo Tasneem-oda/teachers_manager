@@ -163,6 +163,8 @@ export const CONFIG = {
         PLAN_GATE: '/plan-gate',
         // v47: تفضيلات المدرس (مواعيد الشغل + المواد + تذكير اختبار الشهر)
         TEACHER_PREFS: '/teacher-prefs',
+        // v54.3: توقيت المدرس (profiles.tz) — n8n: teacher-tz
+        TEACHER_TZ: '/teacher-tz',
         // v53: رابط الطالب + تذكير الطالب قبل الحصة + رسايل المدرس للطلاب (n8n: student-portal / student-public)
         STUDENT_PORTAL: '/student-portal',
         STUDENT_PUBLIC: '/student-public',

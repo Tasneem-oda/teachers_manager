@@ -7,10 +7,10 @@
  *  - اتجاه واحد (أمان الأطفال): الطالب بيشوف ويقرا بس، مابيبعتش رسايل
  *  - ملاحظات المدرس الخاصة على الحصص مابتظهرش هنا
  */
-import { CONFIG } from './config.js?v=88';
-import { normalizeLink } from './meet-link.js?v=88';
-import { subjectRatingLabels } from './lesson-subject.js?v=88';
-import { localize, toInstant, deviceTz, tzName, sameClockAsSource, clock12 } from './tz.js?v=88';
+import { CONFIG } from './config.js?v=89';
+import { normalizeLink } from './meet-link.js?v=89';
+import { subjectRatingLabels } from './lesson-subject.js?v=89';
+import { localize, toInstant, deviceTz, tzName, sameClockAsSource, clock12, setSourceTz, sourceName, SRC_TZ } from './tz.js?v=89';
 
 const API = `${CONFIG.N8N_WEBHOOK_BASE}/student-public`;
 const LINKS_KEY = 'tm_sd_links';
@@ -92,9 +92,9 @@ async function call(body, ms = 15000) {
 // ------------------------------------------------------------------ الوقت
 let clock = { server: 0, at: 0 };
 const nowMs = () => (clock.server ? clock.server + (Date.now() - clock.at) : Date.now());
-// v54.2: مواعيد الحصص متسجلة بتوقيت مصر ← اللحظة الحقيقية (مش حسب ساعة الجهاز)، والعرض بتوقيت الجهاز اللي فاتح الرابط
+// v54.2/v54.3: مواعيد الحصص متسجلة بتوقيت المدرس (DATA.tz، والافتراضي مصر) ← اللحظة الحقيقية (مش حسب ساعة الجهاز)، والعرض بتوقيت الجهاز اللي فاتح الرابط
 const atMs = (date, time) => toInstant(date, time || '00:00');
-/** ساعة السيرفر بتوقيت مصر «YYYY-MM-DDTHH:MM» ← اللحظة الحقيقية (مش حسب منطقة الجهاز) */
+/** ساعة السيرفر بتوقيت المدرس «YYYY-MM-DDTHH:MM» ← اللحظة الحقيقية (مش حسب منطقة الجهاز) */
 const serverNow = (s) => { const m = String(s || '').match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/); const v = m ? toInstant(m[1], m[2]) : NaN; return Number.isFinite(v) ? v : 0; };
 const TZ = deviceTz();
 const tzDiffers = () => !sameClockAsSource(TZ, nowMs());
@@ -107,7 +107,7 @@ function whenLocal(date, time) {
 function tzNoteHtml() {
     if (!tzDiffers()) return '';
     const name = tzName(TZ);
-    return `<p class="sp-tz">🕒 المواعيد هنا بتوقيتك${name ? ` (${esc(name)})` : ''} — المدرس بيحدد المواعيد بتوقيت مصر والصفحة بتحوّلها لوحدها.</p>`;
+    return `<p class="sp-tz">🕒 المواعيد هنا بتوقيتك${name ? ` (${esc(name)})` : ''} — المدرس بيحدد المواعيد بتوقيت ${esc(sourceName())} والصفحة بتحوّلها لوحدها.</p>`;
 }
 function fmtTime(hhmm) {
     const [h, m] = String(hhmm || '').split(':').map((x) => parseInt(x, 10));
@@ -384,7 +384,7 @@ function icsStamp(date, time, addMin = 0) {
 }
 function slotNote(x) { return `${x.link ? `لينك الحصة: ${x.link}\\n` : ''}صفحة المتابعة: ${pageUrl(TOKEN)}`; }
 function gcalUrl(x) {
-    const q = new URLSearchParams({ action: 'TEMPLATE', text: x.title, dates: `${icsStamp(x.date, x.time)}/${icsStamp(x.date, x.time, x.dur)}`, ctz: 'Africa/Cairo',
+    const q = new URLSearchParams({ action: 'TEMPLATE', text: x.title, dates: `${icsStamp(x.date, x.time)}/${icsStamp(x.date, x.time, x.dur)}`, ctz: SRC_TZ,
         recur: `RRULE:FREQ=WEEKLY;BYDAY=${RR_DAYS[x.day]}`, details: slotNote(x).replace(/\\n/g, '\n') });
     return `https://calendar.google.com/calendar/render?${q.toString()}`;
 }
@@ -392,15 +392,16 @@ function icsDataUrl(slots) {
     const esc2 = (t) => String(t).replace(/[\;,]/g, (c) => `\\${c}`);
     const now = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
     const ev = slots.map((x, i) => ['BEGIN:VEVENT', `UID:tm-${TOKEN}-${x.day}-${x.time.replace(':', '')}-${i}@teachers-manager.online`, `DTSTAMP:${now}`,
-        `DTSTART;TZID=Africa/Cairo:${icsStamp(x.date, x.time)}`, `DTEND;TZID=Africa/Cairo:${icsStamp(x.date, x.time, x.dur)}`,
+        `DTSTART;TZID=${SRC_TZ}:${icsStamp(x.date, x.time)}`, `DTEND;TZID=${SRC_TZ}:${icsStamp(x.date, x.time, x.dur)}`,
         `RRULE:FREQ=WEEKLY;BYDAY=${RR_DAYS[x.day]}`, `SUMMARY:${esc2(x.title)}`, `DESCRIPTION:${esc2(slotNote(x)).replace(/\\\\n/g, '\\n')}`,
         'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc2(x.title)} بعد نص ساعة`, 'TRIGGER:-PT30M', 'END:VALARM',
         'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc2(x.title)} بعد 5 دقايق`, 'TRIGGER:-PT5M', 'END:VALARM', 'END:VEVENT'].join('\r\n'));
     const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Teachers Manager//حصصي//AR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:حصصي',
         // v54.2: توقيت مصر بالصيفي (من آخر جمعة في أبريل لآخر خميس في أكتوبر) عشان التقويم يحوّل صح لأي بلد
-        'BEGIN:VTIMEZONE', 'TZID:Africa/Cairo',
-        'BEGIN:DAYLIGHT', 'DTSTART:19700424T000000', 'RRULE:FREQ=YEARLY;BYMONTH=4;BYDAY=-1FR', 'TZOFFSETFROM:+0200', 'TZOFFSETTO:+0300', 'TZNAME:EEST', 'END:DAYLIGHT',
-        'BEGIN:STANDARD', 'DTSTART:19701029T235959', 'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1TH', 'TZOFFSETFROM:+0300', 'TZOFFSETTO:+0200', 'TZNAME:EET', 'END:STANDARD', 'END:VTIMEZONE',
+        // v54.3: لو المدرس برة مصر بنكتب اسم منطقته (IANA) والتقويم بيعرف قواعدها لوحده
+        ...(SRC_TZ === 'Africa/Cairo' ? ['BEGIN:VTIMEZONE', 'TZID:Africa/Cairo',
+            'BEGIN:DAYLIGHT', 'DTSTART:19700424T000000', 'RRULE:FREQ=YEARLY;BYMONTH=4;BYDAY=-1FR', 'TZOFFSETFROM:+0200', 'TZOFFSETTO:+0300', 'TZNAME:EEST', 'END:DAYLIGHT',
+            'BEGIN:STANDARD', 'DTSTART:19701029T235959', 'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1TH', 'TZOFFSETFROM:+0300', 'TZOFFSETTO:+0200', 'TZNAME:EET', 'END:STANDARD', 'END:VTIMEZONE'] : []),
         ...ev, 'END:VCALENDAR'].join('\r\n');
     return `data:text/calendar;charset=utf-8,${encodeURIComponent(body)}`;
 }
@@ -408,6 +409,7 @@ function icsDataUrl(slots) {
 // ------------------------------------------------------------------ الحالة
 let TOKEN = null;
 let DATA = null;
+setSourceTz('Africa/Cairo');   // v54.3: لحد ما توقيت المدرس يوصل من السيرفر (مش توقيت المدرس اللي على نفس الجهاز)
 let TAB = 'home';
 let openTest = null;
 let reportMonth = null;
@@ -474,7 +476,7 @@ function heroHtml() {
     const link = normalizeLink(u.link || '');
     return `<section class="sp-card sp-hero ${live ? 'live' : ''}">
         <div class="sp-hero-top"><span class="sp-pill ${live ? 'live' : ''}">${live ? '● الحصة دلوقتي' : (u.kind === 'group' && u.group ? `حصة ${esc(u.group)}` : 'حصتك الجاية')}</span><span class="sp-hero-left" data-until>${n < start ? untilText(start - n) : 'بدأت'}</span></div>
-        ${(() => { const w = whenLocal(u.date, u.time); return `<div class="sp-hero-when"><b>${dayLabel(w.date)}</b><span>الساعة ${fmtTime(w.time)}</span></div>${w.shifted ? `<p class="sp-hero-src">يعني ${w.srcDate !== w.date ? `${dayLabel(w.srcDate)} ` : ''}${clock12(w.src)} بتوقيت مصر (توقيت المدرس)</p>` : ''}`; })()}
+        ${(() => { const w = whenLocal(u.date, u.time); return `<div class="sp-hero-when"><b>${dayLabel(w.date)}</b><span>الساعة ${fmtTime(w.time)}</span></div>${w.shifted ? `<p class="sp-hero-src">يعني ${w.srcDate !== w.date ? `${dayLabel(w.srcDate)} ` : ''}${clock12(w.src)} بتوقيت ${esc(sourceName())} (توقيت المدرس)</p>` : ''}`; })()}
         ${link ? `<a class="sp-btn ${live ? 'primary' : 'soft'}" href="${esc(link)}" target="_blank" rel="noopener" data-join>${IC.video(20)} ادخل الحصة</a>` : '<p class="sp-muted">لينك الحصة هيبعته المدرس.</p>'}
     </section>`;
 }
@@ -888,10 +890,11 @@ let lastLoad = 0;
 async function load() {
     lastLoad = Date.now();
     const cached = readJSON(DATA_KEY(TOKEN), null);
-    if (cached && cached.data && !DATA) { DATA = cached.data; clock = { server: serverNow(DATA.now), at: cached.at || Date.now() }; render();  maybeWelcome(); }
+    if (cached && cached.data && !DATA) { DATA = cached.data; setSourceTz(DATA.tz || 'Africa/Cairo'); clock = { server: serverNow(DATA.now), at: cached.at || Date.now() }; render();  maybeWelcome(); }
     try {
         const j = await call({ action: 'view', token: TOKEN });
         DATA = j.data || {};
+        setSourceTz(DATA.tz || 'Africa/Cairo');   // v54.3: توقيت المدرس من السيرفر
         clock = { server: serverNow(DATA.now), at: Date.now() };
         writeJSON(DATA_KEY(TOKEN), { at: Date.now(), data: DATA });
         rememberLink(TOKEN, DATA);

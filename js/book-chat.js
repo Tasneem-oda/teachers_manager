@@ -10,10 +10,10 @@
  *  - سؤال عن "الصفحة الحالية" اللي بتقرأها (PDF / PowerPoint / صورة)
  */
 
-import { CONFIG } from './config.js?v=88';
-import { cleanMsg } from './utils.js?v=88';
-import { icon } from './icons.js?v=88';
-import { renderMarkdown, safePrefix, extractCitationNumbers } from './md-lite.js?v=88';
+import { CONFIG } from './config.js?v=89';
+import { cleanMsg } from './utils.js?v=89';
+import { icon } from './icons.js?v=89';
+import { renderMarkdown, safePrefix, extractCitationNumbers } from './md-lite.js?v=89';
 
 const STORE_PREFIX = 'tm-bookchat:';
 const MAX_STORED = 30;

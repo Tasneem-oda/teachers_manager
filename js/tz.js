@@ -6,7 +6,24 @@
  * (المتصفح عنده جدول التوقيتات العالمي، فمش محتاجين نكتب قواعد كل بلد بإيدينا).
  * ملف من غير أي import عشان أي صفحة تستخدمه (صفحة الطالب، التقارير، الرسايل).
  */
-export const SRC_TZ = 'Africa/Cairo';
+const DEFAULT_TZ = 'Africa/Cairo';
+/** v54.3: هل اسم المنطقة الزمنية ده صحيح عند المتصفح؟ */
+export function isValidTz(tz) {
+    if (!tz || typeof tz !== 'string' || tz.length > 40) return false;
+    try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return true; } catch (e) { return false; }
+}
+function initialSrc() {
+    try { const t = localStorage.getItem('tm_tz'); if (isValidTz(t)) return t; } catch (e) { /* تجاهل */ }
+    return DEFAULT_TZ;
+}
+/**
+ * v54.3: توقيت المدرس (المواعيد بتتسجل بيه). الافتراضي مصر، وفي برنامج المدرس بيتقري من الجهاز (tm_tz)،
+ * وفي صفحة الطالب بيتظبط من السيرفر (setSourceTz).
+ */
+export let SRC_TZ = initialSrc();
+export function setSourceTz(tz) { if (isValidTz(tz)) SRC_TZ = tz; return SRC_TZ; }
+/** اسم بلد المدرس للعرض («مصر» / «السعودية» / …) */
+export function sourceName() { return tzName(SRC_TZ) || SRC_TZ.split('/').pop().replace(/_/g, ' '); }
 
 /** البلد الأساسي لكل منطقة زمنية شائعة (للعرض: «بتوقيتك في السعودية») */
 const TZ_NAME = {
@@ -108,6 +125,7 @@ const DAYS = ['الأحد', 'الاتنين', 'التلات', 'الأربع', '�
  */
 export function studentTimeNote(ymd, hhmm, tz, { weekly = false, arabicDigits = false } = {}) {
     if (!tz || tz === SRC_TZ) return '';
+    if (sameClockAsSource(tz, toInstant(ymd, hhmm))) return '';
     const L = localize(ymd, hhmm, tz);
     if (!Number.isFinite(L.ms) || !L.shifted) return '';
     const dayChanged = L.ymd !== String(ymd).slice(0, 10);
