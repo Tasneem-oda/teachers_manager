@@ -10,7 +10,8 @@ const LS = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* تجاهل */ } }
 };
-const cairoDay = (d = new Date()) => d.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+// v54.3: اليوم بتوقيت المدرس (tm_tz)
+const cairoDay = (d = new Date()) => { try { return d.toLocaleDateString('en-CA', { timeZone: localStorage.getItem('tm_tz') || 'Africa/Cairo' }); } catch (e) { return d.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }); } };
 
 /** true / false / null (مش معروف على الجهاز ده) */
 export function hasLesson() {

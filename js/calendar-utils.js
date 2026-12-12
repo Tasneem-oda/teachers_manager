@@ -39,7 +39,17 @@ export function parseDate(value) {
     // توقيت كامل مش منتصف الليل UTC بالظبط = تاريخ اتحوّل لتوقيت في الطريق: نرجّعه لليوم المحلي الصحيح
     if (/T\d{2}:\d{2}/.test(s) && !/T00:00(:00(\.0+)?)?(Z|[+-]00:?00)?$/.test(s)) {
         const d = new Date(s);
-        if (!isNaN(d)) return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+        if (!isNaN(d)) {
+            // v54.3: التحويل ده حصل على سيرفر n8n (توقيت مصر)، فبنرجّعه بتوقيت مصر نفسه مش بتوقيت الجهاز
+            // (قبل كده المدرس اللي في الجزائر/أوروبا/أمريكا كان التاريخ بيرجع له يوم قبل ميعاده)
+            try {
+                const p = {};
+                new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' })
+                    .formatToParts(d).forEach((x) => { p[x.type] = x.value; });
+                if (p.year && p.month && p.day) return new Date(Number(p.year), Number(p.month) - 1, Number(p.day));
+            } catch (e) { /* تحت */ }
+            return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+        }
     }
     return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
 }

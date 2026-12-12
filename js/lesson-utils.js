@@ -108,7 +108,7 @@ export function attendanceStats(stats) {
 // ------------------------------------------------------------------ التواريخ
 const pad = (n) => String(n).padStart(2, '0');
 
-// v29.7: من غير تاريخ = النهارده "الحقيقي" بتوقيت مصر (حتى لو ساعة الجهاز أو منطقته الزمنية غلط)
+// v29.7: من غير تاريخ = النهارده "الحقيقي" بتوقيت المدرس (APP_TZ) (حتى لو ساعة الجهاز أو منطقته الزمنية غلط)
 export function localDateISO(d) {
     if (d === undefined) return appParts().ymd;
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;

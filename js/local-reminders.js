@@ -11,7 +11,7 @@
  */
 import { api, OfflineCache } from './api.js?v=89';
 import { CONFIG } from './config.js?v=89';
-// v29.7: الوقت الحقيقي بتوقيت مصر (نفس توقيت السيرفر) مش ساعة الجهاز
+// v29.7: الوقت الحقيقي بتوقيت المدرس (APP_TZ، نفس توقيت تذكيرات السيرفر) مش ساعة الجهاز
 import { appParts, clockOffset } from './server-time.js?v=89';
 
 const SCHED_KEY = 'tm_rem_sched_v1';

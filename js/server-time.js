@@ -38,7 +38,7 @@ const fmt = (() => {
 const DOW = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
 
 /**
- * اليوم والساعة بتوقيت مصر (نفس توقيت السيرفر والتذكيرات اللي بتيجي من n8n)
+ * اليوم والساعة بتوقيت المدرس (APP_TZ — مصر افتراضيًا، أو بلده لو برة مصر)
  * @param {number} [ms] وقت حقيقي بالملّي ثانية (الافتراضي: دلوقتي)
  * @returns {{ ymd: string, dow: number, day: number, h: number, m: number, s: number, minutes: number }}
  */

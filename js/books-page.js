@@ -18,6 +18,7 @@ import { icon } from './icons.js?v=89';
 import { openMushafTab } from './mushaf-link.js?v=89';
 import { catVisible, subjectsLine, isQuranTeacher } from './subjects.js?v=89';
 import { api } from './api.js?v=89';
+import { APP_TZ } from './server-time.js?v=89';
 import { ErrorHandler, Formatters } from './utils.js?v=89';
 import { detectFileType, processBook } from './book-processor.js?v=89';
 import { openBookViewer, needsAnalysis } from './book-viewer.js?v=89';
@@ -239,7 +240,7 @@ export function initBooksPage() {
     }
 
     // v35.4: كل العناصر بنفس الهيكل والمقاس (أيقونة ← اسم سطرين ← تفاصيل ← سطر حالة ثابت) عشان الشبكة تبقى على استقامة واحدة
-    const fmtDate = (v) => { const t = Date.parse(v || ''); return t ? new Date(t).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Cairo' }) : '—'; };
+    const fmtDate = (v) => { const t = Date.parse(v || ''); return t ? new Date(t).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', year: 'numeric', timeZone: APP_TZ }) : '—'; };
     function folderTile(f) {
         const [l, d] = shade(f.color);
         const n = countDeep(f.id);

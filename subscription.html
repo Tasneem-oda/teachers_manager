@@ -332,7 +332,7 @@
                     // v29.2: اسم الباقة اللي المدرس مشترك فيها (البداية / الاحترافية)
                     const myPlan = CONFIG.PRICING.PLANS.find((p) => p.id === (sub && sub.plan));
                     const planLabel = myPlan ? `باقة "${myPlan.name}"` : 'الباقة';
-                    const endLabel = sub && sub.paid_until ? new Date(sub.paid_until).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Cairo' }) : '';
+                    const endLabel = sub && sub.paid_until ? new Date(sub.paid_until).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: (() => { try { const t = localStorage.getItem('tm_tz'); if (t) { new Intl.DateTimeFormat('en', { timeZone: t }); return t; } } catch (e) { /* تجاهل */ } return 'Africa/Cairo'; })() }) : '';
                     statusBanner.innerHTML = state.daysLeft !== null
                         ? icon('checkCircle', { size: 16 }) + ` أنت مشترك في ${planLabel} لحد ${endLabel} (متبقٍ ${daysLabel(state.daysLeft)})`
                         : icon('checkCircle', { size: 16 }) + ` أنت مشترك في ${planLabel}`;
