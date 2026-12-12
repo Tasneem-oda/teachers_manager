@@ -8,7 +8,7 @@ import { ErrorHandler } from './utils.js?v=89';
 import { setupGamesUi, ensureUiCss, mountQuranBuilder, packsHtml, packGame, openEditor, shareGame, openGame, TEMPLATES, templateOf, modal } from './games/ui.js?v=89';
 import { gi } from './games/gicons.js?v=89';
 import { CONFIG } from './config.js?v=89';
-import { catVisible, subjectsLine, isQuranTeacher } from './subjects.js?v=89';
+import { catVisible, subjectsLine } from './subjects.js?v=89';
 
 // v46: ألعاب مميزة (زي ألعاب «نور البيان») بتظهر الأول
 const FEAT_TITLES = (CONFIG.GAMES && CONFIG.GAMES.FEATURED_TITLES) || [];

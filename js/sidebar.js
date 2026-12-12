@@ -14,7 +14,7 @@ import { installPlanUi } from './plan.js?v=89';
 // v47: المواد (المحتوى بيظهر حسب مواد المدرس) + مزامنة التفضيلات من الخادم
 import { isQuranTeacher, applySubjectClasses } from './subjects.js?v=89';
 import { getPrefs } from './prefs.js?v=89';
-import { priceFor, subscribeMessage, waUrl, currentUserInfo, offerActive, annualAvailable } from './pricing.js?v=89';
+import { priceFor, subscribeMessage, waUrl, currentUserInfo, annualAvailable } from './pricing.js?v=89';
 
 const NAV_ITEMS = [
     { key: 'dashboard', href: 'dashboard.html', icon: 'home', label: 'الرئيسية' },
