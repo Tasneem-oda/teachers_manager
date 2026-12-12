@@ -8,7 +8,17 @@
  */
 const KEY = 'tm_clock_v1';
 const SYNC_EVERY_MS = 10 * 60 * 1000;
-export const APP_TZ = 'Africa/Cairo';
+/**
+ * v54.3: توقيت المدرس — الافتراضي مصر، ولو المدرس في بلد تانية بيتقري من الجهاز (js/teacher-tz.js بيحفظه في tm_tz)
+ * ونفس التوقيت بيتبعت للسيرفر (profiles.tz) عشان التذكيرات و«النهارده» يمشوا على بلده.
+ */
+export const APP_TZ = (() => {
+    try {
+        const t = localStorage.getItem('tm_tz');
+        if (t && t.length <= 40) { new Intl.DateTimeFormat('en-US', { timeZone: t }); return t; }
+    } catch (e) { /* تجاهل */ }
+    return 'Africa/Cairo';
+})();
 
 function readState() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
 let state = readState();
@@ -28,7 +38,7 @@ const fmt = (() => {
 const DOW = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
 
 /**
- * اليوم والساعة بتوقيت مصر (نفس توقيت السيرفر والتذكيرات اللي بتيجي من n8n)
+ * اليوم والساعة بتوقيت المدرس (APP_TZ — مصر افتراضيًا، أو بلده لو برة مصر)
  * @param {number} [ms] وقت حقيقي بالملّي ثانية (الافتراضي: دلوقتي)
  * @returns {{ ymd: string, dow: number, day: number, h: number, m: number, s: number, minutes: number }}
  */

@@ -2,7 +2,8 @@
  * utils.js - دوال مساعدة موحدة للتطبيق
  */
 
-import { CONFIG } from './config.js?v=88';
+import { CONFIG } from './config.js?v=89';
+import { APP_TZ } from './server-time.js?v=89';
 
 /** أرقام عربية/فارسية (٠١٢ / ۰۱۲) ← أرقام إنجليزية. كيبوردات كتير في مصر بتكتب الأرقام العربي افتراضيًا */
 export function toLatinDigits(value) {
@@ -103,7 +104,7 @@ export const Formatters = {
         if (!date) return '';
         const d = date instanceof Date ? date : new Date(date);
         if (Number.isNaN(d.getTime())) return '';
-        const tz = 'Africa/Cairo';
+        const tz = APP_TZ;
         const ym = (x) => x.toLocaleDateString('en-CA', { timeZone: tz }).slice(0, 7);
         const opts = { day: 'numeric', month: 'long', timeZone: tz };
         if (ym(d) !== ym(now)) opts.year = 'numeric';

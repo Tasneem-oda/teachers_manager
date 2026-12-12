@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=88">
+    <link rel="stylesheet" href="css/style.css?v=89">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -25,12 +25,12 @@
     <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#4B3A5A">
-    <link rel="stylesheet" href="css/lessons.css?v=88">
-    <link rel="stylesheet" href="css/books.css?v=88">
+    <link rel="stylesheet" href="css/lessons.css?v=89">
+    <link rel="stylesheet" href="css/books.css?v=89">
     <style>body { margin: 0; }</style>
-    <link rel="stylesheet" href="css/v29.css?v=88">
-    <link rel="stylesheet" href="css/ui.css?v=88">
-    <link rel="stylesheet" href="css/viewer.css?v=88">
+    <link rel="stylesheet" href="css/v29.css?v=89">
+    <link rel="stylesheet" href="css/ui.css?v=89">
+    <link rel="stylesheet" href="css/viewer.css?v=89">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -320,33 +320,33 @@
     </style>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=88"></script>
+    <script type="module" src="js/config.js?v=89"></script>
     <script type="module">
-        import { normalizeLink, openMeetLink, showMeetBar, openedRecently, installMeetLinks } from './js/meet-link.js?v=88';
-        import { Auth } from './js/auth.js?v=88';
-        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=88';
-        import { api } from './js/api.js?v=88';
-        import { ErrorHandler, Formatters, uuidv4, toLatinDigits, askChoice } from './js/utils.js?v=88';
-        import { icon } from './js/icons.js?v=88';
+        import { normalizeLink, openMeetLink, showMeetBar, openedRecently, installMeetLinks } from './js/meet-link.js?v=89';
+        import { Auth } from './js/auth.js?v=89';
+        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=89';
+        import { api } from './js/api.js?v=89';
+        import { ErrorHandler, Formatters, uuidv4, toLatinDigits, askChoice } from './js/utils.js?v=89';
+        import { icon } from './js/icons.js?v=89';
         import {
             subjectLabel, ratingFieldLabels, RATINGS, HOMEWORK_STATUS, relativeDay, localDateISO, localTimeISO,
             formatDuration, minutesText, LessonDraft, lessonHasContent, lessonDetailsHtml, nextOccurrence, formatNextOccurrence,
             normalizeLesson, isAbsenceRow, attendanceInfo, lessonDay, deviceMsToDateISO, serverTimeToDateISO
-        } from './js/lesson-utils.js?v=88';
-        import { openAttendanceModal } from './js/attendance.js?v=88';
-        import { showTips, dismissTip } from './js/tips.js?v=88';
-        import { computeBilling, billingCardHtml, bindBillingActions, billingBadge, lessonsText, liveBillingInfo, whatsappUrl, normalizePhone, parentPhone } from './js/billing.js?v=88';
-        import { LiveLesson, timeState, notifyLiveLessonChanged } from './js/live-lesson.js?v=88';
-        import { occursOn, timeToMinutes, formatClock12 } from './js/calendar-utils.js?v=88';
-        import { openBookViewer, Shelf } from './js/book-viewer.js?v=88';
-        import { openMushafTab, wantsMushaf, mushafTileHtml } from './js/mushaf-link.js?v=88';
-        import { lessonSubject } from './js/lesson-subject.js?v=88';
-        import { openLessonReport, buildLessonReport, studentPortalUrl, reportLinkWanted } from './js/report.js?v=88';
-        import { isTrial, trialCardHtml, bindTrialActions } from './js/trial.js?v=88';
-        import { openWhiteboard } from './js/whiteboard.js?v=88';
-        import { markLessonSaved } from './js/guide.js?v=88';
-        import { setFieldError, clearFieldError, showSummary, clearSummary, focusField } from './js/field-errors.js?v=88';
-        import { LessonRecorder, recordingSupported, explainRecordingOnce, showRecordingReady, openRecordingLinkModal, formatDuration as recDuration } from './js/recording.js?v=88';
+        } from './js/lesson-utils.js?v=89';
+        import { openAttendanceModal } from './js/attendance.js?v=89';
+        import { showTips, dismissTip } from './js/tips.js?v=89';
+        import { computeBilling, billingCardHtml, bindBillingActions, billingBadge, lessonsText, liveBillingInfo, whatsappUrl, normalizePhone, parentPhone } from './js/billing.js?v=89';
+        import { LiveLesson, timeState, notifyLiveLessonChanged } from './js/live-lesson.js?v=89';
+        import { occursOn, timeToMinutes, formatClock12 } from './js/calendar-utils.js?v=89';
+        import { openBookViewer, Shelf } from './js/book-viewer.js?v=89';
+        import { openMushafTab, wantsMushaf, mushafTileHtml } from './js/mushaf-link.js?v=89';
+        import { lessonSubject } from './js/lesson-subject.js?v=89';
+        import { openLessonReport, buildLessonReport, studentPortalUrl, reportLinkWanted } from './js/report.js?v=89';
+        import { isTrial, trialCardHtml, bindTrialActions } from './js/trial.js?v=89';
+        import { openWhiteboard } from './js/whiteboard.js?v=89';
+        import { markLessonSaved } from './js/guide.js?v=89';
+        import { setFieldError, clearFieldError, showSummary, clearSummary, focusField } from './js/field-errors.js?v=89';
+        import { LessonRecorder, recordingSupported, explainRecordingOnce, showRecordingReady, openRecordingLinkModal, formatDuration as recDuration } from './js/recording.js?v=89';
 
         renderSidebar('students');
         renderTopHeader({ level: 2, title: 'الحصة', subtitle: 'ابدأ الحصة وتابعها وسجّلها في مكان واحد', showSearch: false });
@@ -618,7 +618,7 @@
             $('ai-chat-input').placeholder = subjCfg.ai.placeholder;
             document.body.dataset.subject = subjCfg.key;
             // «الواجب بالتفصيل» بلغة المادة (كان بيظهر قبل بداية الحصة بس، دلوقتي في التسجيل اليدوي والتعديل كمان)
-            import('./js/hw-builder.js?v=88').then((m) => m.mountHomeworkBuilder($('f-homework'), { subject: student && student.subject })).catch(() => { /* تجاهل */ });
+            import('./js/hw-builder.js?v=89').then((m) => m.mountHomeworkBuilder($('f-homework'), { subject: student && student.subject })).catch(() => { /* تجاهل */ });
             // اختصارات سريعة تحت «ماذا تم في الحصة» بلغة المادة
             let quick = $('ls-quick');
             if (!quick) {
@@ -644,7 +644,7 @@
             // التقرير بالصوت (مرة واحدة)
             if (!window.__lvMounted) {
                 window.__lvMounted = true;
-                import('./js/lesson-voice.js?v=88').then((m) => m.mountLessonVoice({
+                import('./js/lesson-voice.js?v=89').then((m) => m.mountLessonVoice({
                     anchor: $('f-content').closest('.ls-block'),
                     fields: { content: $('f-content'), homework: $('f-homework'), next: $('f-next'), performance: $('f-performance'), notes: $('f-notes') },
                     labels: () => ratingFieldLabels(student && student.subject),
@@ -688,7 +688,7 @@
             mode = null;
             stopTimer();
             // v33: "الواجب بالتفصيل" (حفظ/مراجعة/تلاوة + السورة + من/إلى)
-            import('./js/hw-builder.js?v=88').then((m) => m.mountHomeworkBuilder($('f-homework'), { subject: student && student.subject })).catch(() => { /* تجاهل */ });
+            import('./js/hw-builder.js?v=89').then((m) => m.mountHomeworkBuilder($('f-homework'), { subject: student && student.subject })).catch(() => { /* تجاهل */ });
             unpublishLive();
             $('r-name').textContent = student.name || 'بدون اسم';
             const sub = [`<span>${icon('bookOpen', { size: 14 })} ${esc(subjectLabel(student.subject))}</span>`];
@@ -955,7 +955,7 @@
         try { document.querySelector('#btn-game .ic-game').innerHTML = icon('gamepad', { size: 16 }); } catch (e) { /* تجاهل */ }
         $('btn-game').addEventListener('click', async () => {
             try {
-                const m = await import('./js/games/picker.js?v=88');
+                const m = await import('./js/games/picker.js?v=89');
                 m.openGamePicker({ api, subject: student && student.subject, toast: { ok: (t) => ErrorHandler.showSuccess(t), err: (e) => ErrorHandler.showError(ErrorHandler.getErrorMessage(e)) } });
             } catch (e) { ErrorHandler.showError('الألعاب ماتحمّلتش. اتأكد من النت وجرّب تاني.'); }
         });
@@ -1402,7 +1402,7 @@
             if (!show) { if (!box.dataset.answered) { box.hidden = true; box.innerHTML = ''; } return; }
             box.hidden = false;
             box.innerHTML = `<strong>${icon('bell', { size: 17 })} تحب نفكرك قبل كل حصة؟</strong>
-                <span>كل يوم الساعة 5 الصبح (بتوقيت مصر) هيوصلك ملخص حصص اليوم في كل الأحوال.</span>
+                <span>كل يوم الساعة 5 الصبح (بتوقيتك) هيوصلك ملخص حصص اليوم في كل الأحوال.</span>
                 <div class="lf-opts" role="group" aria-label="ميعاد التذكير">
                     <button type="button" class="btn" data-rm="60">قبلها بساعة</button>
                     <button type="button" class="btn btn-outline" data-rm="30">قبلها بنص ساعة</button>
@@ -1423,7 +1423,7 @@
                     await api.saveTeacherSettings({ remind_before_minutes: v === 'none' ? null : Number(v), reminders_configured: true });
                     box.dataset.answered = '1';
                     box.innerHTML = `<strong>${icon('checkCircle', { size: 17 })} تمام!</strong><span>${v === 'none' ? 'هيوصلك ملخص الصبح بس.' : `هنفكرك ${v === '60' ? 'قبل كل حصة بساعة' : 'قبل كل حصة بنص ساعة'}.`} تقدر تغيّره من الإعدادات.</span>`;
-                    try { const { requestPermission } = await import('./js/notifications.js?v=88'); await requestPermission(); } catch (er) { /* تجاهل */ }
+                    try { const { requestPermission } = await import('./js/notifications.js?v=89'); await requestPermission(); } catch (er) { /* تجاهل */ }
                     done();
                 } catch (err) {
                     msg.textContent = '';
@@ -2262,6 +2262,6 @@
             }
         });
         </script>
-    <script src="js/pwa-install.js?v=88" defer></script>
+    <script src="js/pwa-install.js?v=89" defer></script>
 </body>
 </html>

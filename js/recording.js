@@ -5,10 +5,11 @@
  *   الفيديو بيتحفظ على جهاز المدرس (مفيش رفع ولا تكلفة تخزين).
  * • openRecordingLinkModal: لينك التسجيل بعد ما المدرس يرفعه على Drive/YouTube، ويتبعت لولي الأمر بضغطة.
  */
-import { api } from './api.js?v=88';
-import { ErrorHandler, Formatters } from './utils.js?v=88';
-import { icon } from './icons.js?v=88';
-import { whatsappUrl, recipientChooser } from './billing.js?v=88';
+import { api } from './api.js?v=89';
+import { APP_TZ } from './server-time.js?v=89';
+import { ErrorHandler, Formatters } from './utils.js?v=89';
+import { icon } from './icons.js?v=89';
+import { whatsappUrl, recipientChooser } from './billing.js?v=89';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 
@@ -130,7 +131,7 @@ export class LessonRecorder {
         const blob = new Blob(this.chunks, { type: this.mime });
         this.chunks = [];
         let day = '';
-        try { day = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }); } catch (e) { day = new Date().toISOString().slice(0, 10); }
+        try { day = new Date().toLocaleDateString('en-CA', { timeZone: APP_TZ }); } catch (e) { day = new Date().toISOString().slice(0, 10); }
         this.result = { blob, size: blob.size, duration, name: `تسجيل-${safeName(this.title)}-${day}.${this.ext}`, ext: this.ext };
         this.state = 'done';
         window.removeEventListener('beforeunload', this._unload);

@@ -11,20 +11,21 @@
  *   - رفع كتاب جديد ومعالجته في المتصفح مع نسبة تقدّم حقيقية، إعادة المعالجة، إدارة الوصول، و"اسأل كتبك"
  */
 
-import { CONFIG } from './config.js?v=88';
-import { Auth } from './auth.js?v=88';
-import { renderSidebar, renderTopHeader } from './sidebar.js?v=88';
-import { icon } from './icons.js?v=88';
-import { openMushafTab } from './mushaf-link.js?v=88';
-import { catVisible, subjectsLine, isQuranTeacher } from './subjects.js?v=88';
-import { api } from './api.js?v=88';
-import { ErrorHandler, Formatters } from './utils.js?v=88';
-import { detectFileType, processBook } from './book-processor.js?v=88';
-import { openBookViewer, needsAnalysis } from './book-viewer.js?v=88';
-import { renderMarkdown, extractCitationNumbers } from './md-lite.js?v=88';
-import { CATS, catOf, guessCategory, FOLDER_COLORS, folderColor, FOLDER_ICONS, FOLDER_SUGGESTIONS } from './lib-meta.js?v=88';
-import * as Drive from './gdrive.js?v=88';
-import { track } from './track.js?v=88';
+import { CONFIG } from './config.js?v=89';
+import { Auth } from './auth.js?v=89';
+import { renderSidebar, renderTopHeader } from './sidebar.js?v=89';
+import { icon } from './icons.js?v=89';
+import { openMushafTab } from './mushaf-link.js?v=89';
+import { catVisible, subjectsLine, isQuranTeacher } from './subjects.js?v=89';
+import { api } from './api.js?v=89';
+import { APP_TZ } from './server-time.js?v=89';
+import { ErrorHandler, Formatters } from './utils.js?v=89';
+import { detectFileType, processBook } from './book-processor.js?v=89';
+import { openBookViewer, needsAnalysis } from './book-viewer.js?v=89';
+import { renderMarkdown, extractCitationNumbers } from './md-lite.js?v=89';
+import { CATS, catOf, guessCategory, FOLDER_COLORS, folderColor, FOLDER_ICONS, FOLDER_SUGGESTIONS } from './lib-meta.js?v=89';
+import * as Drive from './gdrive.js?v=89';
+import { track } from './track.js?v=89';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => Formatters.escapeHtml(String(s == null ? '' : s));
@@ -239,7 +240,7 @@ export function initBooksPage() {
     }
 
     // v35.4: كل العناصر بنفس الهيكل والمقاس (أيقونة ← اسم سطرين ← تفاصيل ← سطر حالة ثابت) عشان الشبكة تبقى على استقامة واحدة
-    const fmtDate = (v) => { const t = Date.parse(v || ''); return t ? new Date(t).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Cairo' }) : '—'; };
+    const fmtDate = (v) => { const t = Date.parse(v || ''); return t ? new Date(t).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', year: 'numeric', timeZone: APP_TZ }) : '—'; };
     function folderTile(f) {
         const [l, d] = shade(f.color);
         const n = countDeep(f.id);
@@ -1694,7 +1695,7 @@ export function initBooksPage() {
     })();
 
     // v36: «مكتبتي» في الاحترافية بس: في البداية الكتب القديمة بتفضل موجودة وتتفتح، بس الرفع والإضافة مقفولين
-    import('./plan.js?v=88').then(({ getTier }) => getTier()).then((tier) => {
+    import('./plan.js?v=89').then(({ getTier }) => getTier()).then((tier) => {
         if (tier !== 'starter') return;
         const sec = document.getElementById('books-section');
         if (!sec || document.getElementById('lib-plan-note')) return;

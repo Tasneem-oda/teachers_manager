@@ -5,13 +5,13 @@
  * الحضور والغياب، مستوى الحفظ/التلاوة/المراجعة، الواجبات، اللي خلصناه، والخطة الجاية.
  */
 
-import { ErrorHandler } from './utils.js?v=88';
-import { icon } from './icons.js?v=88';
-import { lessonDay, ratingFieldLabels, ratingLabel, normalizeLesson } from './lesson-utils.js?v=88';
-import { openReportImage } from './report-image.js?v=88';
-import { whatsappUrl, recipientChooser, lessonsText, hoursText, money, noPhoneHint, phoneNeedsFix } from './billing.js?v=88';
-import { CONFIG } from './config.js?v=88';
-import { lessonSubject } from './lesson-subject.js?v=88';
+import { ErrorHandler } from './utils.js?v=89';
+import { icon } from './icons.js?v=89';
+import { lessonDay, ratingFieldLabels, ratingLabel, normalizeLesson } from './lesson-utils.js?v=89';
+import { openReportImage } from './report-image.js?v=89';
+import { whatsappUrl, recipientChooser, lessonsText, hoursText, money, noPhoneHint, phoneNeedsFix } from './billing.js?v=89';
+import { CONFIG } from './config.js?v=89';
+import { lessonSubject } from './lesson-subject.js?v=89';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -36,7 +36,7 @@ export async function studentPortalUrl(studentId) {
     const ssKey = `tm_slink_${id}`;
     try { const c = sessionStorage.getItem(ssKey); if (c) { linkMem.set(id, c); return c; } } catch (e) { /* تجاهل */ }
     const p = (async () => {
-        const [{ api }, { linkUrl }] = await Promise.all([import('./api.js?v=88'), import('./student-link.js?v=88')]);
+        const [{ api }, { linkUrl }] = await Promise.all([import('./api.js?v=89'), import('./student-link.js?v=89')]);
         const d = await api.studentPortal({ action: 'link', student_id: id });
         const tok = d && d.link;
         if (!tok || !/^[0-9a-z]{16,64}$/i.test(String(tok))) throw new Error('no link');

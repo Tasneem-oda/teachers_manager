@@ -4,13 +4,13 @@
  *  - openFreeSlots(): مواعيد فاضية من جدوله (الأيام الجاية) يختار منها وينسخها/يبعتها للطالب يختار
  *  - computeFreeSlots(): الحساب نفسه (من غير واجهة) عشان يتجرب
  */
-import { icon } from './icons.js?v=88';
-import { ErrorHandler, Formatters } from './utils.js?v=88';
-import { toWhatsApp } from './phone.js?v=88';
-import { timeNoteFor } from './student-tz.js?v=88';
+import { icon } from './icons.js?v=89';
+import { ErrorHandler, Formatters } from './utils.js?v=89';
+import { toWhatsApp } from './phone.js?v=89';
+import { timeNoteFor, teacherPlace } from './student-tz.js?v=89';
 const whatsappUrl = (phone, text) => { const n = toWhatsApp(phone); const q = text ? `?text=${encodeURIComponent(text)}` : ''; return `https://wa.me/${n || ''}${q}`; };
-import { cachedPrefs, getPrefs, savePrefs } from './prefs.js?v=88';
-import { DAY_NAMES, itemsOn, lessonItem, eventItem, minutesToTime, formatClock12, addDays, isoDate } from './calendar-utils.js?v=88';
+import { cachedPrefs, getPrefs, savePrefs } from './prefs.js?v=89';
+import { DAY_NAMES, itemsOn, lessonItem, eventItem, minutesToTime, formatClock12, addDays, isoDate } from './calendar-utils.js?v=89';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 const toMin = (t) => { const [h, m] = String(t || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
@@ -70,14 +70,14 @@ export function computeFreeSlots({ items = [], workHours = [], slot = 60, from =
 
 /** نص الرسالة اللي بتتبعت للطالب/ولي الأمر */
 export function slotsMessage(slots, { name = '', phone = '' } = {}) {
-    // v54.2: لو الطالب في بلد توقيتها غير مصر نكتب كل ميعاد بتوقيته كمان
+    // v54.2: لو الطالب في بلد توقيتها غير توقيت المدرس نكتب كل ميعاد بتوقيته كمان
     let abroad = false;
     const lines = slots.map((s) => {
         const note = phone ? timeNoteFor(phone, s.date instanceof Date ? isoDate(s.date) : String(s.date).slice(0, 10), minutesToTime(s.start)) : '';
         if (note) abroad = true;
         return `• ${dayLabel(s.date)} الساعة ${formatClock12(s.start)}${note}`;
     });
-    return [`السلام عليكم${name ? ` ${name}` : ''} 🌸`, `دي المواعيد المتاحة عندي للحصة${abroad ? ' (بتوقيت مصر)' : ''}:`, ...lines, '', 'اختار الميعاد اللي يناسبك وابعتلي 🙏'].join('\n');
+    return [`السلام عليكم${name ? ` ${name}` : ''} 🌸`, `دي المواعيد المتاحة عندي للحصة${abroad ? ` (بتوقيت ${teacherPlace()})` : ''}:`, ...lines, '', 'اختار الميعاد اللي يناسبك وابعتلي 🙏'].join('\n');
 }
 
 // ------------------------------------------------------------------ واجهة
@@ -176,7 +176,7 @@ export function openWorkHours({ onSaved } = {}) {
 
 /** عناصر الجدول من الخادم (للصفحات اللي مافيهاش الجدول محمّل) */
 async function loadItems() {
-    const { api } = await import('./api.js?v=88');
+    const { api } = await import('./api.js?v=89');
     const [st, sc, ev] = await Promise.all([
         api.getAllStudents().catch(() => ({ students: [] })),
         api.getSchedules(),
