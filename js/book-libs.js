@@ -13,7 +13,7 @@
 
 const VERSIONS = {
     pdfjs: '5.6.205',
-    jszip: '3.10.1',
+    jszip: '3.10.2',
     docx: '0.3.7',
     pptx: '1.0.7',
     pdflib: '1.17.1'
