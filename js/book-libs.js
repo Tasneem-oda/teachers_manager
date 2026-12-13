@@ -109,6 +109,8 @@ export function pdfDocumentParams(extra = {}) {
         wasmUrl: `${CDN.pdfjsBase}wasm/`,
         iccUrl: `${CDN.pdfjsBase}iccs/`,
         isEvalSupported: false,
+        // v89.1 (أمان): مايشغّلش أي JavaScript جوه ملفات PDF (احتياط لثغرة pdf.js GHSA-hq66-cqwq-w95j) — العرض زي ما هو
+        enableScripting: false,
         ...extra
     };
 }

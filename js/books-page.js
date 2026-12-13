@@ -976,7 +976,7 @@ export function initBooksPage() {
                 <div class="bk-body">
                     <p class="bk-title" title="${esc(b.title)}">${esc(b.title)}</p>
                     ${b.description ? `<p class="bk-meta" style="display:block; line-height:1.6">${esc(b.description)}</p>` : ''}
-                    <small>${[TYPE_LABEL[b.file_type] || b.file_type, b.page_count ? `${b.page_count} صفحة` : '', b.uploader ? `رفعه: ${esc(b.uploader)}` : ''].filter(Boolean).join(' · ')}</small>
+                    <small>${[TYPE_LABEL[b.file_type] || esc(b.file_type), b.page_count ? `${Number(b.page_count) || ''} صفحة` : '', b.uploader ? `رفعه: ${esc(b.uploader)}` : ''].filter(Boolean).join(' · ')}</small>
                     <div class="bk-actions">
                         ${b.in_library || b.mine ? `<button type="button" class="btn btn-ghost" disabled>✓ ${b.mine ? 'كتابك' : 'في مكتبتك'}</button>` : `<button type="button" class="btn btn-primary" data-pa="add">${icon('plus', { size: 14 })} <span>أضف لمكتبتي</span></button>`}
                         <button type="button" class="btn btn-ghost bk-more" data-pa="download" title="تحميل الملف" aria-label="تحميل الملف">${icon('download', { size: 16 })}</button>
