@@ -23,3 +23,12 @@
 
 /manifest.json
   Cache-Control: public, max-age=86400
+
+# v89.1 (مراجعة الأمان): رؤوس حماية لكل الصفحات
+#  - nosniff: المتصفح مايخمّنش نوع الملف (ملف نصي مايتنفّذش كسكريبت)
+#  - SAMEORIGIN: مواقع تانية ماتقدرش تحط البرنامج جوه iframe (حماية من الضغط الخادع)
+#  - Referrer: الروابط اللي بتطلع لمواقع تانية مابتبعتش المسار الكامل (فيه أرقام الطلاب/الحصص)
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin

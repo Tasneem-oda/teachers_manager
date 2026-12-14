@@ -13,7 +13,7 @@
 
 const VERSIONS = {
     pdfjs: '5.6.205',
-    jszip: '3.10.1',
+    jszip: '3.10.2',
     docx: '0.3.7',
     pptx: '1.0.7',
     pdflib: '1.17.1'
@@ -109,6 +109,8 @@ export function pdfDocumentParams(extra = {}) {
         wasmUrl: `${CDN.pdfjsBase}wasm/`,
         iccUrl: `${CDN.pdfjsBase}iccs/`,
         isEvalSupported: false,
+        // v89.1 (أمان): مايشغّلش أي JavaScript جوه ملفات PDF (احتياط لثغرة pdf.js GHSA-hq66-cqwq-w95j) — العرض زي ما هو
+        enableScripting: false,
         ...extra
     };
 }
