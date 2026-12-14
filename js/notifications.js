@@ -33,10 +33,10 @@
  * كل جزء بيفشل بصمت (من غير ما يكسر باقي الصفحة) لو لسه معمولش الإعداد بتاعه.
  * ============================================================================
  */
-import { CONFIG } from './config.js?v=91';
-import { Auth } from './auth.js?v=91';
-import { api } from './api.js?v=91';
-import { ErrorHandler } from './utils.js?v=91';
+import { CONFIG } from './config.js?v=92';
+import { Auth } from './auth.js?v=92';
+import { api } from './api.js?v=92';
+import { ErrorHandler } from './utils.js?v=92';
 
 const PROMPT_DISMISS_KEY = 'tm_notif_prompt_dismissed';
 const BADGE_CACHE_KEY = 'tm_notif_badge_cache_v1';
@@ -91,6 +91,7 @@ async function initAndLinkTeacher() {
     const session = await Auth.getSession();
     if (!session || !session.user) return null;
     const teacherId = session.user.id;
+    window.__tmTeacherId = teacherId;   // v92: push-health بيتأكد إن الجهاز مربوط بنفس الحساب
 
     loadOneSignalSdk();
 
@@ -144,7 +145,7 @@ async function initAndLinkTeacher() {
             // v32: لو الاشتراك اتغيّر بعدين (اتلغى/رجع) السيرفر يعرف على طول
             if (ps && typeof ps.addEventListener === 'function') {
                 ps.addEventListener('change', () => {
-                    import('./push-health.js?v=91').then(async (m) => m.reportPushStatus(await m.checkPushHealth())).catch(() => { /* تجاهل */ });
+                    import('./push-health.js?v=92').then(async (m) => m.reportPushStatus(await m.checkPushHealth())).catch(() => { /* تجاهل */ });
                 });
             }
         } catch (e) { /* تجاهل */ }
@@ -161,7 +162,7 @@ async function initAndLinkTeacher() {
                         return;
                     }
                     if (data.tm_sound === true || data.tm_sound === 'true') {
-                        import('./reminder-settings.js?v=91').then((m) => m.playReminderSound()).catch(() => { /* تجاهل */ });
+                        import('./reminder-settings.js?v=92').then((m) => m.playReminderSound()).catch(() => { /* تجاهل */ });
                     }
                 } catch (e) { /* تجاهل */ }
             });
@@ -182,6 +183,8 @@ async function initAndLinkTeacher() {
 const PAGE_NAME = () => (location.pathname.split('/').pop() || 'dashboard').replace(/\.html$/, '') || 'dashboard';
 const NO_PROMPT_PAGES = /^(lesson|group-lesson|login|signup|reset-password|index|mushaf|reader|play|kids-tafsir|kids-cards|privacy|terms)$/;
 function promptKind() {
+    // v92: متصفح فيسبوك/ماسنجر...: مفيش إشعارات أصلًا ← «افتح في Chrome/Safari» (بيتعرض من push-health)
+    if (/FBAN|FBAV|FB_IAB|FBIOS|FB4A|Messenger|Instagram|musical_ly|TikTok|BytedanceWebview|Snapchat|; wv\)/i.test(navigator.userAgent || '')) return null;
     const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
     if (!('Notification' in window)) return ios && !standalone ? 'ios' : null;
@@ -196,7 +199,8 @@ function showEnablePrompt() {
     if (document.getElementById('tm-notif-banner')) return;
     if (NO_PROMPT_PAGES.test(PAGE_NAME())) return;   // مانقاطعش الحصة نفسها
     // v53.11 (P0-1): بانر التنبيهات بعد أول حصة محفوظة بس (العلامة دي بتتكتب من عدد الحصص في قاعدة البيانات أو بعد حفظ حصة)
-    try { if (localStorage.getItem('tm_has_lesson') !== '1') return; } catch (e) { return; }
+    // v92: التذكير لكل المدرسين (اللي إشعاراتهم واقفة يرجعوا يفعّلوها)، بس مش فوق كارت خطوات البداية (فيه خطوة الإشعارات)
+    if (document.querySelector('.ob-card')) return;
 
     try {
         if (sessionStorage.getItem(PROMPT_DISMISS_KEY) === '1') return;
@@ -1000,7 +1004,12 @@ export async function initPushNotifications() {
         if (document.prerendering || document.visibilityState === 'hidden') return;
         // v53.3: التنبيهات مش مفعّلة: التذكير بيظهر أول ما يفتح البرنامج (في أي صفحة ما عدا الحصة)،
         // ومكتبة OneSignal التقيلة مابتتحمّلش غير في الرئيسية/الإعدادات أو لما يدوس «فعّل»
-        if (perm === 'denied' || perm === 'unsupported') return;
+        // v92: متصفح جوه فيسبوك/ماسنجر (مفيش إشعارات): شريط «افتح في Chrome/Safari» من غير ما نحمّل OneSignal
+        if (perm === 'unsupported') {
+            import('./push-health.js?v=92').then((m) => (m.devicePlatform().inApp ? m.runPushHealth({ requestPermission }) : null)).catch(() => { /* تجاهل */ });
+            return;
+        }
+        if (perm === 'denied') return;
         if (perm === 'granted' && pushSyncFresh()) return;
         if (perm !== 'granted' && !/^(dashboard|settings)?$/.test((location.pathname.split('/').pop() || '').replace(/\.html$/, ''))) return;
         const teacherId = await startPush();
@@ -1009,7 +1018,7 @@ export async function initPushNotifications() {
 
         // v32: فحص إن الإشعارات واصلة فعلًا (مش بس إن الإذن متاح) + إصلاح تلقائي + تبليغ السيرفر
         setTimeout(() => {
-            import('./push-health.js?v=91').then((m) => m.runPushHealth({ requestPermission })).catch(() => { /* تجاهل */ });
+            import('./push-health.js?v=92').then((m) => m.runPushHealth({ requestPermission })).catch(() => { /* تجاهل */ });
         }, 5000);
     } catch (e) {
         // فشل تفعيل الإشعارات مش المفروض يوقف استخدام باقي البرنامج

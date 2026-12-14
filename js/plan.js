@@ -6,10 +6,10 @@
  *  - نافذة الترقية لما السيرفر يرفض (حدث tm:plan-limit من utils.js)
  *  - علامة «الاحترافية» على المزايا المقفولة في باقة البداية، والضغط عليها بيفتح نافذة الترقية على طول
  */
-import { CONFIG } from './config.js?v=91';
-import { icon } from './icons.js?v=91';
-import { priceFor, subscribeMessage, waUrl } from './pricing.js?v=91';
-import { track } from './track.js?v=91';
+import { CONFIG } from './config.js?v=92';
+import { icon } from './icons.js?v=92';
+import { priceFor, subscribeMessage, waUrl } from './pricing.js?v=92';
+import { track } from './track.js?v=92';
 
 // لازم تطابق LIMITS في workflow plan-gate (عقدة Decide & Forward)
 export const PLAN_LIMITS = { starter: { students: 10, ai: 10 }, pro: { students: null, ai: 40 } };
@@ -30,7 +30,7 @@ export function tierFrom(sub) {
 
 export async function getTier() {
     try {
-        const { getSubscriptionCached } = await import('./sidebar.js?v=91');
+        const { getSubscriptionCached } = await import('./sidebar.js?v=92');
         const tier = tierFrom(await getSubscriptionCached());
         try { localStorage.setItem('tm_tier', tier); } catch (e) { /* تجاهل */ }
         return tier;
@@ -40,7 +40,8 @@ export async function getTier() {
 const TITLES = {
     PLAN_LIMIT_STUDENTS: 'وصلت لحد باقة البداية',
     PLAN_LIMIT_AI: 'خلصت طلبات المساعد الذكي النهارده',
-    PLAN_PRO_ONLY: 'الميزة دي في الباقة الاحترافية'
+    PLAN_PRO_ONLY: 'الميزة دي في الباقة الاحترافية',
+    PLAN_LIMIT_COPILOT: 'المساعد الذكي في الباقات المدفوعة'
 };
 
 // v44: صفحات زي المصحف مش بتحمّل ui.css، فبنضيف ستايل النافذة بس لو مش موجود

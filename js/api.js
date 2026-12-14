@@ -3,11 +3,11 @@
  * جميع الاتصالات بالخادم تمر من هنا
  */
 
-import { CONFIG } from './config.js?v=91';
-import { notePlanError, APIUtils, Storage } from './utils.js?v=91';
-import { getFreshSession } from './session.js?v=91';
-import { Resume, affectedBySleep, waitAfterResume } from './resume.js?v=91';
-import { currentSyncVersion, syncTrusted } from './realtime-sync.js?v=91';
+import { CONFIG } from './config.js?v=92';
+import { notePlanError, APIUtils, Storage } from './utils.js?v=92';
+import { getFreshSession } from './session.js?v=92';
+import { Resume, affectedBySleep, waitAfterResume } from './resume.js?v=92';
+import { currentSyncVersion, syncTrusted } from './realtime-sync.js?v=92';
 
 /**
  * دالة أساسية لكل الطلبات
@@ -44,7 +44,7 @@ async function apiCall(endpoint, method = 'GET', body = null, options = {}) {
  * بيبطّأ كلها مع بعض (4-30 ثانية بدل أقل من ثانية). دلوقتي: 4 طلبات بس في نفس الوقت،
  * واللي المدرس مستنيه (حفظ/بيانات الصفحة) قبل الحاجات الجانبية (الإشعارات/الاشتراك/دليل البداية).
  */
-const LONG_RUNNING = /ai-chat|assistant|ask-sources|prepare-lesson|book-ocr|book-index|finish-book|export-data|group-ai|get-book-content/;
+const LONG_RUNNING = /ai-chat|assistant|copilot|ask-sources|prepare-lesson|book-ocr|book-index|finish-book|export-data|group-ai|get-book-content/;
 const LOW_PRIORITY = /get-notifications|check-subscription|onboarding-status|track-events|get-teaching-profile|push|billing-due/;
 function gatePriority(endpoint, method, body, options) {
     if (options && options.priority) return options.priority === 'low' ? 0 : 2;
@@ -166,7 +166,7 @@ async function apiCallOnce(endpoint, method = 'GET', body = null, options = {}) 
         const quiet = isQuiet(body);   // v32/v33: مش تغيير بيانات
         if (method !== 'GET' && !isRead && !quiet && !/track-events|notifications|ai-chat|assistant|ask-sources|prepare-lesson|owner-/i.test(endpoint)) {
             ReadCache.clear();
-            import('./auto-refresh.js?v=91').then((m) => m.announceChange(endpoint)).catch(() => { /* تجاهل */ });
+            import('./auto-refresh.js?v=92').then((m) => m.announceChange(endpoint)).catch(() => { /* تجاهل */ });
         }
         return data;
 
@@ -216,9 +216,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 //  - المزامنة مش متأكدة (أول تحميل / من غير نت) ← 40 ثانية بس زي الأول.
 export const MONEY_MODES = ['per_lesson', 'monthly', 'hourly'];
 const READ_ACTIONS = { '/app-hub': ['library', 'public_list', 'games_list', 'billing_money', 'billing_money_all', 'games_public_list'], '/groups': ['list', 'get'], '/group-session': ['prepare'], '/group-billing': ['month'], '/teacher-settings': ['get'], '/lesson-tools': ['board_list'], '/student-portal': ['status', 'msg_list', 'settings_get'] };
-const NO_READ_CACHE = /notifications|check-subscription|bootstrap-session|get-book-content|ai-chat|assistant|ask-sources|prepare-lesson|track-events|export-data/;
+const NO_READ_CACHE = /notifications|check-subscription|bootstrap-session|get-book-content|ai-chat|assistant|copilot|ask-sources|prepare-lesson|track-events|export-data/;
 // v33: طلبات مش بتغيّر بيانات المدرس (فمابنمسحش الكاش ولا بنحدّث الأجهزة التانية)
-const QUIET_ACTIONS = ['videos', 'video_seen', 'push_status', 'test', 'hello', 'ann_seen', 'ann_click', 'ann_dismiss', 'journey_mark', 'game_played', 'public_download', 'track', 'game_public_played'];
+const QUIET_ACTIONS = ['copilot', 'videos', 'video_seen', 'push_status', 'test', 'hello', 'ann_seen', 'ann_click', 'ann_dismiss', 'journey_mark', 'game_played', 'public_download', 'track', 'game_public_played'];
 function isQuiet(body) { return !!(body && QUIET_ACTIONS.includes(body.action) || (body && body.action === 'book_meta' && body.opened && !('category' in body) && !('pinned' in body))); }
 function isReadRequest(endpoint, method, body, options = {}) {
     const path = String(endpoint || '').split('?')[0];
@@ -343,7 +343,7 @@ export const Outbox = (() => {
     const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
     const write = (list) => { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* تجاهل */ } emit(); };
     const emit = () => { try { window.dispatchEvent(new CustomEvent('tm:outbox', { detail: { count: read().length } })); } catch (e) { /* تجاهل */ } };
-    const toast = (msg, ok = true) => import('./utils.js?v=91').then(({ ErrorHandler }) => (ok ? ErrorHandler.showSuccess(msg) : ErrorHandler.showError(msg, 7000))).catch(() => { /* تجاهل */ });
+    const toast = (msg, ok = true) => import('./utils.js?v=92').then(({ ErrorHandler }) => (ok ? ErrorHandler.showSuccess(msg) : ErrorHandler.showError(msg, 7000))).catch(() => { /* تجاهل */ });
     return {
         list: read,
         count: () => read().length,
@@ -397,7 +397,7 @@ let billingDueCache = null;
 let conflictAsk = null;   // سؤال واحد لكل الأيام اللي بتتحفظ مع بعض
 async function askAllowConflict(message) {
     if (conflictAsk) return conflictAsk;
-    conflictAsk = import('./utils.js?v=91').then(({ askChoice }) => askChoice({
+    conflictAsk = import('./utils.js?v=92').then(({ askChoice }) => askChoice({
         title: '⚠️ الميعاد ده فيه حصة تانية',
         message: message || 'الميعاد ده بيتعارض مع حصة تانية متسجلة. لو ده مقصود احفظ الحصتين في نفس الميعاد، وهيظهروا في الجدول بعلامة تعارض.',
         choices: [{ label: 'احفظ الحصتين في نفس الميعاد', value: 'force' }],
@@ -1109,6 +1109,11 @@ export const api = {
         return await apiCall(CONFIG.API_ENDPOINTS.SUGGESTIONS.SUBMIT, 'POST', { suggestion, allow_name: !!allowName, page: page || '' });
     },
 
+    /** v92: مساعد التطبيق — بيرجّع اقتراح/إجابة بس (مابيكتبش حاجة). الكتابة بتحصل من copilot.js بعد التأكيد */
+    async copilot(body) {
+        return await apiCall(CONFIG.API_ENDPOINTS.AI.COPILOT, 'POST', { action: 'copilot', ...body }, { timeoutMs: 75000 });
+    },
+
     async getBillingDue() {
         // نفس الطلب بيتنادى من أكتر من مكان في نفس الصفحة (الرئيسية وفلوس الشهر): نستخدم نفس الرد 20 ثانية
         if (billingDueCache && (Date.now() - billingDueCache.ts) < 20000) return billingDueCache.promise;
@@ -1426,7 +1431,7 @@ export const api = {
     // download: true أو اسم ملف → الرابط بيفرض تنزيل الملف بدل فتحه في المتصفح
     async getBookFileUrl(storagePath, { expiresIn = 3600, download = false } = {}) {
         // v35: كتاب على جوجل درايف المدرس
-        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=91'); return g.driveFileUrl(storagePath, { download: false }); }
+        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=92'); return g.driveFileUrl(storagePath, { download: false }); }
         // v30: الرابط الموقّع بيتحفظ لحد ما يقرب يخلص (فتح نفس الكتاب تاني بيبقى فوري)
         const ck = `${storagePath}|${download ? String(download) : ''}`;
         const hit = signedUrlCache.get(ck);
@@ -1443,7 +1448,7 @@ export const api = {
 
     // تحميل بايتات الملف الأصلي للعرض/إعادة الفهرسة، مع تقدّم التحميل
     async fetchBookFile(storagePath, { onProgress, signal } = {}) {
-        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=91'); return g.fetchFromDrive(storagePath, { onProgress, signal }); }
+        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=92'); return g.fetchFromDrive(storagePath, { onProgress, signal }); }
         const url = await this.getBookFileUrl(storagePath, { expiresIn: 3600 });
         let res;
         try {
@@ -1485,7 +1490,7 @@ export const api = {
     },
 
     async deleteBookFile(storagePath) {
-        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=91'); return g.deleteFromDrive(storagePath); }
+        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=92'); return g.deleteFromDrive(storagePath); }
         try { await getFreshSession(); } catch (e) { /* تجاهل */ }
         try {
             await window.supabaseClient.storage.from(CONFIG.BOOKS_SETTINGS.BUCKET).remove([storagePath]);

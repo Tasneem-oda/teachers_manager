@@ -17,9 +17,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=91">
-    <link rel="stylesheet" href="css/lessons.css?v=91">
-    <link rel="stylesheet" href="css/groups.css?v=91">
+    <link rel="stylesheet" href="css/style.css?v=92">
+    <link rel="stylesheet" href="css/lessons.css?v=92">
+    <link rel="stylesheet" href="css/groups.css?v=92">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -120,9 +120,16 @@
             .student-actions { margin-top: .55rem; }
             .student-actions .btn { min-height: 40px; font-size: .84rem; }
         }
-    </style>
-    <link rel="stylesheet" href="css/v29.css?v=91">
-    <link rel="stylesheet" href="css/ui.css?v=91">
+    
+        /* v92: إضافة من جهات الاتصال */
+        .bulk-contacts { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 0 0 1rem; padding: .75rem; border: 1px dashed var(--border, #E7E1E8); border-radius: 12px; background: var(--bg-secondary, #F7F5F2); }
+        .bulk-contacts .bulk-ct-btn { min-height: 44px; flex: 1 1 200px; }
+        .bulk-contacts .bulk-ct-help { flex-basis: 100%; margin: .2rem 0 0; font-size: .8rem; line-height: 1.6; }
+        .bulk-contacts.pulse { animation: bulkPulse 1.2s ease 2; }
+        @keyframes bulkPulse { 50% { box-shadow: 0 0 0 4px rgba(46,107,90,.25); } }
+</style>
+    <link rel="stylesheet" href="css/v29.css?v=92">
+    <link rel="stylesheet" href="css/ui.css?v=92">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -286,6 +293,12 @@
             <h2>إضافة أكثر من طالب</h2>
             <p class="muted" style="margin:-0.4rem 0 1rem; font-size:0.88rem;">اكتب كل طالب في سطر: الاسم، وبعده الرقم لو حابب.</p>
             <form id="bulk-form" novalidate>
+                <!-- v92: من جهات الاتصال مرة واحدة -->
+                <div class="bulk-contacts" id="bulk-contacts">
+                    <button type="button" class="btn bulk-ct-btn" id="bulk-from-contacts" hidden>📇 اختار من جهات الاتصال</button>
+                    <button type="button" class="btn btn-outline bulk-ct-btn" id="bulk-from-vcf">📄 من ملف جهات اتصال (vcf)</button>
+                    <p class="muted bulk-ct-help" id="bulk-ct-help"></p>
+                </div>
                 <div class="form-group">
                     <label for="bulk-text">الطلاب</label>
                     <textarea id="bulk-text" rows="7" placeholder="أحمد محمد 01012345678&#10;سارة علي&#10;يوسف حسن 01122334455" style="width:100%; font:inherit; line-height:1.7;"></textarea>
@@ -316,19 +329,19 @@
     <div id="success-toast" style="display:none;"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=91"></script>
+    <script type="module" src="js/config.js?v=92"></script>
     <script type="module">
-        import { Auth } from './js/auth.js?v=91';
-        import { api } from './js/api.js?v=91';
-        import { ErrorHandler, Formatters, toLatinDigits, askChoice } from './js/utils.js?v=91';
-        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=91';
-        import { icon } from './js/icons.js?v=91';
-        import { openStudentAppointments } from './js/student-appointments.js?v=91';
-        import { subjectLabel } from './js/lesson-utils.js?v=91';
-        import { confirmDeleteStudent } from './js/student-actions.js?v=91';
-        import { normalizePhone, whatsappUrl } from './js/billing.js?v=91';
-        import { mountPhoneField, checkPhoneFields, phoneForSave, phoneSearchKeys } from './js/phone.js?v=91';
-        import { isTrial, trialState, trialWhen, localSlot, defaultTrialSlot, bookTrialSlot, bindTrialActions } from './js/trial.js?v=91';
+        import { Auth } from './js/auth.js?v=92';
+        import { api } from './js/api.js?v=92';
+        import { ErrorHandler, Formatters, toLatinDigits, askChoice } from './js/utils.js?v=92';
+        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=92';
+        import { icon } from './js/icons.js?v=92';
+        import { openStudentAppointments } from './js/student-appointments.js?v=92';
+        import { subjectLabel } from './js/lesson-utils.js?v=92';
+        import { confirmDeleteStudent } from './js/student-actions.js?v=92';
+        import { normalizePhone, whatsappUrl } from './js/billing.js?v=92';
+        import { mountPhoneField, checkPhoneFields, phoneForSave, phoneSearchKeys } from './js/phone.js?v=92';
+        import { isTrial, trialState, trialWhen, localSlot, defaultTrialSlot, bookTrialSlot, bindTrialActions } from './js/trial.js?v=92';
 
         renderSidebar('students');
         renderTopHeader({ title: 'الطلاب', subtitle: 'كل طلابك في مكان واحد' });
@@ -421,15 +434,56 @@
             setTimeout(() => document.getElementById('bulk-text').focus(), 60);
         }
 
+        // v92: إضافة من جهات الاتصال (أندرويد: جهات الموبايل نفسها، والباقي: ملف vcf) ← بتتحط في خانة الإضافة الجماعية
+        (async () => {
+            const ct = await import('./js/contacts-import.js?v=92');
+            const btnPick = document.getElementById('bulk-from-contacts');
+            const btnVcf = document.getElementById('bulk-from-vcf');
+            const help = document.getElementById('bulk-ct-help');
+            const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+            if (ct.pickerSupported()) {
+                btnPick.hidden = false;
+                help.textContent = 'اختار طلابك من جهات الاتصال (تقدر تختار كذا واحد مرة واحدة) وراجع الأسامي قبل الإضافة.';
+            } else {
+                help.innerHTML = isIOS
+                    ? 'على الآيفون: افتح «جهات الاتصال» ← اختار الطالب ← «مشاركة جهة الاتصال» ← احفظها في «الملفات»، وبعدين اختار الملف هنا. أو الصق الأسامي تحت.'
+                    : 'من <b>contacts.google.com</b> ← حدّد الطلاب ← تصدير ← vCard، وبعدين اختار الملف هنا. أو الصق الأسامي تحت.';
+            }
+            const addPicked = (picked) => {
+                const ta = document.getElementById('bulk-text');
+                if (!picked.length) { ErrorHandler.showError('مااخترتش حد.'); return; }
+                const r = ct.mergeContacts(picked, { existing: allStudents, currentText: ta.value });
+                if (r.lines.length) {
+                    ta.value = (ta.value.trim() ? ta.value.trim() + '\n' : '') + r.lines.join('\n');
+                    ta.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+                const parts = [];
+                if (r.lines.length) parts.push(`اتضاف ${r.lines.length} للقايمة — راجعهم واختار المادة ودوس «إضافة الطلاب»`);
+                if (r.dup) parts.push(`${r.dup} موجودين قبل كده فاتشالوا`);
+                if (r.overMax) parts.push('الحد 50 طالب في المرة — الباقي ضيفهم مرة تانية');
+                (r.lines.length ? ErrorHandler.showSuccess : ErrorHandler.showError).call(ErrorHandler, parts.join('. ') || 'كلهم موجودين قبل كده.');
+                try { window.tmTrack && window.tmTrack('contacts_import', { picked: picked.length, added: r.lines.length, dup: r.dup }); } catch (e) { /* تجاهل */ }
+                setTimeout(() => ta.focus(), 60);
+            };
+            btnPick.addEventListener('click', async () => {
+                try { addPicked(await ct.pickFromDevice()); }
+                catch (e) { if (e && e.name !== 'AbortError') ErrorHandler.showError('مقدرناش نفتح جهات الاتصال. اسمح للمتصفح بالوصول ليها أو الصق الأسامي تحت.'); }
+            });
+            btnVcf.addEventListener('click', async () => {
+                try { addPicked(await ct.pickVcfFile()); } catch (e) { ErrorHandler.showError(e.message || 'مقدرناش نقرا الملف.'); }
+            });
+        })().catch(() => { const box = document.getElementById('bulk-contacts'); if (box) box.hidden = true; });
+
         (async () => {
             const authInfo = await Auth.requireAuth();
             if (!authInfo) return;
+            if (urlParams.get('action') === 'contacts') { openBulk(); const box = document.getElementById('bulk-contacts'); if (box) box.classList.add('pulse'); }
             if (urlParams.get('action') === 'add') openAdd();
             if (urlParams.get('action') === 'trial') openAdd('trial');
             if (urlParams.get('action') === 'bulk') openBulk();
             await loadStudents();
             // v29.8: لو اتضاف/اتعدّل طالب من جهاز تاني القايمة تتحدّث لوحدها (والبحث والفلتر بيفضلوا زي ما هما)
-            import('./js/auto-refresh.js?v=91').then((m) => m.onAppResume(() => loadStudents())).catch(() => { /* تجاهل */ });
+            import('./js/auto-refresh.js?v=92').then((m) => m.onAppResume(() => loadStudents())).catch(() => { /* تجاهل */ });
             const searchTerm = urlParams.get('search');
             if (searchTerm) {
                 document.getElementById('student-search').value = searchTerm;
@@ -664,7 +718,7 @@
         document.getElementById('btn-add-new').addEventListener('click', () => openAdd('normal'));
         document.getElementById('btn-add-trial').addEventListener('click', () => openAdd('trial'));
         document.getElementById('btn-add-bulk').addEventListener('click', openBulk);
-        document.getElementById('btn-broadcast').addEventListener('click', () => import('./js/student-link.js?v=91').then((m) => m.openBroadcast()).catch(() => { /* تجاهل */ }));
+        document.getElementById('btn-broadcast').addEventListener('click', () => import('./js/student-link.js?v=92').then((m) => m.openBroadcast()).catch(() => { /* تجاهل */ }));
         document.getElementById('open-bulk').addEventListener('click', openBulk);
         document.querySelectorAll('[data-close]').forEach(btn => {
             btn.addEventListener('click', () => document.getElementById(btn.dataset.close).classList.remove('active'));
@@ -806,6 +860,8 @@
                     failed.push(rows[i]);
                     // وضع القراءة فقط: مفيش داعي نكمّل 50 محاولة كلها هتفشل
                     if (err && err.error && err.error.code === 'READ_ONLY') { failed.push(...rows.slice(i + 1)); break; }
+                    // v92: وصل لحد الباقة: مانكمّلش محاولات هتفشل كلها (والنافذة بتوضح الحد)
+                    if (err && err.error && /^PLAN_/.test(String(err.error.code || ''))) { failed.push(...rows.slice(i + 1)); break; }
                 }
             }
             btn.disabled = false;
@@ -831,6 +887,6 @@
         // v29: الطالب اتأرشف من رسالة الحذف
         window.addEventListener('tm:student-status', () => loadStudents());
     </script>
-    <script src="js/pwa-install.js?v=91" defer></script>
+    <script src="js/pwa-install.js?v=92" defer></script>
 </body>
 </html>
