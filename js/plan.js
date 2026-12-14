@@ -6,9 +6,10 @@
  *  - نافذة الترقية لما السيرفر يرفض (حدث tm:plan-limit من utils.js)
  *  - علامة «الاحترافية» على المزايا المقفولة في باقة البداية، والضغط عليها بيفتح نافذة الترقية على طول
  */
-import { CONFIG } from './config.js?v=90';
-import { icon } from './icons.js?v=90';
-import { priceFor, subscribeMessage, waUrl } from './pricing.js?v=90';
+import { CONFIG } from './config.js?v=91';
+import { icon } from './icons.js?v=91';
+import { priceFor, subscribeMessage, waUrl } from './pricing.js?v=91';
+import { track } from './track.js?v=91';
 
 // لازم تطابق LIMITS في workflow plan-gate (عقدة Decide & Forward)
 export const PLAN_LIMITS = { starter: { students: 10, ai: 10 }, pro: { students: null, ai: 40 } };
@@ -29,7 +30,7 @@ export function tierFrom(sub) {
 
 export async function getTier() {
     try {
-        const { getSubscriptionCached } = await import('./sidebar.js?v=90');
+        const { getSubscriptionCached } = await import('./sidebar.js?v=91');
         const tier = tierFrom(await getSubscriptionCached());
         try { localStorage.setItem('tm_tier', tier); } catch (e) { /* تجاهل */ }
         return tier;
@@ -54,6 +55,8 @@ function ensureUpgradeCss() {
 
 /** نافذة ترقية من تحت (موبايل) / في النص (كمبيوتر) */
 export function openUpgrade(err = {}) {
+    // v90.1: قياس «الوصول لسقف الباقة» في المونيتور (Paywall Hit Rate) — تتبع بس، مالوش أي أثر على الشاشة
+    try { track('paywall_shown', { code: String(err.code || 'PLAN_PRO_ONLY').slice(0, 40) }); } catch (e) { /* تجاهل */ }
     if (err.code === 'SUBSCRIPTION_EXPIRED') { try { window.tmOpenSubscribePrompt && window.tmOpenSubscribePrompt('payment_expired'); } catch (e) { /* تجاهل */ } return; }
     if (document.getElementById('tm-upgrade')) return;
     ensureUpgradeCss();
@@ -75,7 +78,10 @@ export function openUpgrade(err = {}) {
     </div>`;
     const close = () => { m.classList.remove('open'); setTimeout(() => m.remove(), 180); document.removeEventListener('keydown', onKey); };
     const onKey = (e) => { if (e.key === 'Escape') close(); };
-    m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-x]')) close(); });
+    m.addEventListener('click', (e) => {
+        if (e.target.closest('.tm-up-go')) { try { track('paywall_cta', { code: String(err.code || 'PLAN_PRO_ONLY').slice(0, 40) }); } catch (x) { /* تجاهل */ } }
+        if (e.target === m || e.target.closest('[data-x]')) close();
+    });
     document.addEventListener('keydown', onKey);
     document.body.appendChild(m);
     requestAnimationFrame(() => m.classList.add('open'));
