@@ -6,11 +6,11 @@
  *  - مدرس مادة تانية: لازم يرفع محتوى مادته (كتاب) الأول، وبعدها المساعد الذكي بيعمل الاختبار من الكتاب
  *  - التذكير: المدرس بيختار أيام في الشهر (لحد 4 مرات) ← كارت على الرئيسية + إشعار من الخادم
  */
-import { Formatters, ErrorHandler } from './utils.js?v=98';
-import { toWhatsApp } from './phone.js?v=98';
+import { Formatters, ErrorHandler } from './utils.js?v=101';
+import { toWhatsApp } from './phone.js?v=101';
 const whatsappUrl = (phone, text) => { const n = toWhatsApp(phone); const q = text ? `?text=${encodeURIComponent(text)}` : ''; return `https://wa.me/${n || ''}${q}`; };
-import { cachedPrefs } from './prefs.js?v=98';
-import { isQuranTeacher, hasSubject, subjectsLine } from './subjects.js?v=98';
+import { cachedPrefs } from './prefs.js?v=101';
+import { isQuranTeacher, hasSubject, subjectsLine } from './subjects.js?v=101';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 
@@ -201,8 +201,8 @@ export function mountTestCard(root) {
  */
 export async function openMonthlyTest(o = {}) {
     css();
-    const ui = await import('./games/ui.js?v=98');
-    const { api } = await import('./api.js?v=98');
+    const ui = await import('./games/ui.js?v=101');
+    const { api } = await import('./api.js?v=101');
     ui.setupGamesUi({ api });
     ui.ensureUiCss();
     // مادة الطالب لو معروفة، غير كده مواد المدرس
@@ -224,7 +224,7 @@ export async function openMonthlyTest(o = {}) {
         <div id="mt-out"></div>
     </div>`, async (m) => {
         const $ = (id) => m.querySelector(`#${id}`);
-        const q = await import('./games/quran.js?v=98');
+        const q = await import('./games/quran.js?v=101');
         let list = [];
         let chosen = [];
         let students = o.students || null;
@@ -309,6 +309,7 @@ export async function openMonthlyTest(o = {}) {
                 try {
                     await api.studentPortal({ action: 'test_send', student_id: st.id, title: `${title}${names.length ? ` — ${names.slice(0, 3).join('، ')}` : ''}`.slice(0, 120), kind: 'quiz', questions: questions.map((x) => ({ q: x.q, options: x.options, answer: x.answer })) });
                     pb.textContent = '✓ اتبعت لصفحة الطالب';
+                    try { window.dispatchEvent(new CustomEvent('tm:test-sent', { detail: { student_id: st.id } })); } catch (x) { /* تجاهل */ }
                     toastOk('اتبعت الاختبار لصفحة الطالب — هيوصله تنبيه لو مفعّل التنبيهات');
                 } catch (e) { pb.disabled = false; ErrorHandler.showError(ErrorHandler.getErrorMessage(e)); }
             });
@@ -369,6 +370,7 @@ async function openSubjectTest(ui, api, o) {
                     try {
                         await api.studentPortal({ action: 'test_send', student_id: sid, title: `${title}${topic ? ` — ${topic}` : ''}`.slice(0, 120), kind: 'text', text: ans });
                         b2.textContent = '✓ اتبعت'; toastOk('اتبعت الاختبار لصفحة الطالب');
+                        try { window.dispatchEvent(new CustomEvent('tm:test-sent', { detail: { student_id: sid } })); } catch (x) { /* تجاهل */ }
                     } catch (e3) { b2.disabled = false; ErrorHandler.showError(ErrorHandler.getErrorMessage(e3)); }
                 });
                 const due = testDue(); if (due) dismissTest(due.key);

@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=98">
+    <link rel="stylesheet" href="css/style.css?v=101">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -99,8 +99,8 @@
             .pricing-card { padding: 1.5rem; }
         }
     </style>
-    <link rel="stylesheet" href="css/v29.css?v=98">
-    <link rel="stylesheet" href="css/ui.css?v=98">
+    <link rel="stylesheet" href="css/v29.css?v=101">
+    <link rel="stylesheet" href="css/ui.css?v=101">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -167,17 +167,28 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=98"></script>
+    <script type="module" src="js/config.js?v=101"></script>
     <script type="module">
-        import { Auth } from './js/auth.js?v=98';
-        import { renderSidebar, renderTopHeader, computeSubscriptionState, daysLabel, getSubscriptionCached, trialEndLabel, freePeriodText } from './js/sidebar.js?v=98';
+        import { Auth } from './js/auth.js?v=101';
+        import { renderSidebar, renderTopHeader, computeSubscriptionState, daysLabel, getSubscriptionCached, trialEndLabel, freePeriodText } from './js/sidebar.js?v=101';
         const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-        import { icon } from './js/icons.js?v=98';
-        import { CONFIG } from './js/config.js?v=98';
-        import { offerActive, offerDaysLeft, annualAvailable, priceFor, planById, money, subscribeMessage, waUrl, currentUserInfo } from './js/pricing.js?v=98';
+        import { icon } from './js/icons.js?v=101';
+        import { CONFIG } from './js/config.js?v=101';
+        import { offerActive, offerDaysLeft, annualAvailable, priceFor, planById, money, subscribeMessage, waUrl, currentUserInfo } from './js/pricing.js?v=101';
 
         renderSidebar('settings');
         renderTopHeader({ title: 'الاشتراك', subtitle: 'باقات تطبيق Teachers Manager', showSearch: false });
+        // v100: مدرس في أكاديمية: الأكاديمية هي اللي بتدفع اشتراكه
+        import('./js/academy-nav.js?v=101').then(({ readAcademy }) => {
+            const c = readAcademy(); const m = c && c.m;
+            if (!m || !m.academy) return;
+            const a = m.academy; const on = a.status === 'active' && a.paid_until && new Date(a.paid_until) > new Date();
+            const box = document.createElement('div');
+            box.className = 'acad-sub-note';
+            box.style.cssText = 'background:#F4EFF8;border:1px solid #E0D3EC;border-radius:14px;padding:.9rem 1rem;margin-bottom:1rem;line-height:1.8';
+            box.innerHTML = `<b>اشتراكك مع «${esc(a.name)}»</b><br>${on ? `الأكاديمية هي اللي بتدفع، واشتراكك متفعّل لحد ${esc(new Date(a.paid_until).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }))}.` : 'اشتراك الأكاديمية مش متفعّل دلوقتي — كلّم إدارة الأكاديمية.'}`;
+            const pb = document.querySelector('.page-body'); if (pb) pb.prepend(box);
+        }).catch(() => { /* إضافي */ });
 
         const OFFER = CONFIG.PRICING.OFFER || {};
         // v53.11 (P0-2): الجملة دي بتتحدث من trial_ends_at بتاع المدرس لما الاشتراك يتحمّل (نفس جملة اللوحة)
@@ -359,6 +370,6 @@
             }
         });
     </script>
-    <script src="js/pwa-install.js?v=98" defer></script>
+    <script src="js/pwa-install.js?v=101" defer></script>
 </body>
 </html>

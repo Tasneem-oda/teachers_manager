@@ -5,13 +5,23 @@
  * الحضور والغياب، مستوى الحفظ/التلاوة/المراجعة، الواجبات، اللي خلصناه، والخطة الجاية.
  */
 
-import { ErrorHandler } from './utils.js?v=98';
-import { icon } from './icons.js?v=98';
-import { lessonDay, ratingFieldLabels, ratingLabel, normalizeLesson } from './lesson-utils.js?v=98';
-import { openReportImage } from './report-image.js?v=98';
-import { whatsappUrl, recipientChooser, lessonsText, hoursText, money, noPhoneHint, phoneNeedsFix } from './billing.js?v=98';
-import { CONFIG } from './config.js?v=98';
-import { lessonSubject } from './lesson-subject.js?v=98';
+import { ErrorHandler } from './utils.js?v=101';
+import { icon } from './icons.js?v=101';
+import { lessonDay, ratingFieldLabels, ratingLabel, normalizeLesson } from './lesson-utils.js?v=101';
+import { openReportImage } from './report-image.js?v=101';
+import { whatsappUrl, recipientChooser, lessonsText, hoursText, money, noPhoneHint, phoneNeedsFix } from './billing.js?v=101';
+import { CONFIG } from './config.js?v=101';
+import { lessonSubject } from './lesson-subject.js?v=101';
+import { isAcademyStudentCached, academySettingsCached, academyStudent, openPortalOnlyNotice } from './academy-student.js?v=101';
+
+/** v100: طالب أكاديمية بتبعت التقارير من صفحة المتابعة بس → نافذة توضيح بدل الواتساب */
+function portalOnly(student) {
+    if (!student || !student.id || !isAcademyStudentCached(student.id)) return false;
+    const s = academySettingsCached() || {};
+    if (s.reports_portal_only === false) return false;
+    academyStudent(student.id).then((a) => openPortalOnlyNotice(a || null)).catch(() => openPortalOnlyNotice(null));
+    return true;
+}
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -36,7 +46,7 @@ export async function studentPortalUrl(studentId) {
     const ssKey = `tm_slink_${id}`;
     try { const c = sessionStorage.getItem(ssKey); if (c) { linkMem.set(id, c); return c; } } catch (e) { /* تجاهل */ }
     const p = (async () => {
-        const [{ api }, { linkUrl }] = await Promise.all([import('./api.js?v=98'), import('./student-link.js?v=98')]);
+        const [{ api }, { linkUrl }] = await Promise.all([import('./api.js?v=101'), import('./student-link.js?v=101')]);
         const d = await api.studentPortal({ action: 'link', student_id: id });
         const tok = d && d.link;
         if (!tok || !/^[0-9a-z]{16,64}$/i.test(String(tok))) throw new Error('no link');
@@ -182,6 +192,7 @@ export function buildMonthlyReport(allLessons, student, start, { note = '', sign
  * @param {{student:object, loadLessons:(start:Date)=>Promise<Array>}} opts
  */
 export function openMonthlyReport({ student, loadLessons, completedTotal = 0 }) {
+    if (portalOnly(student)) return;
     // كود ترشيح قصير من معرّف المدرس (أول 8 حروف)
     let refCode = '';
     try {
@@ -437,6 +448,7 @@ export function buildLessonReport(student, f, { date = new Date(), note = '', si
 
 /** نافذة التقرير: نص جاهز يتعدّل + إرسال واتساب لرقم الطالب/ولي الأمر */
 export function openLessonReport({ student, fields, date, recordingUrl, lessonNumber = null, groupName = '', groupSessionNumber = null, prevHomework = '', billing = null }) {
+    if (portalOnly(student)) return;
     const refCode = getRefCode();
     const to = recipientChooser(student);
     let toPhone = to.initial;

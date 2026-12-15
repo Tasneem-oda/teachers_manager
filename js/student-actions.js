@@ -1,9 +1,10 @@
 /**
  * student-actions.js — v28: حذف الطالب وشيله من مجموعة (مشترك بين صفحة الطلاب وملف الطالب)
  */
-import { api } from './api.js?v=98';
-import { ErrorHandler, askChoice } from './utils.js?v=98';
-import { groupTitle } from './groups-utils.js?v=98';
+import { api } from './api.js?v=101';
+import { ErrorHandler, askChoice } from './utils.js?v=101';
+import { groupTitle } from './groups-utils.js?v=101';
+import { isAcademyStudentCached } from './academy-student.js?v=101';
 
 /**
  * تأكيد واضح قبل الحذف (بيقول هيتمسح إيه بالظبط) وبعدين الحذف.
@@ -13,6 +14,11 @@ import { groupTitle } from './groups-utils.js?v=98';
 export async function confirmDeleteStudent(student) {
     if (!student || !student.id) return false;
     const name = String(student.name || '').replace(/<[^>]*>/g, ' ').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim() || 'الطالب ده';
+    // v100: طالب الأكاديمية بيتشال من صفحة الأكاديمية بس
+    if (isAcademyStudentCached(student.id)) {
+        await askChoice({ title: `${name} تبع الأكاديمية`, message: 'حذف طلاب الأكاديمية أو نقلهم بيكون من إدارة الأكاديمية. لو الطالب خلّص معاك تقدر تخليه «متوقف» أو تكلّم الإدارة.', choices: [], cancelLabel: 'تمام' });
+        return false;
+    }
     const groups = (student.groups || []).filter((g) => !g.left_at);
     const groupLine = groups.length
         ? `\n• هيتشال من ${groups.length === 1 ? groupTitle(groups[0].name || groups[0].group_name || '') : `${groups.length} مجموعات`}.`
