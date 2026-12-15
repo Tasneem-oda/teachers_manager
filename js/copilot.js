@@ -1,5 +1,5 @@
 /**
- * copilot.js — v92: «مساعد تيتشرز مانجر» (شات/كوبايلوت جوه التطبيق)
+ * copilot.js — v92: «المساعد الذكي» 🦉 — المساعد الوحيد في التطبيق (اتدمج فيه مساعد الحصة)
  *
  * المدرس بيكتب أو بيسجّل صوت: «ضيفلي طالب اسمه أحمد…»، «سجّل حصة النهارده لمريم…»، «مين لسه مادفعش؟»
  * الأمان:
@@ -7,13 +7,15 @@
  *  - أي إضافة/تسجيل بتظهر ككارت، والمدرس لازم يضغط «تأكيد» — وبعدها التنفيذ بيحصل بنفس دوال التطبيق
  *    العادية (نفس التحقق ونفس حدود الباقة ونفس الصلاحيات). مفيش مسح خالص من المساعد.
  *  - الأرقام (الفلوس/المستحق/الجدول) بتتحسب من الداتابيز أو بنفس حسابات التطبيق — مش من الموديل.
- * المساعد القديم جوه الحصة (شات الطالب) زي ما هو — ده مساعد عام للتطبيق كله.
+ * الدمج: نفس المساعد في كل الصفحات. جوه الحصة الشات بتاع الحصة هو نفسه المساعد (نفس البومة ونفس الاسم)،
+ *  وأي أمر للتطبيق بيتكتب فيه (ضيف طالب/دفعة/مين مادفعش/جدولي…) بيتنفذ هنا (runInline).
+ *  وبره الحصة: الطلبات التعليمية لطالب معيّن (أسئلة/تحضير/شرح) بتروح لمساعد الطالب بذاكرته (delegate).
  */
-import { api } from './api.js?v=92';
-import { CONFIG } from './config.js?v=92';
-import { icon } from './icons.js?v=92';
-import { ErrorHandler, uuidv4 } from './utils.js?v=92';
-import { track } from './track.js?v=92';
+import { api } from './api.js?v=93';
+import { CONFIG } from './config.js?v=93';
+import { icon } from './icons.js?v=93';
+import { ErrorHandler, uuidv4 } from './utils.js?v=93';
+import { track } from './track.js?v=93';
 
 const MAX_REC_MS = 60000;
 const HISTORY_KEY = 'tm_copilot_hist_v1';
@@ -27,7 +29,10 @@ const PAGES = {
     subscription: 'subscription.html', books: 'books.html', games: 'games.html', add_student: 'students.html?action=add', contacts: 'students.html?action=contacts&from=copilot'
 };
 const PAGE_LABEL = { dashboard: 'الرئيسية', students: 'الطلاب', schedule: 'الجدول', groups: 'المجموعات', settings: 'الإعدادات', subscription: 'الاشتراك', books: 'الكتب', games: 'الألعاب', income: 'فلوس الشهر', add_student: 'إضافة طالب', contacts: 'الإضافة من جهات الاتصال' };
-const SUGGEST = ['ضيف طالب جديد اسمه …', 'سجّل حصة النهارده لـ …', 'مين لسه مادفعش؟', 'دخلي الأسبوع ده كام؟', 'جدولي بكرة', 'إزاي أبعت تقرير لولي الأمر؟'];
+const SUGGEST = ['ضيف طالب جديد اسمه …', 'سجّل حصة النهارده لـ …', 'مين لسه مادفعش؟', 'دخلي الأسبوع ده كام؟', 'جدولي بكرة', 'آخر حصة لـ … كانت إيه؟', 'حضّرلي حصة … الجاية'];
+export const OWL = 'assets/assistant/owl-face-96.png';
+export const OWL_BIG = 'assets/assistant/owl-192.png';
+const LESSON_PAGES = /^(lesson|group-lesson)$/;
 const RATE_AR = { excellent: 'ممتاز', very_good: 'جيد جدًا', good: 'جيد', fair: 'مقبول', poor: 'ضعيف' };
 const ATT_AR = { present: 'حضر', absent_excused: 'غاب بعذر', absent_unexcused: 'غاب من غير عذر' };
 const MODE_AR = { per_lesson: 'بالحصة', monthly: 'شهري', hourly: 'بالساعة' };
@@ -39,7 +44,7 @@ const money = (n) => `${(Math.round(Number(n) * 100) / 100).toLocaleString('en-U
 const page = () => (location.pathname.split('/').pop() || 'dashboard').replace(/\.html$/, '') || 'dashboard';
 
 let root = null;
-let state = { open: false, busy: false, history: [], quota: null, rec: null };
+let state = { open: false, busy: false, history: [], quota: null, rec: null, target: null, inline: false };
 
 /** المادة: كلمة معروفة ← رمزها. غير كده ← مادة المدرس الافتراضية، والنص (زي «تالتة إعدادي») بيتحط جنب الاسم */
 export function mapSubject(text, fallback) {
@@ -60,10 +65,12 @@ function css() {
     const st = document.createElement('style');
     st.id = 'cp-css';
     st.textContent = `
-.cp-fab{position:fixed;z-index:885;left:14px;bottom:calc(66px + env(safe-area-inset-bottom));display:inline-flex;align-items:center;gap:.4rem;height:44px;padding:0 1rem 0 .85rem;border:0;border-radius:999px;background:linear-gradient(135deg,#6C3FC5,#9B5DE5);color:#fff;font:inherit;font-weight:800;font-size:.9rem;box-shadow:0 8px 22px rgba(108,63,197,.35);cursor:pointer}
+.cp-fab{position:fixed;z-index:885;left:14px;bottom:calc(66px + env(safe-area-inset-bottom));display:inline-flex;align-items:center;gap:.4rem;height:46px;padding:0 1rem 0 .3rem;border:0;border-radius:999px;background:linear-gradient(135deg,#6C3FC5,#9B5DE5);color:#fff;font:inherit;font-weight:800;font-size:.9rem;box-shadow:0 8px 22px rgba(108,63,197,.35);cursor:pointer}
 .cp-fab:hover{transform:translateY(-1px)}.cp-fab .cp-new{width:8px;height:8px;border-radius:50%;background:#FFD166;box-shadow:0 0 0 3px rgba(255,209,102,.35)}
-body.cp-lesson .cp-fab{padding:0;width:46px;justify-content:center}body.cp-lesson .cp-fab span{display:none}
-@media (max-width:768px){.cp-fab{bottom:calc(122px + env(safe-area-inset-bottom));height:42px;font-size:.84rem}}
+.cp-owl{width:38px;height:38px;border-radius:50%;background:#fff;object-fit:contain;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.6)}
+.cp-head .cp-owl{width:34px;height:34px;box-shadow:0 0 0 2px #E4D8FA}
+.cp-hello{display:flex;gap:.6rem;align-items:flex-end;align-self:flex-end;max-width:94%}.cp-hello img{width:64px;height:64px;object-fit:contain;flex:none}
+@media (max-width:768px){.cp-fab{bottom:calc(122px + env(safe-area-inset-bottom));height:44px;font-size:.84rem}.cp-owl{width:36px;height:36px}}
 .cp-panel{position:fixed;z-index:1150;left:16px;bottom:16px;width:min(410px,calc(100vw - 24px));height:min(640px,calc(100vh - 32px));background:var(--card-bg,#fff);color:var(--text-color,#2B2A28);border:1px solid var(--border,#E6E1EC);border-radius:20px;box-shadow:0 24px 60px rgba(30,20,45,.28);display:flex;flex-direction:column;overflow:hidden;direction:rtl}
 @media (max-width:768px){.cp-panel{left:0;right:0;bottom:0;width:100vw;height:calc(100dvh - 40px);border-radius:20px 20px 0 0}}
 .cp-head{display:flex;align-items:center;gap:.5rem;padding:.8rem 1rem;border-bottom:1px solid var(--border,#E6E1EC);background:linear-gradient(135deg,#F5F0FF,#FFF)}
@@ -99,10 +106,13 @@ body.cp-lesson .cp-fab{padding:0;width:46px;justify-content:center}body.cp-lesso
 }
 
 function el(html) { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstElementChild; }
-function body() { return root && root.querySelector('.cp-body'); }
+function body() { return state.target || (root && root.querySelector('.cp-body')); }
 function scroll() { const b = body(); if (b) b.scrollTop = b.scrollHeight; }
 function addMsg(text, who = 'bot') {
-    const m = el(`<div class="cp-msg ${who === 'me' ? 'cp-me' : who === 'err' ? 'cp-err' : 'cp-bot'}"></div>`);
+    const k = state.inlineCls || { me: 'ai-chat-bubble role-user', bot: 'ai-chat-bubble role-assistant', err: 'ai-chat-bubble role-error' };
+    const m = state.inline
+        ? el(`<div class="${who === 'me' ? k.me : who === 'err' ? k.err : k.bot}" style="white-space:pre-line"></div>`)
+        : el(`<div class="cp-msg ${who === 'me' ? 'cp-me' : who === 'err' ? 'cp-err' : 'cp-bot'}"></div>`);
     m.textContent = text;
     body().appendChild(m);
     scroll();
@@ -135,13 +145,13 @@ export function mountCopilot() {
     if (document.querySelector('.cp-fab')) return;
     if (CONFIG.COPILOT && CONFIG.COPILOT.ENABLED === false) return;
     css();
-    if (/^(lesson|group-lesson)$/.test(page())) document.body.classList.add('cp-lesson');
+    window.tmOpenCopilot = openCopilot;
+    if (LESSON_PAGES.test(page())) return;   // جوه الحصة: زرار المساعد بتاع الحصة هو نفس المساعد (مايبقاش فيه اتنين)
     let seen = false;
     try { seen = !!localStorage.getItem(SEEN_KEY); } catch (e) { /* تجاهل */ }
-    const fab = el(`<button type="button" class="cp-fab" aria-label="المساعد الذكي">${icon('sparkles', { size: 18 })}<span>المساعد</span>${seen ? '' : '<i class="cp-new" aria-hidden="true"></i>'}</button>`);
+    const fab = el(`<button type="button" class="cp-fab" aria-label="المساعد الذكي"><img class="cp-owl" src="${OWL}" alt="" width="38" height="38"><span>المساعد</span>${seen ? '' : '<i class="cp-new" aria-hidden="true"></i>'}</button>`);
     fab.addEventListener('click', () => openCopilot());
     document.body.appendChild(fab);
-    window.tmOpenCopilot = openCopilot;
 }
 
 export function openCopilot(prefill = '') {
@@ -153,12 +163,12 @@ export function openCopilot(prefill = '') {
     try { state.history = JSON.parse(sessionStorage.getItem(HISTORY_KEY) || '[]').slice(-6); } catch (e) { state.history = []; }
     const canRec = !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
     root = el(`<div class="cp-panel" role="dialog" aria-modal="false" aria-label="المساعد الذكي">
-        <div class="cp-head">${icon('sparkles', { size: 18 })}<h3>مساعد تيتشرز مانجر</h3><span class="cp-q"></span>
+        <div class="cp-head"><img class="cp-owl" src="${OWL}" alt="" width="34" height="34"><h3>المساعد الذكي</h3><span class="cp-q"></span>
             <button type="button" class="cp-x" aria-label="قفل">${icon('x', { size: 18 })}</button></div>
         <div class="cp-body" aria-live="polite"></div>
         <div class="cp-rec-bar" hidden></div>
         <div class="cp-foot">
-            <textarea class="cp-in" rows="1" maxlength="1200" placeholder="اكتب طلبك… مثلاً: ضيف طالب اسمه أحمد" aria-label="اكتب طلبك"></textarea>
+            <textarea class="cp-in" rows="1" maxlength="1200" placeholder="اسأل أو اطلب… أو سجّل صوت" aria-label="اكتب طلبك"></textarea>
             ${canRec ? `<button type="button" class="cp-ib cp-mic" aria-label="سجّل صوت">${icon('mic', { size: 18 })}</button>` : ''}
             <button type="button" class="cp-ib cp-send" aria-label="ابعت">${icon('send', { size: 18 })}</button>
         </div>
@@ -190,9 +200,13 @@ function setInput(t) { const i = root.querySelector('.cp-in'); i.value = t; i.fo
 
 function welcome() {
     const isNew = (() => { try { return !localStorage.getItem('tm_has_student') && !localStorage.getItem('tm_has_lesson'); } catch (e) { return false; } })();
-    addMsg(isNew
-        ? 'أهلاً 👋 أنا مساعدك في البرنامج.\nقولّي بالكلام أو بالصوت وأنا أعمله: أضيف طلابك ومواعيدهم، أسجّل الحصص وأجهّز التقرير، وأقولك مين مادفعش ودخلك كام.\nابدأ مثلاً: «ضيفلي طالب اسمه أحمد، حصته الحد والأربع الساعة 5 بـ 150»'
-        : 'أهلاً 👋 قولّي عايز تعمل إيه — اكتب أو سجّل صوت 🎙️');
+    const hello = el(`<div class="cp-hello"><img src="${OWL_BIG}" alt="" width="64" height="64"></div>`);
+    const m = el('<div class="cp-msg cp-bot"></div>');
+    m.textContent = isNew
+        ? 'أهلاً 👋 أنا المساعد الذكي — اسألني في أي حاجة تخص طلابك أو حصصك أو البرنامج.\nقولّي بالكلام أو بالصوت: أضيف طلابك ومواعيدهم، أسجّل الحصص وأجهّز التقرير، أقولك مين مادفعش ودخلك كام، وأحضّرلك الحصة.\nابدأ مثلاً: «ضيفلي طالب اسمه أحمد، حصته الحد والأربع الساعة 5 بـ 150»'
+        : 'أهلاً 👋 اسألني عن أي طالب، أو قولّي أعمل إيه — اكتب أو سجّل صوت 🎙️';
+    hello.appendChild(m);
+    addNode(hello);
     chips(SUGGEST, (t, c) => {
         if (t.includes('…')) { setInput(t.replace(' …', ' ').replace('…', '')); return; }
         c.remove(); send(t);
@@ -215,7 +229,7 @@ async function send(text, audio = null) {
     if (text) addMsg(text, 'me'); else addMsg('🎙️ رسالة صوتية', 'me');
     const typing = addNode(el('<div class="cp-typing" aria-label="بيكتب"><i></i><i></i><i></i></div>'));
     const ctx = { page: page() };
-    try { const sid = new URLSearchParams(location.search).get('student') || new URLSearchParams(location.search).get('id'); if (sid && /^[0-9a-f-]{36}$/i.test(sid)) ctx.student_id = sid; } catch (e) { /* تجاهل */ }
+    try { const qs = new URLSearchParams(location.search); const sid = qs.get('student_id') || qs.get('student') || (page() === 'student' ? qs.get('id') : null); if (sid && /^[0-9a-f-]{36}$/i.test(sid)) ctx.student_id = sid; } catch (e) { /* تجاهل */ }
     let res = null;
     try {
         res = await api.copilot({ text: text || '', audio, history: state.history, ctx });
@@ -242,8 +256,17 @@ async function render(r) {
     if (r.type === 'answer') {
         addMsg(r.text); pushHist('model', r.text);
         if (r.page && r.page !== 'none') navButton(r.page);
+        if (r.student && r.student.id && !state.inline) {
+            const st = r.student;
+            chips([`افتح صفحة ${String(st.name).split(' ')[0]} ←`, '🧠 إيه مستواه ونقط ضعفه؟'], (t, c) => {
+                if (t.startsWith('افتح')) { location.href = `student.html?id=${encodeURIComponent(st.id)}`; return; }
+                c.remove();
+                delegate({ student: st, message: `إيه مستوى ${st.name} ونقط ضعفه حسب آخر الحصص؟ واقترح أركّز على إيه.` }, true);
+            });
+        }
         return;
     }
+    if (r.type === 'delegate') { await delegate(r); return; }
     if (r.type === 'clarify') {
         addMsg(r.text); pushHist('model', r.text);
         if (Array.isArray(r.options) && r.options.length) chips(r.options, (t, c) => { c.remove(); send(t); });
@@ -253,7 +276,7 @@ async function render(r) {
         addMsg(r.text || 'حصلت مشكلة، جرّب تاني.', 'err');
         if (r.code === 'PLAN_LIMIT_COPILOT' || r.code === 'COPILOT_DAILY') {
             const b = chips(['شوف الباقات 👑'], () => {
-                import('./plan.js?v=92').then((m) => m.openUpgrade({ code: 'PLAN_LIMIT_COPILOT', message: r.text })).catch(() => { location.href = 'subscription.html'; });
+                import('./plan.js?v=93').then((m) => m.openUpgrade({ code: 'PLAN_LIMIT_COPILOT', message: r.text })).catch(() => { location.href = 'subscription.html'; });
             });
             if (r.code === 'COPILOT_DAILY') b.remove();
         }
@@ -264,21 +287,85 @@ async function render(r) {
     addMsg('مافهمتش الرد، جرّب تاني.', 'err');
 }
 
+/** طلب تعليمي لطالب معيّن ← مساعد الطالب (نفس شات الحصة بذاكرته وسجل الطالب)، والرد بيوصل كلمة بكلمة */
+async function delegate(r, showAsked = false) {
+    if (state.inline) return 'delegate';
+    if (showAsked) addMsg(r.message, 'me');
+    const bubble = addMsg('…');
+    bubble.classList.add('cp-stream');
+    let text = '';
+    const clean = (t) => String(t || '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/^#+\s*/gm, '').replace(/^\s*[-*]\s+/gm, '• ');
+    try {
+        const res = await api.chatWithAIAssistantStream(r.student.id, r.message, {
+            lessonContext: null, sessionSince: null,
+            onText: (t) => { text = t; bubble.textContent = clean(t); scroll(); }
+        });
+        text = (res && res.reply) || text;
+        bubble.textContent = clean(text) || 'مارجعش رد، جرّب تاني.';
+        pushHist('model', text.slice(0, 600));
+        if (res && typeof res.remaining_today === 'number' && res.remaining_today <= 10) addMsg(`فاضل ${res.remaining_today} طلب تحضير/شرح النهارده`);
+        chips(['📋 انسخ الرد'], () => { try { navigator.clipboard.writeText(clean(text)); ErrorHandler.showSuccess('اتنسخ ✓'); } catch (e) { /* تجاهل */ } });
+        try { track('copilot_delegate', {}); } catch (e) { /* تجاهل */ }
+    } catch (err) {
+        if (!text) bubble.remove();
+        addMsg(ErrorHandler.getErrorMessage(err) || 'المساعد مشغول، جرّب تاني.', 'err');
+    }
+    return 'done';
+}
+
 function navButton(key) {
     const label = PAGE_LABEL[key] || 'افتح الصفحة';
     chips([`افتح ${label} ←`], () => go(key));
 }
 function go(key) {
-    if (key === 'income') { import('./income.js?v=92').then((m) => { closeCopilot(); m.openIncomeModal(new Date().getDate() <= 5 ? -1 : 0); }).catch(() => { location.href = 'dashboard.html'; }); return; }
+    if (key === 'income') { import('./income.js?v=93').then((m) => { closeCopilot(); m.openIncomeModal(new Date().getDate() <= 5 ? -1 : 0); }).catch(() => { location.href = 'dashboard.html'; }); return; }
     const url = PAGES[key];
     if (url) location.href = url;
+}
+
+// ------------------------------------------------------------------ جوه شات الحصة (نفس المساعد)
+/** أوامر التطبيق اللي ممكن تتكتب في شات الحصة (إضافة/دفع/حسابات/جدول/استخدام البرنامج) */
+export function isAppIntent(text) {
+    const t = norm(text);
+    return /(ضيف|ضيفلي|اضف|زود)\s*(لي\s*)?(طالب|طلاب|ميعاد|موعد|مواعيد)|سج+ل(لي)?\s*(دفعه|دفع|غياب|حصه\s+ل)|دفع(ت)?\s+[0-9٠-٩]|ما?دفعش|مدفعوش|دخلي|فلوسي|اجمالي|جدولي|عندي\s+حصص|حصص(ي)?\s+(النهارده|بكره)|عدد\s+(ال)?طلاب|كام\s+طالب|ازاي\s+(ا|اعمل|اضيف|افعل|اشترك|ابعت|اغير)|فين\s+(القي|الاقي)|الاشتراك|الباقات|جهات الاتصال/.test(t);
+}
+/**
+ * تشغيل المساعد جوه شات تاني (شات الحصة): الرد والكروت بيتعرضوا في نفس الشات.
+ * بيرجّع 'delegate' لو الطلب طلع تعليمي (يكمّل بيه شات الحصة نفسه)، أو 'done'.
+ */
+export async function runInline(text, { container, scroller, classes } = {}) {
+    css();
+    // صفحة الحصة مفيهاش لوحة المساعد العائمة، فالكروت والردود (حتى بعد «تأكيد») بتفضل في شات الحصة
+    state.target = container; state.inline = true; state.inlineCls = classes || null;
+    const sc = scroller || container;
+    const typing = addMsg('…');
+    try {
+        const qs = new URLSearchParams(location.search);
+        const ctx = { page: page() };
+        const sid = qs.get('student_id');
+        if (sid && /^[0-9a-f-]{36}$/i.test(sid)) ctx.student_id = sid;
+        let res;
+        try { res = await api.copilot({ text, history: state.history, ctx }); } catch (err) {
+            typing.remove(); addMsg(ErrorHandler.getErrorMessage(err) || 'حصلت مشكلة، جرّب تاني.', 'err'); return 'done';
+        }
+        typing.remove();
+        if (res && res.type === 'delegate') return 'delegate';
+        pushHist('user', text);
+        try { track('copilot_request', { type: (res && res.type) || 'none', action: (res && (res.action || res.kind)) || '', inline: true }); } catch (e) { /* تجاهل */ }
+        await render(res || {});
+        try { sc.scrollTop = sc.scrollHeight; } catch (e) { /* تجاهل */ }
+        return 'done';
+    } catch (e) {
+        try { typing.remove(); } catch (x) { /* تجاهل */ }
+        return 'done';
+    }
 }
 
 // ------------------------------------------------------------------ الأرقام (بنفس حسابات التطبيق)
 async function clientQuery(r) {
     const typing = addNode(el('<div class="cp-typing"><i></i><i></i><i></i></div>'));
     try {
-        const [{ computeBilling, buildReminder, parentPhone, openBulkReminders, openReminder }, due] = await Promise.all([import('./billing.js?v=92'), api.getBillingDue()]);
+        const [{ computeBilling, buildReminder, parentPhone, openBulkReminders, openReminder }, due] = await Promise.all([import('./billing.js?v=93'), api.getBillingDue()]);
         typing.remove();
         const list = ((due && due.students) || []).map((s) => ({
             student: { id: s.id, name: s.name, phone: s.phone, guardian_name: s.guardian_name, guardian_phone: s.guardian_phone, report_to: s.report_to },
@@ -477,7 +564,7 @@ function proposeLesson(r) {
 }
 async function openReport(r, fields) {
     try {
-        const [{ openLessonReport }, data] = await Promise.all([import('./report.js?v=92'), api.getStudent(r.student.id)]);
+        const [{ openLessonReport }, data] = await Promise.all([import('./report.js?v=93'), api.getStudent(r.student.id)]);
         const st = (data && (data.student || data.data || data)) || { id: r.student.id, name: r.student.name };
         if (!st.name) st.name = r.student.name;
         const [y, m, d] = String(r.date).split('-').map(Number);

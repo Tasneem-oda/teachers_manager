@@ -10,14 +10,14 @@
  * + زر شات صغير بيفتح نافذة أسئلة عن الكتاب ده بالذات، والاستشهادات فيها بتفتح مكانها هنا.
  */
 
-import { icon } from './icons.js?v=92';
-import { cleanMsg, ErrorHandler } from './utils.js?v=92';
-import { openMushafTab } from './mushaf-link.js?v=92';
-import { isQuranTeacher } from './subjects.js?v=92';
-import { loadPdfJs, pdfDocumentParams, loadDocxPreview, loadPptxPreview, loadJsZip, repairPdfBytes } from './book-libs.js?v=92';
-import { detectDir } from './book-chunker.js?v=92';
-import { BookChat } from './book-chat.js?v=92';
-import { PresentTools } from './present-tools.js?v=92';
+import { icon } from './icons.js?v=93';
+import { cleanMsg, ErrorHandler } from './utils.js?v=93';
+import { openMushafTab } from './mushaf-link.js?v=93';
+import { isQuranTeacher } from './subjects.js?v=93';
+import { loadPdfJs, pdfDocumentParams, loadDocxPreview, loadPptxPreview, loadJsZip, repairPdfBytes } from './book-libs.js?v=93';
+import { detectDir } from './book-chunker.js?v=93';
+import { BookChat } from './book-chat.js?v=93';
+import { PresentTools } from './present-tools.js?v=93';
 
 const ZOOM_STEPS = [0.5, 0.67, 0.8, 1, 1.25, 1.5, 2, 2.5, 3];
 const TYPE_LABEL = { pdf: 'PDF', docx: 'Word', pptx: 'PowerPoint', txt: 'نص', image: 'صورة' };

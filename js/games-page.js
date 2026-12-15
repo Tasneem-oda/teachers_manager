@@ -1,14 +1,14 @@
 /**
  * games-page.js — v33: صفحة "ألعاب الحصة"
  */
-import { Auth } from './auth.js?v=92';
-import { renderSidebar, renderTopHeader } from './sidebar.js?v=92';
-import { api } from './api.js?v=92';
-import { ErrorHandler } from './utils.js?v=92';
-import { setupGamesUi, ensureUiCss, mountQuranBuilder, packsHtml, packGame, openEditor, shareGame, openGame, TEMPLATES, templateOf, modal } from './games/ui.js?v=92';
-import { gi } from './games/gicons.js?v=92';
-import { CONFIG } from './config.js?v=92';
-import { catVisible, subjectsLine } from './subjects.js?v=92';
+import { Auth } from './auth.js?v=93';
+import { renderSidebar, renderTopHeader } from './sidebar.js?v=93';
+import { api } from './api.js?v=93';
+import { ErrorHandler } from './utils.js?v=93';
+import { setupGamesUi, ensureUiCss, mountQuranBuilder, packsHtml, packGame, openEditor, shareGame, openGame, TEMPLATES, templateOf, modal } from './games/ui.js?v=93';
+import { gi } from './games/gicons.js?v=93';
+import { CONFIG } from './config.js?v=93';
+import { catVisible, subjectsLine } from './subjects.js?v=93';
 
 // v46: ألعاب مميزة (زي ألعاب «نور البيان») بتظهر الأول
 const FEAT_TITLES = (CONFIG.GAMES && CONFIG.GAMES.FEATURED_TITLES) || [];

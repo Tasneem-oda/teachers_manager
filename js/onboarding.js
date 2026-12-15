@@ -7,11 +7,11 @@
  * بعد الثلاثة: رسالة احتفال مرة واحدة + اقتراحات اختيارية.
  */
 
-import { api } from './api.js?v=92';
-import { Formatters } from './utils.js?v=92';
-import { openStudentAppointments } from './student-appointments.js?v=92';
-import { setLessonsCount } from './guide.js?v=92';
-import { requestPermission } from './notifications.js?v=92';
+import { api } from './api.js?v=93';
+import { Formatters } from './utils.js?v=93';
+import { openStudentAppointments } from './student-appointments.js?v=93';
+import { setLessonsCount } from './guide.js?v=93';
+import { requestPermission } from './notifications.js?v=93';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 const LS = {
@@ -215,7 +215,7 @@ export async function renderOnboarding({ root, dashboardData = null, teacherName
                 try { perm = Notification.permission; } catch (x) { /* تجاهل */ }
                 // الإذن اتاخد ← الخطوة اللي بعدها تظهر فورًا، وفحص الاشتراك الحقيقي يكمّل في الخلفية
                 if (perm === 'granted') rerender();
-                const ph = await import('./push-health.js?v=92');
+                const ph = await import('./push-health.js?v=93');
                 let h = await ph.checkPushHealth({ waitSdkMs: 8000 });
                 if (h.state !== 'subscribed' && h.state !== 'default') h = await ph.fixNow(h, requestPermission);
                 if (h.state === 'subscribed') { track('push'); ph.confirmTestNotification(); }
@@ -225,7 +225,7 @@ export async function renderOnboarding({ root, dashboardData = null, teacherName
         }
         if (step.action === 'install') {
             try {
-                const ph = await import('./push-health.js?v=92');
+                const ph = await import('./push-health.js?v=93');
                 if (ph.devicePlatform().inApp) { ph.openInBrowser(); return; }
             } catch (e) { /* تجاهل */ }
             try {
