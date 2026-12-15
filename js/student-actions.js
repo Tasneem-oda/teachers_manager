@@ -1,10 +1,10 @@
 /**
  * student-actions.js — v28: حذف الطالب وشيله من مجموعة (مشترك بين صفحة الطلاب وملف الطالب)
  */
-import { api } from './api.js?v=101';
-import { ErrorHandler, askChoice } from './utils.js?v=101';
-import { groupTitle } from './groups-utils.js?v=101';
-import { isAcademyStudentCached } from './academy-student.js?v=101';
+import { api } from './api.js?v=102';
+import { ErrorHandler, askChoice } from './utils.js?v=102';
+import { groupTitle } from './groups-utils.js?v=102';
+import { isAcademyStudentCached } from './academy-student.js?v=102';
 
 /**
  * تأكيد واضح قبل الحذف (بيقول هيتمسح إيه بالظبط) وبعدين الحذف.
