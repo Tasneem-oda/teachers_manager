@@ -85,8 +85,17 @@ button.acad-row:hover { border-color: var(--primary); }
 
 @media (max-width: 640px) {
     .acad-stats { grid-template-columns: repeat(2, 1fr); }
+    .acad-tabs { flex-wrap: wrap; overflow: visible; }
+    .acad-tabs button { flex: 1 1 30%; padding: 0 .4rem; font-size: .9rem; }
     .acad-filters { grid-template-columns: 1fr 1fr; }
     .acad-filters .btn { grid-column: 1 / -1; }
     .acad-form.acad-row { grid-template-columns: 1fr; }
     .acad-row-act .btn { padding: .4rem .55rem; }
 }
+/* v100: الحسابات */
+.acad-month { display: flex; align-items: center; justify-content: center; gap: .6rem; margin-bottom: .7rem; }
+.acad-month b { min-width: 9rem; text-align: center; color: var(--primary); }
+.acad-h { margin: 1rem 0 .5rem; font-size: 1rem; color: var(--primary); }
+.acad-box > b { color: var(--primary); }
+.acad-stats b { font-size: 1.1rem; }
+.acad-bill-card p { line-height: 1.8; color: var(--text-secondary); }

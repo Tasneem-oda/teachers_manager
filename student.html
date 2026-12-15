@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=99">
+    <link rel="stylesheet" href="css/style.css?v=100">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -25,8 +25,8 @@
     <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#4B3A5A">
-    <link rel="stylesheet" href="css/lessons.css?v=99">
-    <link rel="stylesheet" href="css/groups.css?v=99">
+    <link rel="stylesheet" href="css/lessons.css?v=100">
+    <link rel="stylesheet" href="css/groups.css?v=100">
     <style>
         .loading { text-align: center; padding: 2rem; color: var(--primary); }
         .empty-state { text-align: center; padding: 2rem; color: var(--text-secondary); }
@@ -52,8 +52,8 @@
         .e-guard { background: #FAFAF7; border: 1px dashed #E2DCCB; border-radius: 12px; padding: 0.7rem 0.8rem 0.1rem; margin-bottom: 1rem; }
         .e-guard > p { margin: 0 0 0.5rem; font-size: 0.82rem; color: var(--text-secondary); }
     </style>
-    <link rel="stylesheet" href="css/v29.css?v=99">
-    <link rel="stylesheet" href="css/ui.css?v=99">
+    <link rel="stylesheet" href="css/v29.css?v=100">
+    <link rel="stylesheet" href="css/ui.css?v=100">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -257,25 +257,27 @@
     <div id="error-toast" style="display:none;"></div>
     <div id="success-toast" style="display:none;"></div>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=99"></script>
+    <script type="module" src="js/config.js?v=100"></script>
     <script type="module">
-        import { normalizeLink, installMeetLinks } from './js/meet-link.js?v=99';
-        import { Auth } from './js/auth.js?v=99';
-        import { api } from './js/api.js?v=99';
-        import { ErrorHandler, Formatters } from './js/utils.js?v=99';
-        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=99';
-        import { icon } from './js/icons.js?v=99';
-        import { openStudentAppointments } from './js/student-appointments.js?v=99';
-        import { subjectLabel, relativeDay, formatLessonDate, lessonDetailsHtml, nextOccurrence, formatNextOccurrence, attendanceStats, isAbsenceRow, attendanceInfo, normalizeLesson } from './js/lesson-utils.js?v=99';
-        import { openAttendanceModal } from './js/attendance.js?v=99';
-        import { openMonthlyReport, openLessonReport } from './js/report.js?v=99';
-        import { isTrial, trialCardHtml, bindTrialActions } from './js/trial.js?v=99';
-        import { showTips } from './js/tips.js?v=99';
-        import { computeBilling, billingCardHtml, bindBillingActions, openBillingSetup, lessonsText, money, whatsappUrl, normalizePhone, parentPhone, hoursText, monthLabel } from './js/billing.js?v=99';
-        import { mountPhoneField, checkPhoneFields } from './js/phone.js?v=99';
-        import { groupTitle, groupColorClass } from './js/groups-utils.js?v=99';
-        import { confirmDeleteStudent, confirmRemoveFromGroup, setStudentStatus } from './js/student-actions.js?v=99';
-        import { openRecordingLinkModal } from './js/recording.js?v=99';
+        import { normalizeLink, installMeetLinks } from './js/meet-link.js?v=100';
+        import { Auth } from './js/auth.js?v=100';
+        import { api } from './js/api.js?v=100';
+        import { ErrorHandler, Formatters } from './js/utils.js?v=100';
+        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=100';
+        import { icon } from './js/icons.js?v=100';
+        import { openStudentAppointments } from './js/student-appointments.js?v=100';
+        import { subjectLabel, relativeDay, formatLessonDate, lessonDetailsHtml, nextOccurrence, formatNextOccurrence, attendanceStats, isAbsenceRow, attendanceInfo, normalizeLesson } from './js/lesson-utils.js?v=100';
+        import { openAttendanceModal } from './js/attendance.js?v=100';
+        import { openMonthlyReport, openLessonReport } from './js/report.js?v=100';
+        // v100: طالب الأكاديمية (فلوسه وأرقامه مع الأكاديمية — المدرس بيشوف نصيبه بس)
+        import { academyStudent, academyBillingHtml, shareText } from './js/academy-student.js?v=100';
+        import { isTrial, trialCardHtml, bindTrialActions } from './js/trial.js?v=100';
+        import { showTips } from './js/tips.js?v=100';
+        import { computeBilling, billingCardHtml, bindBillingActions, openBillingSetup, lessonsText, money, whatsappUrl, normalizePhone, parentPhone, hoursText, monthLabel } from './js/billing.js?v=100';
+        import { mountPhoneField, checkPhoneFields } from './js/phone.js?v=100';
+        import { groupTitle, groupColorClass } from './js/groups-utils.js?v=100';
+        import { confirmDeleteStudent, confirmRemoveFromGroup, setStudentStatus } from './js/student-actions.js?v=100';
+        import { openRecordingLinkModal } from './js/recording.js?v=100';
 
         renderSidebar('students');
         renderTopHeader({ level: 2, title: 'ملف الطالب', subtitle: 'كل ما يخص الطالب في مكان واحد' });
@@ -313,14 +315,14 @@
                 if (['overview', 'lessons', 'billing', 'notes', 'info'].includes(hashTab)) switchTab(hashTab);
                 // v30: حصة/دفعة اتسجلت من جهاز تاني (أو المدرس رجع للبرنامج): الملف يتحدّث لوحده
                 // (مش وقت تعديل البيانات أو الملاحظات، ولا بعد "عرض المزيد" عشان مانرجّعش القايمة لأولها)
-                import('./js/auto-refresh.js?v=99').then((m) => m.onAppResume(async () => {
+                import('./js/auto-refresh.js?v=100').then((m) => m.onAppResume(async () => {
                     const tab = document.querySelector('.sp-tab.active');
                     if (tab && ['info', 'notes'].includes(tab.dataset.tab)) return;
                     if (lessons.length > PAGE) return;
                     await loadOverview();
                 })).catch(() => { /* تجاهل */ });
                 // v53: كارت رابط الطالب (التذكير والرسايل) — بيتحمّل بعد الصفحة عشان مايأخرهاش
-                import('./js/student-link.js?v=99').then((m) => m.mountStudentLinkCard($('ov-link'), student)).catch(() => { $('ov-link').hidden = true; });
+                import('./js/student-link.js?v=100').then((m) => m.mountStudentLinkCard($('ov-link'), student)).catch(() => { $('ov-link').hidden = true; });
                 if (new URLSearchParams(window.location.search).get('appts') === '1') openStudentAppointments(studentId, student.name || '');
                 // v53.11 (P1-1): جاي من شاشة «الحصة اتحفظت» ← «ضيف رقم ولي الأمر»
                 if (new URLSearchParams(window.location.search).get('edit') === 'guardian') {
@@ -343,7 +345,13 @@
             lessons = ov.lessons || [];
             billView = computeBilling(ov.billing);
             renderAll();
+            if (!acadChecked) {
+                acadChecked = true;
+                academyStudent(studentId).then((a) => { if (a) { ACAD = a; renderAll(); } }).catch(() => { /* إضافي */ });
+            }
         }
+        let ACAD = null;
+        let acadChecked = false;
 
         function renderAll() {
             renderTrial();
@@ -426,7 +434,11 @@
             tiles.push(`<button type="button" class="sp-stat" data-goto="lessons"><div class="sp-stat-label">${icon('clipboardList', { size: 13 })} الحصص اللي حضرها</div>
                 <div class="sp-stat-value">${total}${ov.legacy && !st.completed_exact && total >= PAGE ? '+' : ''}</div>
                 <div class="sp-stat-sub">${attSub}</div></button>`);
-            if (billView.available) {
+            if (ACAD) {
+                tiles.push(`<button type="button" class="sp-stat" data-goto="billing"><div class="sp-stat-label">${icon('creditCard', { size: 13 })} نصيبك</div>
+                    <div class="sp-stat-value">${esc(shareText(ACAD) || '—')}</div>
+                    <div class="sp-stat-sub">الحساب مع الأكاديمية</div></button>`);
+            } else if (billView.available) {
                 const status = billView.enabled ? `st-${billView.status}` : '';
                 tiles.push(`<button type="button" class="sp-stat ${status}" data-goto="billing"><div class="sp-stat-label">${icon('creditCard', { size: 13 })} الدفع</div>
                     <div class="sp-stat-value">${billView.enabled ? esc(billView.headline) : 'غير مفعّل'}</div>
@@ -468,6 +480,14 @@
         };
 
         function renderBillingAreas() {
+            const danger = document.querySelector('#tab-info .sp-danger');
+            if (danger) danger.style.display = ACAD ? 'none' : '';   // طالب الأكاديمية بيتشال من صفحة الأكاديمية بس
+            if (ACAD) {
+                $('ov-bill').innerHTML = '';
+                $('bill-main').innerHTML = academyBillingHtml(ACAD, esc);
+                $('bill-history').hidden = true;
+                return;
+            }
             // نظرة عامة: كارت مختصر (أو لا شيء لو الخادم مش جاهز)
             const ovBill = $('ov-bill');
             if (billView.available) { ovBill.innerHTML = billingCardHtml(billView, { compact: true }); bindBillingActions(ovBill, billingCtx); }
@@ -720,7 +740,17 @@
             const phone = student.phone ? `<a href="tel:${esc(normalizePhone(student.phone) ? '+' + normalizePhone(student.phone) : String(student.phone).replace(/[^\d+]/g, ''))}" dir="ltr">${esc(student.phone)}</a>` : '';
             const email = student.email ? `<a href="mailto:${esc(student.email)}" dir="ltr">${esc(student.email)}</a>` : '';
             const link = student.lesson_link ? `<a href="${esc(student.lesson_link)}" target="_blank" rel="noopener" dir="ltr">${esc(student.lesson_link)}</a>` : '';
-            $('info-list').innerHTML = [
+            const viaAcad = '<span class="muted">مع الأكاديمية</span>';
+            const hideC = !!(ACAD && ACAD.hide_phones);
+            $('info-list').innerHTML = (hideC ? [
+                row('المادة', esc(subjectLabel(student.subject))),
+                row('الموضوع الحالي', esc(student.current_topic || '')),
+                row('رقم الهاتف', viaAcad),
+                row('ولي الأمر', [student.guardian_name ? esc(student.guardian_name) : '', viaAcad].filter(Boolean).join(' · ')),
+                row('التقارير', ACAD.reports_portal_only ? 'بتوصل من صفحة متابعة الطالب' : viaAcad),
+                row('رابط الحصة', link),
+                row('تاريخ الإضافة', student.created_at ? esc(Formatters.formatDate(student.created_at)) : '')
+            ] : [
                 row('المادة', esc(subjectLabel(student.subject))),
                 row('الموضوع الحالي', esc(student.current_topic || '')),
                 row('رقم الهاتف', phone),
@@ -729,7 +759,7 @@
                 row('البريد الإلكتروني', email),
                 row('رابط الحصة', link),
                 row('تاريخ الإضافة', student.created_at ? esc(Formatters.formatDate(student.created_at)) : '')
-            ].join('');
+            ]).join('');
         }
 
         function openEdit() {
@@ -745,6 +775,8 @@
             $('e-gphone').value = student.guardian_phone || '';
             $('e-reportto').value = ['auto', 'guardian', 'student'].includes(student.report_to) ? student.report_to : 'auto';
             ['e-phone', 'e-gphone'].forEach((id) => { const ph = mountPhoneField($(id)); if (ph) ph.refresh(); });
+            // v100: أرقام طالب الأكاديمية مع الأكاديمية — مابتتعدلش من هنا
+            ['e-phone', 'e-gphone', 'e-email', 'e-reportto'].forEach((id) => { const g = $(id) && ($(id).closest('.form-group') || $(id).parentElement); if (g) g.style.display = (ACAD && ACAD.hide_phones) ? 'none' : ''; });
             $('edit-error').style.display = 'none';
             $('edit-modal').classList.add('active');
             setTimeout(() => $('e-name').focus(), 50);
@@ -866,7 +898,7 @@
             }
             return all;
         }
-        $('btn-test').addEventListener('click', async () => { if (!student) return; const mt = await import('./js/monthly-test.js?v=99'); mt.openMonthlyTest({ student: { id: student.id, name: student.name }, students: [student], subject: student.subject || '' }); });
+        $('btn-test').addEventListener('click', async () => { if (!student) return; const mt = await import('./js/monthly-test.js?v=100'); mt.openMonthlyTest({ student: { id: student.id, name: student.name }, students: [student], subject: student.subject || '' }); });
         $('btn-report').addEventListener('click', () => openMonthlyReport({ student, loadLessons: loadLessonsSince, completedTotal: (ov && ov.stats && !ov.legacy) ? Number(ov.stats.completed) || 0 : 0 }));
         // جاي من شاشة "تم حفظ الحصة" (زرار ابعت التقرير): نفتح التقرير أول ما الصفحة تجهز
         if (new URLSearchParams(window.location.search).get('report') === '1') {
@@ -910,6 +942,6 @@
 
         window.openBillingSetup = () => openBillingSetup({ student, view: billView }, billingCtx.onChange);
     </script>
-    <script src="js/pwa-install.js?v=99" defer></script>
+    <script src="js/pwa-install.js?v=100" defer></script>
 </body>
 </html>

@@ -6,18 +6,26 @@
  *  - مدرس تبع أكاديمية: حالة اشتراكه مع الأكاديمية وزرار الخروج.
  * كل الصلاحيات بتتأكد في السيرفر (tm_academy_api) — الواجهة بتخبّي بس اللي مش مسموح.
  */
-import { api } from './api.js?v=99';
-import { Formatters, ErrorHandler, tmConfirm, cleanMsg } from './utils.js?v=99';
-import { icon } from './icons.js?v=99';
-import { waUrl } from './pricing.js?v=99';
-import { writeAcademy, refreshAcademy, isManagerRole } from './academy-nav.js?v=99';
+import { api } from './api.js?v=100';
+import { Formatters, ErrorHandler, tmConfirm, cleanMsg } from './utils.js?v=100';
+import { icon } from './icons.js?v=100';
+import { waUrl } from './pricing.js?v=100';
+import { linkUrl } from './student-link.js?v=100';
+import { writeAcademy, refreshAcademy, isManagerRole } from './academy-nav.js?v=100';
 
 const esc = Formatters.escapeHtml;
 const JOIN_KEY = 'tm_acad_join';
 const root = () => document.getElementById('acad-root');
 const DAYS = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
 const ROLE = { owner: 'صاحب الأكاديمية', supervisor: 'مشرف', viewer: 'مشرف متابعة', teacher: 'مدرس' };
-const S = { me: null, ov: null, students: null, tab: 'today', filter: '', q: '' };
+const S = { me: null, ov: null, students: null, tab: 'today', filter: '', q: '', month: '', fin: null };
+const MODES = { per_lesson: 'بالحصة', prepaid: 'باقة مدفوعة مقدم', postpaid: 'باقة بتتدفع بعدين', monthly: 'مبلغ شهري', hourly: 'بالساعة' };
+const money = (n) => `${(Math.round(Number(n || 0) * 100) / 100).toLocaleString('en-US')} جنيه`;
+const ym = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+const shiftMonth = (m, k) => { const [y, mo] = m.split('-').map(Number); return ym(new Date(y, mo - 1 + k, 1)); };
+const monthName = (m) => { try { const [y, mo] = m.split('-').map(Number); return new Date(y, mo - 1, 1).toLocaleDateString('ar-EG-u-nu-latn', { month: 'long', year: 'numeric' }); } catch (e) { return m; } };
+const monthBar = (id) => `<div class="acad-month" id="${id}"><button type="button" class="btn btn-sm btn-ghost" data-mv="-1" aria-label="الشهر اللي فات">${icon('chevronRight', { size: 16 })}</button><b>${esc(monthName(S.month))}</b><button type="button" class="btn btn-sm btn-ghost" data-mv="1" aria-label="الشهر الجاي" ${S.month >= ym() ? 'disabled' : ''}>${icon('chevronLeft', { size: 16 })}</button></div>`;
+const bindMonth = (id, fn) => { document.querySelectorAll(`#${id} [data-mv]`).forEach((b) => { b.onclick = () => { S.month = shiftMonth(S.month, Number(b.dataset.mv)); fn(); }; }); };
 
 const errMsg = (e) => cleanMsg((e && e.error && e.error.message) || (e && e.message) || '', 'حصلت مشكلة، جرّب تاني.');
 const fmtDate = (d) => { try { return d ? new Date(d).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }) : ''; } catch (e) { return ''; } };
@@ -56,6 +64,7 @@ async function busy(btn, fn) {
 
 /* ========== الدخول للصفحة ========== */
 export async function initAcademy() {
+    S.month = ym();
     const code = new URLSearchParams(location.search).get('join');
     if (code) return renderJoin(code.trim());
     root().innerHTML = '<div class="acad-loading">بنحمّل…</div>';
@@ -66,7 +75,7 @@ export async function initAcademy() {
         return;
     }
     if (!S.me) return renderIntro();
-    if (isManagerRole(S.me.role)) return loadDashboard();
+    if (isManagerRole(S.me.role)) { if (location.hash === '#finance') S.tab = 'finance'; return loadDashboard(); }
     return renderTeacher();
 }
 
@@ -177,7 +186,10 @@ function renderTeacher() {
             <li>${S.me.on_leave === 'teacher' ? 'لو خرجت من الأكاديمية طلابك بيمشوا معاك.' : 'لو خرجت من الأكاديمية طلاب الأكاديمية بيفضلوا معاها.'}</li>
         </ul>
         <div class="acad-actions"><button type="button" class="btn btn-outline acad-danger" id="acad-leave">الخروج من الأكاديمية</button></div>
-    </div>`;
+    </div>
+    <div class="acad-card" id="finance"><h3>مستحقاتي</h3><div id="acad-myfin"><div class="acad-loading">بنحسب…</div></div></div>`;
+    loadMyFinance();
+    if (location.hash === '#finance') setTimeout(() => { const f = document.getElementById('finance'); if (f) f.scrollIntoView({ block: 'start' }); }, 300);
     document.getElementById('acad-leave').onclick = async (e) => {
         const ok = await tmConfirm(S.me.on_leave === 'teacher'
             ? 'هتخرج من الأكاديمية وطلابك هيفضلوا معاك. اشتراكك هيرجع زي ما كان قبل الانضمام.'
@@ -219,7 +231,7 @@ function statusCard() {
 
 function renderDashboard() {
     const a = S.ov.academy;
-    const tabs = [['today', 'النهارده'], ['teachers', 'المدرسين'], ['students', 'الطلاب']].concat(isMgr() ? [['settings', 'الإعدادات']] : []);
+    const tabs = [['today', 'النهارده'], ['teachers', 'المدرسين'], ['students', 'الطلاب'], ['finance', 'الحسابات']].concat(isMgr() ? [['settings', 'الإعدادات']] : []);
     root().innerHTML = `
         <div class="acad-head">
             <div><h2>${esc(a.name)}</h2><span class="acad-chip">${esc(ROLE[S.ov.role] || '')}</span></div>
@@ -230,7 +242,7 @@ function renderDashboard() {
         <div id="acad-tab"></div>`;
     root().querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { S.tab = b.dataset.tab; renderDashboard(); }; });
     document.getElementById('acad-refresh').onclick = () => loadDashboard();
-    ({ today: tabToday, teachers: tabTeachers, students: tabStudents, settings: tabSettings }[S.tab] || tabToday)();
+    ({ today: tabToday, teachers: tabTeachers, students: tabStudents, finance: tabFinance, settings: tabSettings }[S.tab] || tabToday)();
 }
 
 /* --- النهارده --- */
@@ -432,7 +444,18 @@ async function openStudent(id) {
         <p class="acad-muted">${s.pool ? 'من غير مدرس' : `المدرس: <b>${esc(s.teacher || '')}</b>`}${s.subject ? ` · ${esc(s.subject)}` : ''}</p>
         ${(s.guardian_phone || s.phone) ? `<p class="acad-small">${s.guardian_name ? `${esc(s.guardian_name)}: ` : 'ولي الأمر: '}${tel(s.guardian_phone)} ${s.phone ? ` · الطالب: ${tel(s.phone)}` : ''}</p>` : ''}
         ${s.schedules && s.schedules.length ? `<p class="acad-small">المواعيد: ${s.schedules.map((x) => `${DAYS[x.d] || ''} ${esc(x.t)}`).join(' · ')}</p>` : ''}
-        ${isMgr() ? `<div class="acad-box">
+        ${isMgr() ? `<div class="acad-box" data-bill>
+            <b>حساب الطالب (مع الأكاديمية بس)</b>
+            ${billingFields(s)}
+            <button type="button" class="btn btn-sm" data-save-bill>حفظ الحساب</button>
+        </div>
+        <div class="acad-box">
+            <b>الدفعات</b>
+            <div class="acad-actions"><button type="button" class="btn btn-sm" data-add-pay>${icon('plus', { size: 15 })} سجّل دفعة</button>
+                <button type="button" class="btn btn-sm btn-outline" data-link>رابط صفحة المتابعة لولي الأمر</button></div>
+            ${(s.payments || []).length ? `<div class="acad-list">${s.payments.map((pm) => `<div class="acad-inv"><span>${esc(money(pm.amount))} · ${esc(monthName(pm.month))}${pm.note ? ` · ${esc(pm.note)}` : ''}</span><button type="button" class="btn btn-sm btn-ghost acad-danger" data-pay-void="${esc(pm.id)}">إلغاء</button></div>`).join('')}</div>` : '<small class="acad-muted">لسه مفيش دفعات.</small>'}
+        </div>
+        <div class="acad-box">
             <label>نقل لمدرس<select data-move>${teacherOptions(s.pool ? '' : s.teacher_id)}</select></label>
             <label>نسبة المدرس عن الطالب ده${shareFields(s.share_type, s.share_value, { allowDefault: true })}</label>
             <button type="button" class="btn btn-sm" data-save-share>حفظ النسبة</button>
@@ -452,6 +475,38 @@ async function openStudent(id) {
         if (!await tmConfirm(to ? `الطالب هيتنقل لـ${name} بكل حصصه ومواعيده وتقاريره.` : 'الطالب هيرجع «من غير مدرس» والمدرس الحالي مش هيشوفه.', { title: 'نقل الطالب', ok: 'أيوه', danger: false })) { mv.value = s.pool ? '' : s.teacher_id; return; }
         busy(null, async () => { await api.academy('student_assign', { student_id: s.id, teacher_id: to }); w.close(); ErrorHandler.showSuccess('اتنقل'); loadDashboard(); });
     };
+    const bill = box.querySelector('[data-bill]');
+    if (bill) {
+        bindBillingFields(bill);
+        box.querySelector('[data-save-bill]').onclick = (e) => {
+            const g = (n) => bill.querySelector(`[name=${n}]`);
+            const m = g('billing_mode').value;
+            const p = { student_id: s.id, billing_mode: m, count_unexcused_absence: g('count_unexcused_absence').checked,
+                lesson_price: ['per_lesson', 'prepaid', 'postpaid'].includes(m) ? g('lesson_price').value : '',
+                package_size: ['prepaid', 'postpaid'].includes(m) ? g('package_size').value : '',
+                monthly_fee: m === 'monthly' ? g('monthly_fee').value : '', hourly_rate: m === 'hourly' ? g('hourly_rate').value : '' };
+            busy(e.target, async () => { await api.academy('billing_set', p); ErrorHandler.showSuccess('اتحفظ'); });
+        };
+        box.querySelector('[data-add-pay]').onclick = () => amountModal(`دفعة من ${s.name} (${monthName(S.month)})`, async (amount, note) => {
+            await api.academy('payment_record', { student_id: s.id, amount, note, month: S.month });
+            ErrorHandler.showSuccess('الدفعة اتسجلت'); w.close(); openStudent(s.id); if (S.tab === 'finance') tabFinance();
+        });
+        box.querySelectorAll('[data-pay-void]').forEach((b) => { b.onclick = async () => {
+            if (!await tmConfirm('هتلغي الدفعة دي؟', { ok: 'أيوه' })) return;
+            busy(b, async () => { await api.academy('payment_void', { id: b.dataset.payVoid }); w.close(); openStudent(s.id); if (S.tab === 'finance') tabFinance(); });
+        }; });
+        box.querySelector('[data-link]').onclick = (e) => busy(e.target, async () => {
+            const r = await api.academy('student_link', { student_id: s.id });
+            const url = linkUrl(encodeURIComponent(r.token));
+            const ph = String(s.guardian_phone || s.phone || '').replace(/\D/g, '').replace(/^0/, '20');
+            const text = `صفحة متابعة ${s.name} (الحصص والواجبات والتقارير):\n${url}`;
+            modal(`<h3>رابط صفحة المتابعة</h3><p class="acad-muted">ابعته لولي الأمر — التقارير بتوصله هنا أول بأول.</p>
+                <input class="acad-link" readonly value="${esc(url)}" aria-label="الرابط">
+                <div class="acad-actions"><button type="button" class="btn" data-cp>نسخ</button>
+                <a class="btn btn-outline" target="_blank" rel="noopener" href="https://wa.me/${ph}?text=${encodeURIComponent(text)}">واتساب ${ph ? 'لولي الأمر' : ''}</a></div>`)
+                .querySelector('[data-cp]').onclick = async () => { try { await navigator.clipboard.writeText(url); ErrorHandler.showSuccess('اتنسخ'); } catch (x) { /* */ } };
+        });
+    }
     const sv = box.querySelector('[data-save-share]');
     if (sv) sv.onclick = () => {
         const t = box.querySelector('[name=share_type]').value;
@@ -498,4 +553,124 @@ async function tabSettings() {
         box.querySelectorAll('[data-cp]').forEach((b) => { b.onclick = async () => { try { await navigator.clipboard.writeText(joinLink(b.dataset.cp)); ErrorHandler.showSuccess('اتنسخ'); } catch (e) { /* */ } }; });
         box.querySelectorAll('[data-rv]').forEach((b) => { b.onclick = () => busy(b, async () => { await api.academy('invite_revoke', { code: b.dataset.rv }); b.closest('.acad-inv').remove(); }); });
     } catch (e) { const box = document.getElementById('acad-invites'); if (box) box.textContent = errMsg(e); }
+}
+
+
+/* ========== المدرس: مستحقاتي ========== */
+async function loadMyFinance() {
+    const box = document.getElementById('acad-myfin');
+    if (!box) return;
+    let f;
+    try { f = await api.academy('my_finance', { month: S.month }); } catch (e) { box.innerHTML = `<p class="acad-muted">${esc(errMsg(e))}</p>`; return; }
+    const due = Number(f.earned_all) - Number(f.paid_all);
+    const KIND = { paid: 'الأكاديمية سجّلت إنها دفعت', received: 'إنت سجّلت إنك استلمت', claim: 'طالبت بـ' };
+    box.innerHTML = `${monthBar('acad-mym')}
+        <div class="acad-stats">
+            <div><b>${Number(f.month_lessons) || 0}</b><span>حصص الشهر</span></div>
+            <div class="ok"><b>${esc(money(f.month_share))}</b><span>نصيبك الشهر ده</span></div>
+            <div><b>${esc(money(f.paid_all))}</b><span>الأكاديمية دفعتلك (كله)</span></div>
+            <div class="${due > 0 ? 'warn' : 'ok'}"><b>${esc(money(Math.max(due, 0)))}</b><span>ليك عند الأكاديمية</span></div>
+        </div>
+        ${Number(f.received_all) !== Number(f.paid_all) ? `<p class="acad-warn">إنت سجّلت إنك استلمت ${esc(money(f.received_all))} — والأكاديمية سجّلت ${esc(money(f.paid_all))}. اتكلموا مع بعض عشان الحساب يتظبط.</p>` : ''}
+        ${f.students.length ? `<div class="acad-list">${f.students.map((x) => `<div class="acad-row acad-member"><span class="acad-main"><b>${esc(x.name)}</b><small>${Number(x.lessons) || 0} حصة</small></span><span class="acad-num"><b>${esc(money(x.share))}</b><small>نصيبك</small></span></div>`).join('')}</div>` : '<div class="acad-empty">مفيش حصص متسجلة لطلاب الأكاديمية في الشهر ده.</div>'}
+        <div class="acad-actions">
+            <button type="button" class="btn btn-sm" data-rec="received">${icon('check', { size: 15 })} استلمت مبلغ</button>
+            <button type="button" class="btn btn-sm btn-outline" data-rec="claim">طالب الأكاديمية بمبلغ</button>
+        </div>
+        ${f.records.length ? `<h4>السجل</h4><div class="acad-list">${f.records.map((r) => `<div class="acad-row acad-member"><span class="acad-main"><b>${esc(money(r.amount))}</b><small>${esc(KIND[r.kind] || r.kind)} · ${esc(monthName(r.month))}${r.note ? ` · ${esc(r.note)}` : ''}</small></span>${r.mine ? `<button type="button" class="btn btn-sm btn-ghost acad-danger" data-void="${esc(r.id)}">إلغاء</button>` : ''}</div>`).join('')}</div>` : ''}`;
+    bindMonth('acad-mym', loadMyFinance);
+    box.querySelectorAll('[data-rec]').forEach((b) => { b.onclick = () => amountModal(b.dataset.rec === 'claim' ? `مطالبة للأكاديمية عن ${monthName(S.month)}` : `مبلغ استلمته من الأكاديمية (${monthName(S.month)})`, async (amount, note) => {
+        await api.academy('my_payout_record', { kind: b.dataset.rec, amount, note, month: S.month });
+        ErrorHandler.showSuccess(b.dataset.rec === 'claim' ? 'المطالبة وصلت للأكاديمية' : 'اتسجل');
+        loadMyFinance();
+    }, b.dataset.rec === 'claim' ? Math.max(due, 0) : ''); });
+    box.querySelectorAll('[data-void]').forEach((b) => { b.onclick = async () => {
+        if (!await tmConfirm('هتلغي التسجيل ده؟', { ok: 'أيوه' })) return;
+        busy(b, async () => { await api.academy('my_payout_void', { id: b.dataset.void }); loadMyFinance(); });
+    }; });
+}
+
+function amountModal(title, onSave, preset = '') {
+    const w = modal(`<h3>${esc(title)}</h3>
+        <form class="acad-form">
+            <label>المبلغ<input name="amount" type="number" min="1" step="any" inputmode="decimal" required value="${preset ? esc(Math.round(preset * 100) / 100) : ''}"></label>
+            <label>ملاحظة (اختياري)<input name="note" maxlength="200" placeholder="مثلًا: فودافون كاش"></label>
+            <div class="acad-actions"><button type="submit" class="btn">حفظ</button></div>
+        </form>`);
+    const f = w.querySelector('form');
+    f.onsubmit = (e) => {
+        e.preventDefault();
+        const amount = Number(f.amount.value);
+        if (!(amount > 0)) return ErrorHandler.showError('اكتب مبلغ صحيح.');
+        busy(f.querySelector('[type=submit]'), async () => { await onSave(amount, f.note.value.trim()); w.close(); });
+    };
+}
+
+/* --- الحسابات (الأكاديمية) --- */
+async function tabFinance() {
+    const tab = document.getElementById('acad-tab');
+    tab.innerHTML = '<div class="acad-loading">بنحسب…</div>';
+    let f;
+    try { f = await api.academy('finance', { month: S.month }); } catch (e) { tab.innerHTML = `<div class="acad-empty">${esc(errMsg(e))}</div>`; return; }
+    if (S.tab !== 'finance') return;
+    S.fin = f;
+    const t = f.totals || {};
+    const noPrice = f.students.filter((x) => !x.billing_mode).length;
+    tab.innerHTML = `${monthBar('acad-fm')}
+        <div class="acad-stats">
+            <div><b>${esc(money(t.expected))}</b><span>المفروض يتدفع</span></div>
+            <div class="ok"><b>${esc(money(t.paid))}</b><span>اتدفع</span></div>
+            <div><b>${esc(money(t.shares))}</b><span>نصيب المدرسين</span></div>
+            <div><b>${esc(money(t.payouts))}</b><span>اتدفع للمدرسين</span></div>
+        </div>
+        ${isMgr() && noPrice ? `<p class="acad-warn">${noPrice} طالب لسه من غير سعر — دوس على الطالب وحدّد حسابه.</p>` : ''}
+        <h3 class="acad-h">المدرسين</h3>
+        ${f.teachers.length ? `<div class="acad-list">${f.teachers.map((x) => {
+            const bal = Number(x.earned_all) - Number(x.paid_all);
+            return `<div class="acad-row acad-member">
+                <span class="acad-main"><b>${esc(x.name || '')}${x.active ? '' : ' <small>(ساب)</small>'}</b>
+                    <small>${Number(x.lessons) || 0} حصة · نصيبه الشهر ده ${esc(money(x.share))}</small>
+                    <small>ليه عندكم: <b>${esc(money(Math.max(bal, 0)))}</b>${Number(x.claims) ? ` · طالب بـ ${esc(money(x.claims))}` : ''}${Number(x.received_all) !== Number(x.paid_all) ? ` · سجّل إنه استلم ${esc(money(x.received_all))}` : ''}</small></span>
+                ${isMgr() ? `<button type="button" class="btn btn-sm" data-pay-t="${esc(x.user_id)}" data-name="${esc(x.name || '')}" data-bal="${Math.max(bal, 0)}">دفعتله</button>` : ''}
+            </div>`; }).join('')}</div>` : '<div class="acad-empty">مفيش مدرسين.</div>'}
+        <h3 class="acad-h">الطلاب</h3>
+        ${f.students.length ? `<div class="acad-list">${f.students.map((x) => `
+            <button type="button" class="acad-row" data-fs="${esc(x.id)}">
+                <span class="acad-main"><b>${esc(x.name)}</b><small>${x.pool ? 'من غير مدرس' : esc(x.teacher || '')} · ${x.billing_mode ? esc(MODES[x.billing_mode] || x.billing_mode) : '<span class="acad-badge late">من غير سعر</span>'} · ${Number(x.lessons) || 0} حصة</small></span>
+                <span class="acad-num"><b>${esc(money(x.paid))}</b><small>من ${esc(money(x.expected))}</small></span>
+                ${Number(x.balance) > 0 ? `<span class="acad-badge late">عليه ${esc(money(x.balance))}</span>` : (Number(x.balance) < 0 ? `<span class="acad-badge done">ليه ${esc(money(-x.balance))}</span>` : '')}
+            </button>`).join('')}</div>` : '<div class="acad-empty">مفيش طلاب.</div>'}
+        ${f.records.length ? `<h3 class="acad-h">السجل مع المدرسين</h3><div class="acad-list">${f.records.slice(0, 30).map((r) => `<div class="acad-row acad-member"><span class="acad-main"><b>${esc(money(r.amount))} · ${esc(r.teacher || '')}</b><small>${esc({ paid: 'إنتم دفعتوا', received: 'المدرس سجّل إنه استلم', claim: 'المدرس طالب' }[r.kind] || r.kind)} · ${esc(monthName(r.month))}${r.note ? ` · ${esc(r.note)}` : ''}</small></span>${isMgr() && r.side === 'academy' ? `<button type="button" class="btn btn-sm btn-ghost acad-danger" data-pv="${esc(r.id)}">إلغاء</button>` : ''}</div>`).join('')}</div>` : ''}`;
+    bindMonth('acad-fm', tabFinance);
+    tab.querySelectorAll('[data-pay-t]').forEach((b) => { b.onclick = () => amountModal(`دفعتوا لـ${b.dataset.name} (${monthName(S.month)})`, async (amount, note) => {
+        await api.academy('payout_record', { teacher_id: b.dataset.payT, amount, note, month: S.month });
+        ErrorHandler.showSuccess('اتسجل'); tabFinance();
+    }, Number(b.dataset.bal) || ''); });
+    tab.querySelectorAll('[data-pv]').forEach((b) => { b.onclick = async () => {
+        if (!await tmConfirm('هتلغي الدفعة دي؟', { ok: 'أيوه' })) return;
+        busy(b, async () => { await api.academy('payout_void', { id: b.dataset.pv }); tabFinance(); });
+    }; });
+    tab.querySelectorAll('[data-fs]').forEach((b) => { b.onclick = () => openStudent(b.dataset.fs); });
+}
+
+function billingFields(s) {
+    const m = s.billing_mode || '';
+    return `<label>نظام الحساب<select name="billing_mode">
+            <option value="" ${!m ? 'selected' : ''}>لسه مش محدد</option>
+            ${Object.entries(MODES).map(([k, v]) => `<option value="${k}" ${m === k ? 'selected' : ''}>${v}</option>`).join('')}
+        </select></label>
+        <label data-f="lesson_price">سعر الحصة<input name="lesson_price" type="number" min="0" step="any" inputmode="decimal" value="${s.lesson_price == null ? '' : esc(s.lesson_price)}"></label>
+        <label data-f="package_size">عدد حصص الباقة<input name="package_size" type="number" min="1" step="1" inputmode="numeric" value="${s.package_size == null ? '' : esc(s.package_size)}"></label>
+        <label data-f="monthly_fee">المبلغ الشهري<input name="monthly_fee" type="number" min="0" step="any" inputmode="decimal" value="${s.monthly_fee == null ? '' : esc(s.monthly_fee)}"></label>
+        <label data-f="hourly_rate">سعر الساعة<input name="hourly_rate" type="number" min="0" step="any" inputmode="decimal" value="${s.hourly_rate == null ? '' : esc(s.hourly_rate)}"></label>
+        <label class="acad-check"><input type="checkbox" name="count_unexcused_absence" ${s.count_unexcused_absence !== false ? 'checked' : ''}> الغياب من غير عذر بيتحسب</label>`;
+}
+function bindBillingFields(box) {
+    const sel = box.querySelector('[name=billing_mode]');
+    const show = () => {
+        const m = sel.value;
+        const need = { lesson_price: ['per_lesson', 'prepaid', 'postpaid'].includes(m), package_size: ['prepaid', 'postpaid'].includes(m), monthly_fee: m === 'monthly', hourly_rate: m === 'hourly' };
+        Object.entries(need).forEach(([k, on]) => { const l = box.querySelector(`[data-f=${k}]`); if (l) l.style.display = on ? '' : 'none'; });
+    };
+    sel.onchange = show; show();
 }
