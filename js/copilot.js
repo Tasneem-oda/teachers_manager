@@ -11,11 +11,11 @@
  *  وأي أمر للتطبيق بيتكتب فيه (ضيف طالب/دفعة/مين مادفعش/جدولي…) بيتنفذ هنا (runInline).
  *  وبره الحصة: الطلبات التعليمية لطالب معيّن (أسئلة/تحضير/شرح) بتروح لمساعد الطالب بذاكرته (delegate).
  */
-import { api } from './api.js?v=97';
-import { CONFIG } from './config.js?v=97';
-import { icon } from './icons.js?v=97';
-import { ErrorHandler, uuidv4 } from './utils.js?v=97';
-import { track } from './track.js?v=97';
+import { api } from './api.js?v=98';
+import { CONFIG } from './config.js?v=98';
+import { icon } from './icons.js?v=98';
+import { ErrorHandler, uuidv4 } from './utils.js?v=98';
+import { track } from './track.js?v=98';
 
 const MAX_REC_MS = 60000;
 const HISTORY_KEY = 'tm_copilot_hist_v1';
@@ -108,6 +108,7 @@ function css() {
 .cp-mic.rec{background:#E53935;color:#fff;animation:cpPulse 1.2s infinite}@keyframes cpPulse{0%{box-shadow:0 0 0 0 rgba(229,57,53,.5)}100%{box-shadow:0 0 0 12px rgba(229,57,53,0)}}
 .cp-rec-bar{font-size:.8rem;color:#E53935;font-weight:700;padding:0 .3rem .3rem}
 .cp-hint{font-size:.78rem;color:#7A7287;text-align:center;margin:.2rem 0 0}
+.cp-typing-note{font-size:.75rem;color:#7A7287;margin-inline-start:.4rem}
 .cp-sep{align-self:stretch;display:flex;align-items:center;justify-content:center;gap:.5rem;flex-wrap:wrap;font-size:.78rem;color:#7A7287;padding:.35rem 0;border-top:1px dashed #D9CCF5;margin-top:.2rem}
 .cp-sep-new{border:1px solid #D9CCF5;background:#fff;color:#5A33A8;border-radius:999px;padding:.2rem .65rem;font:inherit;font-size:.76rem;cursor:pointer}
 .cp-head .cp-x{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center}
@@ -312,8 +313,16 @@ async function send(text, audio = null) {
     const ctx = { page: page() };
     try { const qs = new URLSearchParams(location.search); const sid = qs.get('student_id') || qs.get('student') || (page() === 'student' ? qs.get('id') : null); if (sid && /^[0-9a-f-]{36}$/i.test(sid)) ctx.student_id = sid; } catch (e) { /* تجاهل */ }
     let res = null;
+    // v98: لو خدمة الذكاء الاصطناعي مضغوطة لحظيًا (كل الموديلات ردت «مشغول») بنعيد لوحدنا مرتين قبل ما نقول للمدرس —
+    // الأمر لسه ماتنفذش (السيرفر مابيكتبش حاجة)، فالإعادة آمنة ومش بتكرر أي تنفيذ
+    const busy = (x) => (x && x.type === 'error' && (x.code === 'AI_BUSY' || x.code === 'SERVER_BUSY')) || (x && x.error && ['SERVER_BUSY', 'AI_BUSY'].includes(x.error.code));
     try {
-        res = await api.copilot({ text: text || '', audio, history: state.history, ctx });
+        for (let i = 0; i < 3; i++) {
+            try { res = await api.copilot({ text: text || '', audio, history: state.history, ctx }); }
+            catch (e) { if (i < 2 && busy(e)) { res = null; } else throw e; }
+            if (res && !busy(res)) break;
+            if (i < 2) { const t = typing.querySelector('.cp-typing-note') || typing.appendChild(el('<span class="cp-typing-note">ثانية واحدة…</span>')); void t; await new Promise((r) => setTimeout(r, 1200 * (i + 1))); }
+        }
     } catch (err) {
         typing.remove();
         const code = err && err.error && err.error.code;
@@ -357,7 +366,7 @@ async function render(r) {
         addMsg(r.text || 'حصلت مشكلة، جرّب تاني.', 'err');
         if (r.code === 'PLAN_LIMIT_COPILOT' || r.code === 'COPILOT_DAILY') {
             const b = chips(['شوف الباقات 👑'], () => {
-                import('./plan.js?v=97').then((m) => m.openUpgrade({ code: 'PLAN_LIMIT_COPILOT', message: r.text })).catch(() => { location.href = 'subscription.html'; });
+                import('./plan.js?v=98').then((m) => m.openUpgrade({ code: 'PLAN_LIMIT_COPILOT', message: r.text })).catch(() => { location.href = 'subscription.html'; });
             });
             if (r.code === 'COPILOT_DAILY') b.remove();
         }
@@ -401,7 +410,7 @@ function navButton(key) {
     chips([`افتح ${label} ←`], () => go(key));
 }
 function go(key) {
-    if (key === 'income') { import('./income.js?v=97').then((m) => { closeCopilot(); m.openIncomeModal(new Date().getDate() <= 5 ? -1 : 0); }).catch(() => { location.href = 'dashboard.html'; }); return; }
+    if (key === 'income') { import('./income.js?v=98').then((m) => { closeCopilot(); m.openIncomeModal(new Date().getDate() <= 5 ? -1 : 0); }).catch(() => { location.href = 'dashboard.html'; }); return; }
     const url = PAGES[key];
     if (url) location.href = url;
 }
@@ -448,7 +457,7 @@ export async function runInline(text, { container, scroller, classes } = {}) {
 async function clientQuery(r) {
     const typing = addNode(el('<div class="cp-typing"><i></i><i></i><i></i></div>'));
     try {
-        const [{ computeBilling, buildReminder, parentPhone, openBulkReminders, openReminder }, due] = await Promise.all([import('./billing.js?v=97'), api.getBillingDue()]);
+        const [{ computeBilling, buildReminder, parentPhone, openBulkReminders, openReminder }, due] = await Promise.all([import('./billing.js?v=98'), api.getBillingDue()]);
         typing.remove();
         const list = ((due && due.students) || []).map((s) => ({
             student: { id: s.id, name: s.name, phone: s.phone, guardian_name: s.guardian_name, guardian_phone: s.guardian_phone, report_to: s.report_to },
@@ -695,7 +704,7 @@ const EXEC = {
             }
         }
         if (!occ) occ = ymd(new Date());
-        const { saveWithConflictCheck } = await import('./groups-utils.js?v=97');
+        const { saveWithConflictCheck } = await import('./groups-utils.js?v=98');
         const res = await saveWithConflictCheck((force) => api.postponeLesson({ student_id: r.student.id, schedule_id: row ? row.id : undefined, occ_date: occ, occ_time: row ? sch2(row.start_time) : undefined, new_date: r.new_date, new_time: r.new_time, mode: 'once', note: r.note || '', force }));
         if (!res) { addMsg('تمام، ماأجّلتش 👍'); return; }
         if (res.invalid) throw { error: { message: 'مقدرتش ألاقي الحصة دي في الجدول. قولّي يومها بالظبط.' } };
@@ -896,7 +905,7 @@ const EXEC = {
     },
 
     async set_student_status(r) {
-        const { setStudentStatus } = await import('./student-actions.js?v=97');
+        const { setStudentStatus } = await import('./student-actions.js?v=98');
         const before = r.student.status || 'active';
         const ok = await setStudentStatus({ id: r.student.id, name: r.student.name }, r.status);
         if (!ok) throw { error: { message: 'ماتغيرتش الحالة' } };
@@ -957,7 +966,7 @@ const EXEC = {
         const ph = st && (st.guardian_phone || st.phone);
         const links = [];
         if (ph) {
-            const { whatsappUrl } = await import('./billing.js?v=97').catch(() => ({}));
+            const { whatsappUrl } = await import('./billing.js?v=98').catch(() => ({}));
             const wa = typeof whatsappUrl === 'function' ? whatsappUrl(ph, body) : `https://wa.me/${String(ph).replace(/\D/g, '')}?text=${encodeURIComponent(body)}`;
             links.push({ label: 'ابعته واتساب كمان 💬', go: () => { window.open(wa, '_blank', 'noopener'); } });
         }
@@ -996,7 +1005,7 @@ function guide(r) {
 
 async function openReport(r, fields) {
     try {
-        const [{ openLessonReport }, data] = await Promise.all([import('./report.js?v=97'), api.getStudent(r.student.id)]);
+        const [{ openLessonReport }, data] = await Promise.all([import('./report.js?v=98'), api.getStudent(r.student.id)]);
         const st = (data && (data.student || data.data || data)) || { id: r.student.id, name: r.student.name };
         if (!st.name) st.name = r.student.name;
         const [y, m, d] = String(r.date).split('-').map(Number);

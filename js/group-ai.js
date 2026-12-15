@@ -12,10 +12,10 @@
  *   getContext() => { mode, elapsed_min, present_count, absent_names, lesson_content, homework, next_assignment, notes, prev_homework }
  *   onUse(field, text) => بيتنادى لما المدرس يضغط "حطه في …" (field: content | homework | next)
  */
-import { api } from './api.js?v=97';
-import { ErrorHandler } from './utils.js?v=97';
-import { icon } from './icons.js?v=97';
-import { renderMarkdown } from './md-lite.js?v=97';
+import { api } from './api.js?v=98';
+import { ErrorHandler } from './utils.js?v=98';
+import { icon } from './icons.js?v=98';
+import { renderMarkdown } from './md-lite.js?v=98';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -232,7 +232,7 @@ export function mountGroupAi({ groupId, groupName = '', getContext = () => ({}),
         grow();
         // v92: نفس «المساعد الذكي» بيعمل أوامر البرنامج كمان (ضيف طالب/دفعة/مين مادفعش/جدولي…) في نفس الشات
         try {
-            const cp = await import('./copilot.js?v=97');
+            const cp = await import('./copilot.js?v=98');
             if (cp.isAppIntent(message) && (await cp.runInline(message, { container: msgs, classes: { me: 'ga-b user', bot: 'ga-b assistant', err: 'ga-b error' } })) !== 'delegate') {
                 busy = false;
                 sendBtn.disabled = false;
