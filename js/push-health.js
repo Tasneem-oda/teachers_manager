@@ -12,7 +12,7 @@
  *  4) بنبلّغ السيرفر بالحالة (مرة كل يوم أو لما تتغير) ← تقدري تشوفي مين الإشعارات مش واصلاله
  *     من teachers_manager.push_problems قبل ما يشتكي.
  */
-import { api } from './api.js?v=91';
+import { api } from './api.js?v=95';
 
 const REPORT_KEY = 'tm_push_report_v1';
 const BANNER_KEY = 'tm_push_fix_off';
@@ -30,7 +30,10 @@ export function devicePlatform() {
         : /HUAWEI|HONOR/i.test(ua) ? 'huawei' : /OPPO|CPH\d|RMX\d|realme|vivo|Infinix|TECNO/i.test(ua) ? 'oppo-like' : '';
     let standalone = false;
     try { standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { standalone = false; }
-    return { os, br, brand, standalone, label: [os, br, brand, standalone ? 'app' : 'browser'].filter(Boolean).join('/') };
+    // v92: متصفحات جوه التطبيقات (فيسبوك/ماسنجر/إنستجرام/تيك توك...) مابتدعمش الإشعارات ولا التثبيت — ناس كتير بتيجي من لينك على فيسبوك
+    const inApp = /FBAN|FBAV|FB_IAB|FBIOS|FB4A|Messenger|Instagram|musical_ly|TikTok|BytedanceWebview|trill|Snapchat|Line\/|LinkedInApp|Twitter/i.test(ua)
+        || (os === 'android' && /; wv\)/i.test(ua));
+    return { os, br, brand, standalone, inApp, label: [os, inApp ? 'inapp' : br, brand, standalone ? 'app' : 'browser'].filter(Boolean).join('/') };
 }
 
 function oneSignal() {
@@ -58,8 +61,22 @@ function swStatus() {
  * @param {{waitSdkMs?: number}} [o] نستنى مكتبة OneSignal قد إيه قبل ما نحكم إنها "محجوبة"
  * @returns {Promise<{state: string, p: object, subId?: string}>}
  */
+/**
+ * v92: الجهاز ده يقدر ياخد إشعارات من المتصفح على طول؟
+ *  'direct' = أيوه (أندرويد Chrome / الكمبيوتر / البرنامج متثبّت)
+ *  'after-install' = لازم يثبّت البرنامج الأول (آيفون من Safari)
+ *  'other-browser' = لازم يفتح من Chrome/Safari (متصفح جوه فيسبوك...) أو متصفح مابيدعمش
+ */
+export function pushCapability(p = devicePlatform()) {
+    if (p.inApp) return 'other-browser';
+    if (p.os === 'ios' && !p.standalone) return 'after-install';
+    if (typeof window === 'undefined' || !('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) return 'other-browser';
+    return 'direct';
+}
+
 export async function checkPushHealth({ waitSdkMs = 0 } = {}) {
     const p = devicePlatform();
+    if (p.inApp) return { state: 'in-app', p };
     if (p.os === 'ios' && !p.standalone) return { state: 'ios-browser', p };
     if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) return { state: 'unsupported', p };
     const perm = Notification.permission;
@@ -73,6 +90,12 @@ export async function checkPushHealth({ waitSdkMs = 0 } = {}) {
     if (sw.onesignal === false) return { state: 'sw-broken', p };
     const ps = O.User.PushSubscription;
     if (!ps.optedIn || !ps.id || !ps.token) return { state: 'not-subscribed', p };
+    // v92: الجهاز مشترك بس مش مربوط بحساب المدرس (اتربط بحساب تاني على نفس المتصفح / الربط فشل) ← الإشعار مابيوصلّوش
+    try {
+        const want = window.__tmTeacherId;
+        const ext = O.User.externalId;
+        if (want && typeof ext !== 'undefined' && ext !== want) return { state: 'unlinked', p, subId: ps.id };
+    } catch (e) { /* نسخة مكتبة مافيهاش externalId */ }
     return { state: 'subscribed', p, subId: ps.id };
 }
 
@@ -89,6 +112,12 @@ export async function autoRepair(h) {
                     const again = await checkPushHealth();
                     if (again.state !== 'not-subscribed') return again;
                 }
+            }
+        } else if (h.state === 'unlinked') {
+            const O = oneSignal();
+            if (O && window.__tmTeacherId && typeof O.login === 'function') {
+                await O.login(window.__tmTeacherId);
+                await sleep(1500);
             }
         } else if (h.state === 'sw-broken') {
             const reg = await navigator.serviceWorker.getRegistration();
@@ -119,6 +148,8 @@ export function healthText(h) {
     const samsungBrowser = p.br === 'samsung-internet';
     switch (h && h.state) {
         case 'subscribed': return { ok: true, title: '✓ الإشعارات شغالة على الجهاز ده', desc: '' };
+        case 'in-app': return { title: 'إنت فاتح البرنامج من جوه فيسبوك/ماسنجر', desc: p.os === 'ios' ? 'المتصفح ده مابيبعتش إشعارات. افتح البرنامج من Safari.' : 'المتصفح ده مابيبعتش إشعارات ولا بيثبّت البرنامج. افتحه من Chrome.', action: 'open-browser', label: p.os === 'ios' ? 'إزاي أفتحه من Safari' : 'افتح في Chrome' };
+        case 'unlinked': return { title: 'الإشعارات مش مربوطة بحسابك', desc: 'الجهاز ده متسجل باسم حساب تاني، فالتذكيرات مش بتوصلك.', action: 'enable', label: 'صلّحها' };
         case 'default': return { title: 'الإشعارات لسه مش مفعّلة على الجهاز ده', desc: 'فعّلها عشان يوصلك تذكير الحصص.', action: 'enable', label: 'فعّل الإشعارات' };
         case 'not-subscribed': return { title: 'الإشعارات واقفة على الجهاز ده', desc: 'الإذن متاح بس الجهاز مش متسجل لاستقبال التذكيرات، فهي بتظهر جوه البرنامج بس.', action: 'enable', label: 'صلّحها دلوقتي' };
         case 'blocked': return { title: 'حاجة بتمنع خدمة الإشعارات', desc: samsungBrowser ? 'متصفح سامسونج أو مانع الإعلانات بيمنعها. افتح البرنامج من كروم.' : 'مانع إعلانات أو "DNS خاص" بيمنع خدمة الإشعارات.', action: 'guide', label: 'إزاي أصلّحها' };
@@ -133,6 +164,11 @@ export function healthText(h) {
 export function guideSteps(h) {
     const p = (h && h.p) || devicePlatform();
     const steps = [];
+    if (h.state === 'in-app') {
+        if (p.os === 'ios') steps.push('دوس على <b>⋯</b> أو <b>السهم</b> اللي فوق/تحت ← «<b>افتح في Safari</b>» (أو «Open in browser»).', 'لو مالقيتهاش: افتح Safari والزق الرابط (اتنسخ خلاص): teachers-manager.online', 'من Safari ثبّت البرنامج: مشاركة ← إضافة إلى الشاشة الرئيسية.');
+        else steps.push('دوس على <b>⋮</b> اللي فوق ← «<b>افتح في Chrome</b>» (أو «Open in browser»).', 'أو افتح Chrome واكتب: teachers-manager.online', 'من Chrome فعّل الإشعارات وثبّت البرنامج.');
+        return steps;
+    }
     if (h.state === 'ios-browser') {
         steps.push('افتح الموقع من Safari.', 'اضغط زرار المشاركة (المربع والسهم) ← "إضافة إلى الشاشة الرئيسية".', 'افتح البرنامج من الأيقونة الجديدة، وادخل الإعدادات ← فعّل الإشعارات.');
         return steps;
@@ -202,11 +238,12 @@ export function openGuide(h) {
  */
 export async function fixNow(h, requestPermission) {
     const t = healthText(h);
+    if (t.action === 'open-browser') { openInBrowser(h); return h; }
     if (t.action === 'reload') { location.reload(); return h; }
     if (t.action === 'guide') { openGuide(h); return h; }
     try { if (requestPermission) await requestPermission(); } catch (e) { /* تجاهل */ }
     let after = await checkPushHealth({ waitSdkMs: 6000 });
-    if (after.state === 'not-subscribed') after = await autoRepair(after);
+    if (after.state === 'not-subscribed' || after.state === 'unlinked') after = await autoRepair(after);
     reportPushStatus(after);
     if (after.state !== 'subscribed' && after.state !== 'default') openGuide(after);
     return after;
@@ -216,10 +253,12 @@ function showFixBanner(h, requestPermission) {
     if (document.getElementById('tm-push-fix')) return;
     const page = (location.pathname.split('/').pop() || '').replace(/\.html$/, '');
     if (/^(lesson|group-lesson|login|signup|reset-password|index|subscription)$/.test(page)) return;
-    if (lsGet('tm_has_lesson') !== '1') return;   // v53.11 (P0-1): بعد أول حصة محفوظة بس
+    // v92: الشريط بيظهر لكل المدرسين (مش بعد أول حصة بس) عشان اللي إشعاراتهم واقفة يرجعوا يفعّلوها،
+    // بس مش فوق كارت خطوات البداية (الكارت نفسه فيه خطوة الإشعارات)
+    if (document.querySelector('.ob-card')) return;
     // المقفول من المتصفح والآيفون من غير تثبيت: مرة كل 3 أيام بس لو قفله (مانضايقش)، والباقي مرة في اليوم
     const off = Number(lsGet(BANNER_KEY) || 0);
-    const wait = ['denied', 'ios-browser', 'unsupported'].includes(h.state) ? 3 * 86400000 : 86400000;
+    const wait = ['denied', 'ios-browser', 'unsupported', 'in-app'].includes(h.state) ? 3 * 86400000 : 86400000;
     if (off && Date.now() - off < wait) return;
     ensureCss();
     const t = healthText(h);
@@ -248,10 +287,85 @@ function showFixBanner(h, requestPermission) {
  */
 export async function runPushHealth({ requestPermission } = {}) {
     let h = await checkPushHealth({ waitSdkMs: 12000 });
-    if (h.state === 'not-subscribed' || h.state === 'sw-broken') h = await autoRepair(h);
+    if (h.state === 'not-subscribed' || h.state === 'sw-broken' || h.state === 'unlinked') h = await autoRepair(h);
     reportPushStatus(h);
     window.__tmPushHealth = h;
     // "default" ليه بانر التفعيل العادي (js/notifications.js) — هنا بس الحالات اللي الإشعارات فيها واقفة
     if (!['subscribed', 'default'].includes(h.state)) showFixBanner(h, requestPermission);
     return h;
+}
+
+// ------------------------------------------------------------------ v92: الفتح في Chrome/Safari + «وصلك إشعار التجربة؟»
+/** من متصفح فيسبوك/ماسنجر... للمتصفح الحقيقي (أندرويد: Chrome على طول، آيفون: خطوات) */
+export function openInBrowser(h) {
+    const p = (h && h.p) || devicePlatform();
+    const url = location.href;
+    if (p.os === 'android') {
+        const u = new URL(url);
+        location.href = `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(url)};end`;
+        return;
+    }
+    try { navigator.clipboard && navigator.clipboard.writeText(url); } catch (e) { /* تجاهل */ }
+    openGuide({ state: 'in-app', p });
+}
+
+/** خطوات «الإشعار مابيظهرش على الموبايل» (الإذن شغال والسيرفر بعت، بس الموبايل نفسه مخبّيه) */
+export function notShownSteps(p = devicePlatform()) {
+    const steps = [];
+    if (p.os === 'android') {
+        steps.push('الإعدادات ← التطبيقات ← <b>Chrome</b> (أو Teachers Manager لو متثبّت) ← الإشعارات: اتأكد إنها <b>مفتوحة</b> وإن «teachers-manager.online» مش صامت.');
+        steps.push('الإعدادات ← التطبيقات ← Chrome ← <b>البطارية</b> ← «بدون قيود» / «غير مقيّد» (عشان الموبايل مايقفلش الإشعارات وهو في الخلفية).');
+        if (p.brand === 'samsung') steps.push('سامسونج: الإعدادات ← العناية بالجهاز ← البطارية ← حدود استخدام الخلفية ← شيل Chrome من «التطبيقات في وضع السكون».');
+        if (p.brand === 'xiaomi') steps.push('شاومي: الإعدادات ← التطبيقات ← Chrome ← «تشغيل تلقائي» شغّال، و«توفير البطارية» = بدون قيود.');
+        if (p.brand === 'oppo-like' || p.brand === 'huawei') steps.push('الإعدادات ← البطارية ← إدارة تشغيل التطبيقات ← Chrome ← «إدارة يدوية» وفعّل التشغيل في الخلفية.');
+        steps.push('لو «عدم الإزعاج» شغال على الموبايل، الإشعار مش هيرن ولا يظهر فوق.');
+    } else if (p.os === 'ios') {
+        steps.push('الإعدادات ← الإشعارات ← <b>Teachers Manager</b> ← «السماح بالإشعارات» شغّال، و«التنبيهات» على شاشة القفل والشريط.');
+        steps.push('اتأكد إن «التركيز / عدم الإزعاج» مقفول.');
+    } else {
+        steps.push('ويندوز: الإعدادات ← النظام ← الإشعارات ← اتأكد إن Chrome / Edge مسموحلهم.');
+        steps.push('لو «Focus assist / المساعد على التركيز» شغال، الإشعارات بتستخبى.');
+    }
+    return steps;
+}
+
+let testBusy = false;
+/**
+ * بعد التفعيل: بنبعت إشعار تجربة حقيقي من السيرفر، ونسأل المدرس «ظهر على الموبايل؟»
+ * لو لأ ← خطوات حسب موبايله. النتيجة بتتسجل (عشان نعرف نسبة الأجهزة اللي الإشعار مش بيظهر عليها).
+ */
+export async function confirmTestNotification() {
+    if (testBusy) return;
+    testBusy = true;
+    try {
+        ensureCss();
+        let sent = false;
+        try { const r = await api.testReminder(); sent = !(r && r.success === false); } catch (e) { sent = false; }
+        const p = devicePlatform();
+        const m = document.createElement('div');
+        m.className = 'modal active tm-ph-modal';
+        m.innerHTML = `<div class="modal-content" role="dialog" aria-modal="true" aria-label="إشعار تجربة">
+            <button type="button" class="ph-close" aria-label="إغلاق">✕</button>
+            <h2 style="margin:0 0 .4rem;font-size:1.15rem">🔔 بعتنالك إشعار تجربة</h2>
+            <p style="margin:0 0 1rem;color:var(--text-secondary);font-size:.9rem;line-height:1.8">${sent ? 'استنى ثواني وبص على شريط الإشعارات فوق في الموبايل. <b>ظهر؟</b>' : 'مقدرناش نبعت الإشعار دلوقتي (النت؟). جرّب تاني من الإعدادات.'}</p>
+            ${sent ? `<div style="display:flex;gap:.5rem"><button type="button" class="btn" data-yes style="flex:1;min-height:46px">✓ ظهر</button>
+            <button type="button" class="btn btn-secondary" data-no style="flex:1;min-height:46px">ماظهرش</button></div>` : ''}</div>`;
+        document.body.appendChild(m);
+        const close = () => m.remove();
+        const report = (shown) => { import('./track.js?v=95').then((t) => t.track('push_test_result', { shown, platform: p.label })).catch(() => { /* تجاهل */ }); };
+        m.querySelector('.ph-close').addEventListener('click', close);
+        const yes = m.querySelector('[data-yes]');
+        if (yes) yes.addEventListener('click', () => { report(true); try { localStorage.setItem('tm_push_test_ok', String(Date.now())); } catch (e) { /* تجاهل */ } close(); });
+        const no = m.querySelector('[data-no]');
+        if (no) no.addEventListener('click', () => {
+            report(false);
+            m.querySelector('.modal-content').innerHTML = `<button type="button" class="ph-close" aria-label="إغلاق">✕</button>
+                <h2 style="margin:0 0 .3rem;font-size:1.15rem">الموبايل نفسه مخبّي الإشعار</h2>
+                <p style="margin:0;color:var(--text-secondary);font-size:.88rem;line-height:1.7">البرنامج بعته فعلًا، بس إعدادات الموبايل بتمنع ظهوره. اعمل الخطوات دي مرة واحدة:</p>
+                <ol>${notShownSteps(p).map((x) => `<li>${x}</li>`).join('')}</ol>
+                <button type="button" class="btn" data-again style="width:100%;min-height:46px">خلصت — ابعت تجربة تاني</button>`;
+            m.querySelector('.ph-close').addEventListener('click', close);
+            m.querySelector('[data-again]').addEventListener('click', () => { close(); testBusy = false; confirmTestNotification(); });
+        });
+    } finally { testBusy = false; }
 }

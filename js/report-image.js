@@ -3,10 +3,10 @@
  * - الرسم على canvas يدوي (من غير مكتبات): عربي من اليمين للشمال مع لف السطور
  * - مشاركة الصورة (واتساب أو غيره) من الموبايل، أو تحميل/نسخ على الكمبيوتر
  */
-import { icon } from './icons.js?v=91';
-import { APP_TZ } from './server-time.js?v=91';
-import { ErrorHandler } from './utils.js?v=91';
-import { isStarterCached, proOnly } from './plan.js?v=91';
+import { icon } from './icons.js?v=95';
+import { APP_TZ } from './server-time.js?v=95';
+import { ErrorHandler } from './utils.js?v=95';
+import { isStarterCached, proOnly } from './plan.js?v=95';
 
 const W = 1080;
 const PAD = 64;
@@ -369,6 +369,7 @@ export async function openReportImage(text, { title = 'تقرير', fileName = '
         <button type="button" class="bm-close" aria-label="إغلاق">${icon('x', { size: 18 })}</button>
         <h2 class="bm-title">التقرير كصورة</h2>
         <div class="rpi-prev"><div class="rpi-wait">بنجهّز الصورة...</div></div>
+        <p class="rpi-full" hidden>${icon('search', { size: 13 })} دي الصورة كاملة زي ما هتتبعت — اضغط عليها تكبّرها</p>
         <p class="bm-hint rpi-hint"></p>
         ${caption ? `<div class="rpi-cap"><p>${icon('link', { size: 14 })} <b>رابط متابعة الطالب</b> هيتبعت مع الصورة كرسالة عشان ولي الأمر يقدر يضغط عليه:</p>
             <code dir="ltr">${String(caption.split('\n').pop()).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))}</code>
@@ -377,7 +378,7 @@ export async function openReportImage(text, { title = 'تقرير', fileName = '
             <button type="button" class="btn bm-wa" data-rpi="share" hidden>${icon('share', { size: 16 })} ابعت الصورة</button>
             <button type="button" class="btn btn-ghost" data-rpi="copy" hidden>${icon('copy', { size: 15 })} انسخ الصورة</button>
             <button type="button" class="btn btn-ghost" data-rpi="dl">${icon('download', { size: 15 })} حمّل الصورة</button>
-            ${waHref ? `<a class="btn btn-ghost" data-rpi="wa" target="_blank" rel="noopener" href="${waHref.replace(/"/g, '&quot;')}">${icon('messageCircle', { size: 15 })} افتح واتساب</a>` : ''}
+            ${waHref ? `<a class="btn btn-ghost" data-rpi="wa" target="_blank" rel="noopener" href="${waHref.replace(/"/g, '&quot;')}">${icon('messageCircle', { size: 15 })} <span>افتح واتساب</span></a>` : ''}
         </div>
     </div>`;
     const close = () => { ov.remove(); document.removeEventListener('keydown', onKey, true); if (url) URL.revokeObjectURL(url); };
@@ -397,10 +398,22 @@ export async function openReportImage(text, { title = 'تقرير', fileName = '
     const safe = String(fileName).replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 60) || 'تقرير';
     const file = new File([blob], `${safe}.png`, { type: 'image/png' });
     url = URL.createObjectURL(blob);
-    ov.querySelector('.rpi-prev').innerHTML = `<img src="${url}" alt="معاينة التقرير كصورة">`;
+    // v94: المعاينة بتعرض التقرير كله (مش جزء منه): الصورة بتتصغّر لحد ما تبان كاملة، والضغط عليها يكبّرها
+    const prev = ov.querySelector('.rpi-prev');
+    prev.innerHTML = `<img src="${url}" alt="معاينة التقرير كصورة (كاملة)" title="اضغط للتكبير">`;
+    prev.querySelector('img').addEventListener('click', () => prev.classList.toggle('zoom'));
+    ov.querySelector('.rpi-full').hidden = false;
     const share = canShareFiles(file);
     const copy = !!(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write);
     ov.querySelector('[data-rpi="share"]').hidden = !share;
+    // v94: زرار واتساب كان بيفتح المحادثة بالرابط بس (من غير الصورة). دلوقتي:
+    //  - الموبايل اللي بيقدر يشارك ملفات: «ابعت الصورة» بيبعت الصورة كاملة + الرابط، فمش محتاجين زرار تاني
+    //  - غير كده: الزرار بينسخ الصورة (أو يحمّلها) الأول وبعدين يفتح واتساب عشان تلصقها/ترفعها
+    const waBtn = ov.querySelector('[data-rpi="wa"]');
+    if (waBtn) {
+        if (share) waBtn.hidden = true;
+        else waBtn.querySelector('span').textContent = copy ? 'انسخ الصورة وافتح واتساب' : 'حمّل الصورة وافتح واتساب';
+    }
     ov.querySelector('[data-rpi="copy"]').hidden = share || !copy;   // الموبايل: المشاركة أسهل
     ov.querySelector('.rpi-acts').hidden = false;
     ov.querySelector('.rpi-hint').textContent = share
@@ -424,6 +437,15 @@ export async function openReportImage(text, { title = 'تقرير', fileName = '
         } else if (act === 'dl') {
             const a = document.createElement('a'); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
             ErrorHandler.showSuccess('اتحفظت الصورة ✓'); t('download');
-        } else if (act === 'wa') t('wa');
+        } else if (act === 'wa') {
+            // الصورة الأول (عشان التقرير كله يتبعت مش الرابط بس)، والرابط نفسه بيفتح واتساب عادي
+            let ok = false;
+            if (copy) { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); ok = true; ErrorHandler.showSuccess('اتنسخت الصورة ✓ الصقها في محادثة واتساب'); } catch (err) { ok = false; } }
+            if (!ok) {
+                const a = document.createElement('a'); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+                ErrorHandler.showSuccess('اتحفظت الصورة ✓ ابعتها من واتساب (📎 ← صور)');
+            }
+            t('wa');
+        }
     });
 }

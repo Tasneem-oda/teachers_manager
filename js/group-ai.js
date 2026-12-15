@@ -12,10 +12,10 @@
  *   getContext() => { mode, elapsed_min, present_count, absent_names, lesson_content, homework, next_assignment, notes, prev_homework }
  *   onUse(field, text) => بيتنادى لما المدرس يضغط "حطه في …" (field: content | homework | next)
  */
-import { api } from './api.js?v=91';
-import { ErrorHandler } from './utils.js?v=91';
-import { icon } from './icons.js?v=91';
-import { renderMarkdown } from './md-lite.js?v=91';
+import { api } from './api.js?v=95';
+import { ErrorHandler } from './utils.js?v=95';
+import { icon } from './icons.js?v=95';
+import { renderMarkdown } from './md-lite.js?v=95';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -95,7 +95,7 @@ export function mountGroupAi({ groupId, groupName = '', getContext = () => ({}),
     ov.innerHTML = `
         <div class="ga-card" role="dialog" aria-label="مساعد حصة المجموعة">
             <div class="ga-head">
-                <div class="ga-title">${icon('sparkles', { size: 18 })}<div><h3>مساعد الحصة</h3><p>${esc(groupName)}</p></div></div>
+                <div class="ga-title"><img src="assets/assistant/owl-face-96.png" alt="" width="32" height="32" style="width:32px;height:32px;border-radius:50%;background:#fff;object-fit:contain"><div><h3>المساعد الذكي</h3><p>${esc(groupName)}</p></div></div>
                 <div class="ga-hbtns">
                     <button type="button" class="ga-hbtn" data-ga="new" title="محادثة جديدة" aria-label="محادثة جديدة">${icon('refresh', { size: 16 })}</button>
                     <button type="button" class="ga-hbtn" data-ga="close" aria-label="إغلاق">${icon('x', { size: 16 })}</button>
@@ -230,6 +230,16 @@ export function mountGroupAi({ groupId, groupName = '', getContext = () => ({}),
         persist();
         input.value = '';
         grow();
+        // v92: نفس «المساعد الذكي» بيعمل أوامر البرنامج كمان (ضيف طالب/دفعة/مين مادفعش/جدولي…) في نفس الشات
+        try {
+            const cp = await import('./copilot.js?v=95');
+            if (cp.isAppIntent(message) && (await cp.runInline(message, { container: msgs, classes: { me: 'ga-b user', bot: 'ga-b assistant', err: 'ga-b error' } })) !== 'delegate') {
+                busy = false;
+                sendBtn.disabled = false;
+                scrollBottom();
+                return;
+            }
+        } catch (er) { /* نكمّل بمساعد الحصة العادي */ }
         const deep = DEEP_RE.test(message);
         typing(deep ? 'بيجهّز الشرح' : 'بيكتب');
         const aborter = new AbortController();

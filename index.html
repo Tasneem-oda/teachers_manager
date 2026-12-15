@@ -13,7 +13,7 @@
     <!-- v89.1 SEO: اسم البرنامج لجوجل (اسم الموقع في نتايج البحث) + معاينة المشاركة على واتساب/فيسبوك — مابيظهرش للمستخدم -->
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Teachers Manager">
-    <meta property="og:title" content="Teachers Manager - برنامج المدرس الخصوصي والمحفّظ">
+    <meta property="og:title" content="Teachers Manager | تيتشرز مانجر - برنامج المدرس الخصوصي والمحفّظ">
     <meta property="og:description" content="برنامج عربي للمدرس الخصوصي والمحفّظ: سجّل الحصة في 30 ثانية، اعرف مين عليه فلوس وابعت تذكير من غير إحراج، وابعت تقرير الشهر لولي الأمر على واتساب. مجاني بالكامل لفترة محدودة.">
     <meta property="og:url" content="https://teachers-manager.online/">
     <meta property="og:image" content="https://teachers-manager.online/assets/icons/icon-512.png">
@@ -22,12 +22,12 @@
     <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "WebSite", "name": "Teachers Manager", "alternateName": ["تيتشرز مانجر", "برنامج المدرس الخصوصي والمحفّظ"], "url": "https://teachers-manager.online/", "inLanguage": "ar"}, {"@context": "https://schema.org", "@type": "Organization", "name": "Teachers Manager", "url": "https://teachers-manager.online/", "logo": "https://teachers-manager.online/assets/icons/icon-512.png"}, {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Teachers Manager", "alternateName": "تيتشرز مانجر", "applicationCategory": "EducationalApplication", "operatingSystem": "Web, Android, iOS, Windows", "inLanguage": "ar", "url": "https://teachers-manager.online/", "description": "برنامج عربي للمدرس الخصوصي والمحفّظ: سجّل الحصة في 30 ثانية، اعرف مين عليه فلوس وابعت تذكير من غير إحراج، وابعت تقرير الشهر لولي الأمر على واتساب. مجاني بالكامل لفترة محدودة."}]</script>
     <script>/* v29.5: الانتقال الناعم بين الصفحات لو اتلغى (تحويل سريع) مايتسجلش كخطأ */(function(){function q(t){if(!t)return;["ready","finished","updateCallbackDone"].forEach(function(k){try{t[k]&&t[k].catch(function(){})}catch(e){}})}addEventListener("pagereveal",function(e){q(e.viewTransition)});addEventListener("pageswap",function(e){var t=e.viewTransition;q(t);try{var to=e.activation&&e.activation.entry&&e.activation.entry.url;if(t&&(!to||new URL(to).origin!==location.origin))t.skipTransition()}catch(x){}})})();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Teachers Manager - برنامج المدرس الخصوصي والمحفّظ</title>
+    <title>Teachers Manager | تيتشرز مانجر - برنامج المدرس الخصوصي والمحفّظ</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=91">
+    <link rel="stylesheet" href="css/style.css?v=95">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -57,9 +57,13 @@
         .proof-shots figcaption { font-size: .85rem; color: var(--text-secondary); padding: .5rem .8rem; font-weight: 600; }
         .proof-more { margin-top: 1rem; min-height: 44px; display: inline-flex; align-items: center; }
         @media (max-width: 760px) { .proof-shots { grid-template-columns: 1fr; } .proof-shots .proof-main { grid-row: auto; } }
+        .about-tm { padding: 1.5rem 1.25rem 2rem; color: var(--text-secondary); line-height: 1.9; font-size: .95rem; }
+        .about-tm h2 { color: var(--primary); font-size: 1.2rem; margin: 0 0 .6rem; }
+        .about-tm p { margin: 0 0 .6rem; }
         .hero-trial { font-weight: 700; color: var(--primary); margin: -0.4rem 0 0.8rem; font-size: 1rem; }
         .free-pill { display: inline-block; background: rgba(111,143,114,0.15); color: #4F6F52; font-weight: 700; font-size: 0.88rem; padding: 0.35rem 0.85rem; border-radius: 999px; margin-bottom: 1rem; }
         .hero h1 { font-size: 2.4rem; line-height: 1.35; color: var(--primary); margin: 0 0 1rem; }
+        .hero h1 .hero-brand { display: block; font-size: 1rem; font-weight: 700; letter-spacing: .01em; color: var(--text-secondary); margin: .35rem 0 .3rem; }
         .hero p.lead { font-size: 1.12rem; color: var(--text-secondary); margin: 0 0 1.6rem; line-height: 1.8; }
         .cta-buttons { display: flex; gap: 0.75rem; flex-wrap: wrap; }
         .cta-buttons .btn { padding: 0.95rem 1.8rem; font-size: 1.05rem; text-decoration: none; }
@@ -112,8 +116,8 @@
             .nav-right .login-link { font-size: 0.92rem; }
         }
     </style>
-    <link rel="stylesheet" href="css/v29.css?v=91">
-    <link rel="stylesheet" href="css/ui.css?v=91">
+    <link rel="stylesheet" href="css/v29.css?v=95">
+    <link rel="stylesheet" href="css/ui.css?v=95">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -133,7 +137,7 @@
         <section class="hero">
             <div>
                 <span class="free-pill" id="free-pill">30 يوم مجانًا — من غير أي بيانات دفع</span>
-                <h1>حصصك وطلابك وفلوسك… في مكان واحد</h1>
+                <h1><span class="hero-brand">Teachers Manager · تيتشرز مانجر</span>حصصك وطلابك وفلوسك… في مكان واحد</h1>
                 <p class="hero-trial" id="hero-trial">جرّب 30 يوم مجانًا. بعد كده باقات من 99 جنيه في الشهر، ومفيش أي التزام.</p>
                 <p class="lead">برنامج عربي للمدرس الخصوصي والمحفّظ. سجّل الحصة في 30 ثانية، اعرف كل طالب فاضله كام حصة ومين عليه فلوس، وابعت لولي الأمر على واتساب بضغطة.</p>
                 <div class="cta-buttons">
@@ -217,17 +221,23 @@
         </section>
     </div>
 
+    <section class="wrap about-tm" aria-labelledby="about-tm-h">
+        <h2 id="about-tm-h">إيه هو Teachers Manager (تيتشرز مانجر)؟</h2>
+        <p>Teachers Manager — أو «تيتشرز مانجر» — برنامج عربي على الويب والموبايل للمدرس الخصوصي ومحفّظ القرآن: بتسجّل فيه طلابك ومواعيدهم، وتسجّل الحصة والغياب في ثواني، وتتابع مين دفع ومين عليه فلوس (بالحصة أو بالباقة أو شهري)، وتبعت لولي الأمر تقرير الحصة وتقرير الشهر على واتساب، وفيه مساعد ذكي بيساعدك تحضّر وتسجّل بالكلام.</p>
+        <p>البرنامج اتعمل للمدرسين في مصر والعالم العربي، وتقدر تجربه 30 يوم مجانًا من غير أي بيانات دفع، وتثبّته على الموبايل زي أي تطبيق.</p>
+    </section>
+
     <footer class="footer">
-        <p class="foot-copy">&copy; <span id="foot-year">2026</span> Teachers Manager</p>
+        <p class="foot-copy">&copy; <span id="foot-year">2026</span> Teachers Manager (تيتشرز مانجر) — برنامج المدرس الخصوصي والمحفّظ</p>
         <nav class="foot-links" aria-label="روابط"><a href="login.html">دخول</a><a href="privacy.html">سياسة الخصوصية</a><a href="terms.html">شروط الاستخدام</a><a id="footer-wa" href="#" target="_blank" rel="noopener">تواصل معانا على واتساب</a></nav>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=91"></script>
+    <script type="module" src="js/config.js?v=95"></script>
     <script type="module">
-        import { Auth } from './js/auth.js?v=91';
-        import { icon } from './js/icons.js?v=91';
-        import { CONFIG } from './js/config.js?v=91';
+        import { Auth } from './js/auth.js?v=95';
+        import { icon } from './js/icons.js?v=95';
+        import { CONFIG } from './js/config.js?v=95';
 
         document.getElementById('foot-year').textContent = String(new Date().getFullYear());
         document.getElementById('nav-logo-icon').innerHTML = icon('graduationCap', { size: 19 });
@@ -266,6 +276,6 @@
             }
         });
     </script>
-    <script src="js/pwa-install.js?v=91" defer></script>
+    <script src="js/pwa-install.js?v=95" defer></script>
 </body>
 </html>
