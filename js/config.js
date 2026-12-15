@@ -187,6 +187,9 @@ export const CONFIG = {
         },
         // v99: الأكاديميات (مشرف/صاحب أكاديمية يتابع مدرسينه) — كل الصلاحيات بتتأكد في القاعدة
         ACADEMY: '/academy',
+        // v101: اختبارات الطالب — المدرس يشوف/يعدّل/يمسح ويشوف الإجابات، والطالب بيبعت إجاباته
+        STUDENT_TESTS: '/student-tests',
+        STUDENT_TEST_ANSWER: '/student-test-answer',
         AI: {
             ASSISTANT: '/plan-gate?t=teacher-assistant',
             LESSON_SUMMARY: '/lesson-summary',

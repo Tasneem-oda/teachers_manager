@@ -5,7 +5,7 @@
  *  - مدرس تبع أكاديمية: اسم الأكاديمية تحت اسم البرنامج + رابط «أكاديميتي» في «المزيد».
  *  - دعوة مستنية (فتح رابط الدعوة قبل ما يسجّل دخول): بيرجع لصفحة الدعوة بعد الدخول.
  */
-import { icon } from './icons.js?v=100';
+import { icon } from './icons.js?v=101';
 
 const KEY = 'tm_acad_v1';
 const JOIN_KEY = 'tm_acad_join';
@@ -28,7 +28,7 @@ let inflight = null;
 export function refreshAcademy() {
     if (inflight) return inflight;
     inflight = (async () => {
-        const { api } = await import('./api.js?v=100');
+        const { api } = await import('./api.js?v=101');
         const r = await api.academy('me');
         writeAcademy(r && r.member);
         return r && r.member;

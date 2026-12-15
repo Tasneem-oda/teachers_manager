@@ -1,0 +1,59 @@
+/* v101: الاختبارات اللي اتبعتت للطالب + إجاباته */
+.stt-box { margin-top: .9rem; }
+.stt-h { font-weight: 700; color: var(--primary); font-size: .92rem; margin-bottom: .45rem; }
+.stt-small { font-size: .85rem; margin: .4rem 0 0; }
+.stt-list { display: grid; gap: .4rem; }
+.stt-row { display: flex; align-items: center; gap: .6rem; width: 100%; text-align: start; background: var(--card-bg, #fff); border: 1px solid var(--border); border-radius: 12px; padding: .6rem .75rem; font: inherit; color: inherit; cursor: pointer; }
+.stt-row:hover { border-color: var(--primary); }
+.stt-main { flex: 1; min-width: 0; display: grid; gap: .1rem; }
+.stt-main b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stt-main small { color: var(--text-secondary); font-size: .78rem; }
+.stt-chip { font-size: .74rem; font-weight: 700; border-radius: 999px; padding: .18rem .6rem; white-space: nowrap; flex-shrink: 0; }
+.stt-chip.ok { background: #E8F5E9; color: #2E7D32; }
+.stt-chip.mid { background: rgba(212,165,116,.2); color: #7A5A1E; }
+.stt-chip.low { background: rgba(184,92,92,.12); color: #A23B3B; }
+.stt-chip.wait { background: #F1EEF3; color: var(--text-secondary); }
+.stt-chip.new { background: rgba(75,58,90,.12); color: var(--primary); }
+.stt-modal .modal-content { position: relative; width: min(560px, 100%); max-height: 90vh; overflow: auto; }
+.stt-modal.stt-wide .modal-content { width: min(720px, 100%); }
+.stt-modal h3 { margin: 0 2.4rem .3rem 0; color: var(--primary); }
+.stt-x { position: absolute; top: .6rem; inset-inline-end: .6rem; width: 36px; height: 36px; border-radius: 50%; border: 0; background: #F1EEF3; color: var(--primary); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.stt-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin: .6rem 0; }
+.stt-danger { color: #A23B3B !important; }
+.stt-attempts { display: flex; gap: .35rem; overflow-x: auto; margin: .4rem 0; }
+.stt-attempts button { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: .3rem .8rem; font: inherit; font-size: .82rem; cursor: pointer; white-space: nowrap; }
+.stt-attempts button.on { background: var(--primary); color: #fff; border-color: var(--primary); }
+.stt-result { display: flex; flex-wrap: wrap; align-items: baseline; gap: .6rem; border-radius: 12px; padding: .7rem .9rem; margin: .5rem 0; background: #F4EFF8; }
+.stt-result b { font-size: 1.1rem; }
+.stt-result span { color: var(--text-secondary); font-size: .85rem; }
+.stt-result.ok { background: #E8F5E9; } .stt-result.mid { background: rgba(212,165,116,.18); } .stt-result.low { background: rgba(184,92,92,.1); }
+.stt-note { background: rgba(212,165,116,.16); color: #7A5A1E; border-radius: 10px; padding: .5rem .7rem; font-size: .86rem; }
+.stt-qs { padding-inline-start: 1.2rem; display: grid; gap: .8rem; margin: .6rem 0 0; }
+.stt-q p { margin: 0 0 .4rem; font-weight: 600; line-height: 1.7; }
+.stt-opts { display: grid; gap: .3rem; }
+.stt-opt { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; border: 1px solid var(--border); border-radius: 10px; padding: .4rem .6rem; font-size: .92rem; }
+.stt-opt.right { border-color: #81C784; background: #F1F8F1; }
+.stt-opt.wrong { border-color: #E5A3A3; background: #FCF1F1; }
+.stt-opt em { font-style: normal; font-size: .75rem; font-weight: 700; color: #2E7D32; margin-inline-start: auto; }
+.stt-opt.wrong em.pick { color: #A23B3B; }
+.stt-opt em.pick { color: var(--primary); }
+.stt-let { width: 24px; height: 24px; border-radius: 50%; background: #F1EEF3; display: inline-flex; align-items: center; justify-content: center; font-size: .78rem; font-weight: 700; flex-shrink: 0; }
+.stt-text-q { margin: .6rem 0; } .stt-text-q div { line-height: 1.8; padding: .5rem 0; }
+.stt-answer { border: 1px solid var(--border); border-radius: 12px; padding: .7rem .85rem; line-height: 1.85; background: #FAF8FB; white-space: normal; }
+.stt-grade, .stt-edit { display: grid; gap: .6rem; margin-top: .8rem; }
+.stt-grade label, .stt-lbl { display: grid; gap: .3rem; font-weight: 600; font-size: .9rem; }
+.stt-grade input, .stt-grade textarea, .stt-edit input, .stt-edit textarea { width: 100%; border: 1px solid var(--border); border-radius: 10px; padding: .5rem .7rem; font: inherit; background: #fff; }
+.stt-grade .btn, .stt-edit > .btn { justify-self: start; }
+.stt-eqs { display: grid; gap: .7rem; }
+.stt-eq { border: 1px solid var(--border); border-radius: 12px; padding: .6rem .75rem; display: grid; gap: .4rem; margin: 0; min-width: 0; }
+.stt-eq legend { font-weight: 700; color: var(--primary); padding: 0 .3rem; }
+.stt-eopt { display: flex; align-items: center; gap: .4rem; }
+.stt-eopt input[type=radio] { width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--primary); }
+.stt-eopt input[data-o] { flex: 1; min-width: 0; }
+.stt-eq-act { display: flex; gap: .4rem; flex-wrap: wrap; }
+.stt-save { position: sticky; bottom: -1px; background: #fff; padding: .5rem 0; margin-bottom: 0; }
+@media (max-width: 420px) {
+    .stt-row { flex-wrap: wrap; }
+    .stt-main { flex-basis: 100%; }
+    .stt-main b { white-space: normal; }
+}

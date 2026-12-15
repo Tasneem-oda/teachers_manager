@@ -7,12 +7,14 @@
  *  - اتجاه واحد (أمان الأطفال): الطالب بيشوف ويقرا بس، مابيبعتش رسايل
  *  - ملاحظات المدرس الخاصة على الحصص مابتظهرش هنا
  */
-import { CONFIG } from './config.js?v=100';
-import { normalizeLink } from './meet-link.js?v=100';
-import { subjectRatingLabels } from './lesson-subject.js?v=100';
-import { localize, toInstant, deviceTz, tzName, sameClockAsSource, clock12, setSourceTz, sourceName, SRC_TZ } from './tz.js?v=100';
+import { CONFIG } from './config.js?v=101';
+import { normalizeLink } from './meet-link.js?v=101';
+import { subjectRatingLabels } from './lesson-subject.js?v=101';
+import { localize, toInstant, deviceTz, tzName, sameClockAsSource, clock12, setSourceTz, sourceName, SRC_TZ } from './tz.js?v=101';
 
 const API = `${CONFIG.N8N_WEBHOOK_BASE}/student-public`;
+// v101: إجابات الاختبارات بتتبعت للمدرس (وبنجيب تصحيحه)
+const ANSWER_API = `${CONFIG.N8N_WEBHOOK_BASE}/student-test-answer`;
 const LINKS_KEY = 'tm_sd_links';
 const DEV_KEY = 'tm_sd_id';
 const DATA_KEY = (t) => `tm_sd_data_${t}`;
@@ -434,7 +436,64 @@ function feed() {
 }
 const seenAt = () => Number(readJSON(SEEN_KEY(TOKEN), 0)) || 0;
 const unreadCount = () => feed().filter((x) => Date.parse(x.at) > seenAt()).length;
-const testResults = () => readJSON(TESTS_KEY(TOKEN), {});
+const testResults = () => {
+    const r = readJSON(TESTS_KEY(TOKEN), {});
+    // v101: لو المدرس عدّل الاختبار (عدد الأسئلة اتغيّر) النتيجة القديمة مابقتش تنفع للعرض
+    ((DATA && DATA.tests) || []).forEach((t) => {
+        const x = r[t.id];
+        if (x && t.kind === 'quiz' && Array.isArray(x.answers) && x.answers.length !== (((t.payload && t.payload.questions) || []).length)) delete r[t.id];
+    });
+    return r;
+};
+async function answerCall(body, ms = 15000) {
+    const ctl = new AbortController();
+    const tm = setTimeout(() => ctl.abort(), ms);
+    try {
+        const r = await fetch(ANSWER_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, token: TOKEN }), signal: ctl.signal, cache: 'no-store' });
+        let j = null; try { j = await r.json(); } catch (e) { j = null; }
+        if (!j || j.success === false) throw Object.assign(new Error('x'), { code: (j && j.error && j.error.code) || 'NET', msg: j && j.error && j.error.message });
+        return j.data || {};
+    } finally { clearTimeout(tm); }
+}
+/** بنبعت الإجابة للمدرس؛ لو النت قاطع بتفضل «مستنية» وتتبعت في الفتحة الجاية */
+async function sendAnswer(testId, payload) {
+    const r = readJSON(TESTS_KEY(TOKEN), {});
+    try {
+        const d = await answerCall({ action: 'answer', test_id: testId, device_id: deviceId(), ...payload });
+        if (r[testId]) { r[testId].pending = false; r[testId].sent = true; if (d.score != null) { r[testId].score = d.score; r[testId].total = d.total; } writeJSON(TESTS_KEY(TOKEN), r); }
+        return true;
+    } catch (e) {
+        if (['NOT_FOUND', 'STALE', 'TOO_MANY'].includes(e.code)) { if (r[testId]) { r[testId].pending = false; writeJSON(TESTS_KEY(TOKEN), r); } toast(e.msg || 'الاختبار اتغيّر'); return false; }
+        if (r[testId]) { r[testId].pending = true; writeJSON(TESTS_KEY(TOKEN), r); }
+        toast('📶 إجابتك اتحفظت على الموبايل وهتتبعت للمدرس أول ما النت يرجع');
+        return false;
+    }
+}
+async function syncAnswers() {
+    if (!DATA || !(DATA.tests || []).length) return;
+    const r = readJSON(TESTS_KEY(TOKEN), {});
+    // الإجابات اللي ماوصلتش قبل كده
+    for (const [id, x] of Object.entries(r)) {
+        if (!x || !x.pending) continue;
+        const t = (DATA.tests || []).find((y) => y.id === id);
+        if (!t) continue;
+        await sendAnswer(id, t.kind === 'quiz' ? { answers: x.answers } : { text: x.text });
+    }
+    try {
+        const d = await answerCall({ action: 'my_answers' });
+        const cur = readJSON(TESTS_KEY(TOKEN), {});
+        let changed = false;
+        (d.answers || []).forEach((a) => {
+            const loc = cur[a.test_id];
+            const at = Date.parse(a.at) || 0;
+            if (!loc || (!loc.pending && (loc.at || 0) <= at + 5000) || a.teacher_note || a.teacher_score != null) {
+                cur[a.test_id] = { ...(loc || {}), score: a.score, total: a.total, answers: a.answers || (loc && loc.answers), text: a.text || (loc && loc.text), at: Math.max(at, (loc && loc.at) || 0), sent: true, pending: false, teacher_score: a.teacher_score, teacher_note: a.teacher_note };
+                changed = true;
+            }
+        });
+        if (changed) { writeJSON(TESTS_KEY(TOKEN), cur); if (TAB === 'tests' || TAB === 'home') renderBody(); }
+    } catch (e) { /* إضافي */ }
+}
 
 function nextLesson() {
     const list = (DATA && DATA.upcoming) || [];
@@ -605,7 +664,7 @@ function testsTab() {
             return `<button type="button" class="sp-card sp-test" data-test="${esc(t.id)}">
                 <span class="sp-test-ic">${IC.quiz(22)}</span>
                 <span class="sp-test-b"><b>${esc(t.title)}${isNew ? ' <em class="sp-new">جديد</em>' : ''}</b><small>${relTime(t.at)}${n ? ` · ${ar(n)} سؤال` : ''}</small></span>
-                <span class="sp-test-r">${r ? `<span class="sp-score ${scoreCls(r)}">${ar(r.score)}/${ar(r.total)}</span>` : '<span class="sp-start">ابدأ</span>'}</span>
+                <span class="sp-test-r">${r ? (t.kind === 'quiz' && r.total ? `<span class="sp-score ${scoreCls(r)}">${ar(r.score)}/${ar(r.total)}</span>` : `<span class="sp-score ok">${r.teacher_note || r.teacher_score != null ? 'اتصحّح' : 'اتبعت'}</span>`) : '<span class="sp-start">ابدأ</span>'}</span>
             </button>`;
         }).join('')}`;
 }
@@ -618,14 +677,21 @@ function testViewHtml(id) {
         const cut = text.search(/\n\s*(?:\*\*)?\s*(?:الإجابات|الاجابات|الإجابة النموذجية)/);
         const qs = cut > 0 ? text.slice(0, cut) : text;
         const ans = cut > 0 ? text.slice(cut).trim() : '';
-        return `${head}<section class="sp-card"><div class="sp-text-test">${esc(qs).replace(/\n/g, '<br>')}</div>
-            ${ans ? `<details class="sp-answers"><summary>اعرض الإجابات (بعد ما تخلّص)</summary><div>${esc(ans).replace(/\n/g, '<br>')}</div></details>` : ''}</section>`;
+        const mine = testResults()[t.id];
+        return `${head}<section class="sp-card"><div class="sp-text-test">${esc(qs).replace(/\n/g, '<br>')}</div></section>
+            ${mine && mine.text ? `<section class="sp-card sp-my-answer"><b>إجابتك${mine.pending ? ' (مستنية النت عشان توصل للمدرس)' : ' ✓ وصلت للمدرس'}</b><div>${esc(mine.text).replace(/\n/g, '<br>')}</div>
+                ${mine.teacher_note || mine.teacher_score != null ? `<div class="sp-grade"><b>تصحيح المدرس${mine.teacher_score != null ? `: ${ar(mine.teacher_score)}` : ''}</b>${mine.teacher_note ? `<p>${esc(mine.teacher_note)}</p>` : ''}</div>` : ''}
+                <button type="button" class="sp-btn soft" data-test-retry>أكتب إجابة تانية</button></section>
+              ${ans ? `<details class="sp-answers"><summary>اعرض الإجابات النموذجية</summary><div>${esc(ans).replace(/\n/g, '<br>')}</div></details>` : ''}`
+            : `<form class="sp-card sp-text-answer" data-text-quiz="${esc(t.id)}"><label for="sp-ta"><b>اكتب إجابتك هنا</b></label>
+                <textarea id="sp-ta" name="text" rows="8" maxlength="4000" placeholder="اكتب إجابة كل سؤال برقمه…"></textarea>
+                <button type="submit" class="sp-btn primary sp-submit">ابعت إجابتي للمدرس</button></form>`}`;
     }
     const qs = (t.payload && t.payload.questions) || [];
     const res = testResults()[t.id];
     const LET = ['أ', 'ب', 'ج', 'د', 'هـ', 'و'];
     const msg = res ? (scoreCls(res) === 'ok' ? 'برافو عليك! 🌟' : scoreCls(res) === 'mid' ? 'كويس — راجع الأسئلة اللي غلطت فيها 💪' : 'محتاج مراجعة شوية — تقدر تعيد 💪') : '';
-    return `${head}${res ? `<section class="sp-card sp-result ${scoreCls(res)}"><b>${ar(res.score)} من ${ar(res.total)}</b><span>${msg}</span><button type="button" class="sp-btn soft" data-test-retry>أعيد الاختبار</button></section>` : ''}
+    return `${head}${res ? `<section class="sp-card sp-result ${scoreCls(res)}"><b>${ar(res.score)} من ${ar(res.total)}</b><span>${msg}</span>${res.pending ? '<small>📶 النتيجة هتوصل للمدرس أول ما النت يرجع</small>' : ''}${res.teacher_note ? `<div class="sp-grade"><b>ملاحظة المدرس</b><p>${esc(res.teacher_note)}</p></div>` : ''}<button type="button" class="sp-btn soft" data-test-retry>أعيد الاختبار</button></section>` : ''}
         <form class="sp-quiz" data-quiz="${esc(t.id)}">${qs.map((q, i) => {
             const picked = res ? res.answers[i] : null;
             return `<fieldset class="sp-card sp-q">
@@ -860,9 +926,22 @@ app.addEventListener('submit', (e) => {
         return;
     }
     const score = answers.filter((a, i) => a === qs[i].answer).length;
-    const r = testResults(); r[t.id] = { score, total: qs.length, answers, at: Date.now() }; writeJSON(TESTS_KEY(TOKEN), r);
+    const r = testResults(); r[t.id] = { score, total: qs.length, answers, at: Date.now(), pending: true }; writeJSON(TESTS_KEY(TOKEN), r);
     renderBody();
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    sendAnswer(t.id, { answers }).then((ok) => { if (ok) renderBody(); });
+});
+// v101: إجابة الاختبار المكتوب
+app.addEventListener('submit', (e) => {
+    const f = e.target.closest('[data-text-quiz]');
+    if (!f) return;
+    e.preventDefault();
+    const text = String(f.text.value || '').trim();
+    if (!text) { toast('اكتب إجابتك الأول'); f.text.focus(); return; }
+    const id = f.dataset.textQuiz;
+    const r = testResults(); r[id] = { text, at: Date.now(), pending: true }; writeJSON(TESTS_KEY(TOKEN), r);
+    renderBody();
+    sendAnswer(id, { text }).then((ok) => { if (ok) { toast('✓ إجابتك وصلت للمدرس'); renderBody(); } });
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
 
@@ -902,6 +981,7 @@ async function load() {
         if (document.querySelector('.sp-sheet-wrap')) { renderBody(); refreshPushUi(); } else render();
         quietRefreshPush();
         maybeWelcome();
+        syncAnswers();
     } catch (e) {
         if (e.code === 'LINK_INVALID') { forgetLink(TOKEN); app.innerHTML = errorHtml('LINK_INVALID'); return; }
         if (!cached) app.innerHTML = errorHtml('NET');
