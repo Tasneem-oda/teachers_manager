@@ -7,10 +7,10 @@
  *  - اتجاه واحد (أمان الأطفال): الطالب بيشوف ويقرا بس، مابيبعتش رسايل
  *  - ملاحظات المدرس الخاصة على الحصص مابتظهرش هنا
  */
-import { CONFIG } from './config.js?v=95';
-import { normalizeLink } from './meet-link.js?v=95';
-import { subjectRatingLabels } from './lesson-subject.js?v=95';
-import { localize, toInstant, deviceTz, tzName, sameClockAsSource, clock12, setSourceTz, sourceName, SRC_TZ } from './tz.js?v=95';
+import { CONFIG } from './config.js?v=98';
+import { normalizeLink } from './meet-link.js?v=98';
+import { subjectRatingLabels } from './lesson-subject.js?v=98';
+import { localize, toInstant, deviceTz, tzName, sameClockAsSource, clock12, setSourceTz, sourceName, SRC_TZ } from './tz.js?v=98';
 
 const API = `${CONFIG.N8N_WEBHOOK_BASE}/student-public`;
 const LINKS_KEY = 'tm_sd_links';
@@ -446,7 +446,7 @@ function nextLesson() {
 function appBarHtml() {
     const unread = unreadCount();
     return `<header class="sp-bar">
-        <div class="sp-brand"><img src="/assets/icons/icon-192.png" alt="" width="30" height="30"><span>حصصي</span></div>
+        <div class="sp-brand"><img src="/assets/icons/student/owl-icon-192.png" alt="" width="30" height="30"><span>حصصي</span></div>
         <div class="sp-bar-acts">
             <span data-install-slot>${installBtnHtml()}</span>
             <button type="button" class="sp-iconbtn" data-open="bell" aria-label="التنبيهات${unread ? ` (${unread} جديد)` : ''}">${IC.bell(22)}${unread ? `<span class="sp-badge">${ar(unread > 9 ? '9+' : unread)}</span>` : ''}${pushState() === 'on' ? '' : '<span class="sp-dot" title="التنبيهات مش مفعّلة"></span>'}</button>
@@ -723,7 +723,7 @@ function sheetHtml(kind) {
             <button type="button" class="sp-btn primary sp-wide" data-close>تمام، فهمت</button>`;
         else if (isAndroid && inAppBrowser() && !installEvt) action = `<a class="sp-btn primary sp-wide" href="${esc(chromeIntentUrl())}">${IC.download(20)} ثبّت التطبيق (هيفتح في Chrome)</a>`;
         else action = `<button type="button" class="sp-btn primary sp-wide" data-install data-welcome-go>${IC.download(20)} ثبّت التطبيق</button>`;
-        return `<div class="sp-welcome-ic"><img src="/assets/icons/icon-192.png" alt="" width="64" height="64" onerror="this.replaceWith('📲')"></div>
+        return `<div class="sp-welcome-ic"><img src="/assets/icons/student/owl-icon-192.png" alt="" width="64" height="64" onerror="this.replaceWith('📲')"></div>
             <h2 class="sp-welcome-h">ثبّت «حصصي» على موبايلك</h2>
             <p class="sp-muted sp-center">عشان تتابع${who ? ` ${who}` : ''} مع المدرس ويوصلك إشعار بكل حصة — مجاني ومن غير ما تنزّل حاجة من المتجر.</p>${perks}
             ${action}

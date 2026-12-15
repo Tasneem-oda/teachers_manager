@@ -6,7 +6,7 @@
  * - وبنبعته للسيرفر (profiles.tz) مرة واحدة لما يتغير، عشان تذكيرات الحصص وتنبيه الصبح والمسا وصفحة الطالب
  *   يمشوا على توقيته هو، مش توقيت مصر.
  */
-import { isValidTz, tzName } from './tz.js?v=95';
+import { isValidTz, tzName } from './tz.js?v=98';
 
 const K_TZ = 'tm_tz';            // التوقيت اللي البرنامج شغال بيه
 const K_MANUAL = 'tm_tz_manual'; // لو المدرس اختار توقيت بإيده
@@ -46,7 +46,7 @@ export function gmtLabel(tz) {
 
 async function postTz(body) {
     // api.js بيتعامل مع التوكن والتجديد
-    const { api } = await import('./api.js?v=95');
+    const { api } = await import('./api.js?v=98');
     return api.teacherTz(body);
 }
 

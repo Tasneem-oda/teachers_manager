@@ -31,9 +31,9 @@ export default {
                 dir: 'rtl',
                 lang: 'ar',
                 icons: [
-                    { src: '/assets/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-                    { src: '/assets/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-                    { src: '/assets/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+                    { src: '/assets/icons/student/owl-icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+                    { src: '/assets/icons/student/owl-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+                    { src: '/assets/icons/student/owl-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
                 ]
             };
             return new Response(JSON.stringify(manifest), {
