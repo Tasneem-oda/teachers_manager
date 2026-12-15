@@ -1,0 +1,92 @@
+/* v99: صفحة الأكاديمية — نفس ألوان البرنامج */
+.acad-root { max-width: 860px; display: grid; gap: 1rem; }
+.acad-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; padding: 1.1rem 1.2rem; }
+.acad-card h2 { margin: 0 0 .4rem; font-size: 1.2rem; color: var(--primary); }
+.acad-card h3 { margin: 0 0 .6rem; font-size: 1rem; color: var(--primary); }
+.acad-muted { color: var(--text-secondary); }
+.acad-small { font-size: .85rem; }
+.acad-loading, .acad-empty { padding: 1.4rem; text-align: center; color: var(--text-secondary); background: var(--card-bg); border: 1px dashed var(--border); border-radius: 14px; }
+.acad-points { margin: .6rem 0 1rem; padding-inline-start: 1.2rem; line-height: 1.9; }
+.acad-warn { background: rgba(212,165,116,.16); color: #7A5A1E; border-radius: 10px; padding: .6rem .8rem; }
+.acad-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
+.acad-actions.acad-top { margin: 0 0 .8rem; }
+.acad-danger { color: var(--danger) !important; border-color: var(--danger-border) !important; }
+.acad-join { text-align: center; }
+.acad-join .acad-points { text-align: start; }
+.acad-join .acad-actions { justify-content: center; }
+.acad-join-ic { width: 56px; height: 56px; margin: 0 auto .6rem; border-radius: 16px; display: flex; align-items: center; justify-content: center; background: rgba(75,58,90,.08); color: var(--primary); }
+
+.acad-form { display: grid; gap: .75rem; }
+.acad-form label { display: grid; gap: .3rem; font-weight: 600; font-size: .9rem; color: var(--text-primary, #2B2530); }
+.acad-form input, .acad-form select, .acad-filters input, .acad-filters select, .acad-box select, .acad-box input, .acad-link {
+    width: 100%; min-height: 42px; border: 1px solid var(--border); border-radius: 10px; padding: .5rem .7rem; font: inherit; background: #fff; }
+.acad-form.acad-row { grid-template-columns: 1fr auto; }
+.acad-check { display: flex !important; align-items: flex-start; gap: .55rem; font-weight: 500 !important; line-height: 1.6; }
+.acad-check input { width: 20px !important; min-height: 20px !important; margin-top: .2rem; flex-shrink: 0; }
+.acad-share { display: grid; grid-template-columns: 1.3fr 1fr; gap: .5rem; }
+
+.acad-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.acad-head h2 { margin: 0; color: var(--primary); font-size: 1.25rem; display: inline; }
+.acad-chip { display: inline-block; margin-inline-start: .5rem; font-size: .75rem; font-weight: 700; border-radius: 999px; padding: .15rem .65rem; background: rgba(75,58,90,.1); color: var(--primary); vertical-align: middle; }
+.acad-status { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; border-radius: 12px; padding: .7rem .9rem; font-size: .92rem; }
+.acad-status span { flex: 1; min-width: 200px; }
+.acad-status.ok { background: #E8F5E9; color: var(--success-text); }
+.acad-status.wait { background: rgba(212,165,116,.16); color: #7A5A1E; }
+
+.acad-tabs { display: flex; gap: .35rem; background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: .3rem; overflow-x: auto; }
+.acad-tabs button { flex: 1; min-height: 40px; border: 0; background: transparent; border-radius: 9px; font: inherit; font-weight: 700; color: var(--text-secondary); cursor: pointer; white-space: nowrap; padding: 0 .8rem; }
+.acad-tabs button.on { background: var(--primary); color: #fff; }
+
+.acad-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: .6rem; margin-bottom: .8rem; }
+.acad-stats div { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: .7rem; text-align: center; }
+.acad-stats b { display: block; font-size: 1.35rem; color: var(--primary); }
+.acad-stats span { font-size: .78rem; color: var(--text-secondary); }
+.acad-stats .ok b { color: var(--success-text); }
+.acad-stats .warn b { color: #B07D1F; }
+
+.acad-list { display: grid; gap: .45rem; }
+.acad-row { display: flex; align-items: center; gap: .7rem; width: 100%; text-align: start; background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: .65rem .8rem; font: inherit; color: inherit; cursor: pointer; }
+button.acad-row:hover { border-color: var(--primary); }
+.acad-member { cursor: default; }
+.acad-main { flex: 1; min-width: 0; display: grid; gap: .1rem; }
+.acad-main b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acad-main small { color: var(--text-secondary); font-size: .8rem; }
+.acad-time { font-weight: 800; color: var(--primary); min-width: 3.2rem; direction: ltr; text-align: center; }
+.acad-av { width: 38px; height: 38px; border-radius: 50%; background: rgba(75,58,90,.1); color: var(--primary); display: flex; align-items: center; justify-content: center; font-weight: 800; flex-shrink: 0; }
+.acad-num { text-align: center; display: grid; }
+.acad-num b { color: var(--primary); }
+.acad-num small { font-size: .7rem; color: var(--text-secondary); }
+.acad-row-act { display: flex; gap: .25rem; }
+.acad-badge { font-size: .74rem; font-weight: 700; border-radius: 999px; padding: .15rem .6rem; white-space: nowrap; }
+.acad-badge.done { background: #E8F5E9; color: var(--success-text); }
+.acad-badge.live { background: rgba(75,58,90,.12); color: var(--primary); }
+.acad-badge.abs { background: rgba(184,92,92,.12); color: var(--danger-text); }
+.acad-badge.late { background: rgba(212,165,116,.2); color: #7A5A1E; }
+.acad-badge.soon { background: #F1EEF3; color: var(--text-secondary); }
+
+.acad-filters { display: grid; grid-template-columns: 1fr 1fr auto; gap: .5rem; margin-bottom: .8rem; }
+
+.acad-modal .modal-content { position: relative; width: min(520px, 100%); max-height: 88vh; overflow: auto; }
+.acad-modal .modal-content.acad-wide { width: min(680px, 100%); }
+.acad-x { position: absolute; top: .6rem; inset-inline-end: .6rem; width: 36px; height: 36px; border-radius: 50%; border: 0; background: #F1EEF3; color: var(--primary); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.acad-modal h3 { margin: 0 2.4rem .5rem 0; color: var(--primary); }
+.acad-modal h4 { margin: 1rem 0 .5rem; color: var(--primary); }
+.acad-box { display: grid; gap: .6rem; background: #FAF8FB; border: 1px solid var(--border); border-radius: 12px; padding: .8rem; margin: .7rem 0; }
+.acad-box label { display: grid; gap: .3rem; font-weight: 600; font-size: .88rem; }
+.acad-box .btn { justify-self: start; }
+.acad-lessons { display: grid; gap: .5rem; }
+.acad-lesson { border: 1px solid var(--border); border-radius: 10px; padding: .6rem .75rem; }
+.acad-lesson p { margin: .3rem 0 0; line-height: 1.7; font-size: .9rem; }
+.acad-lesson small { color: var(--text-secondary); }
+.acad-lesson-h { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.acad-link { direction: ltr; margin: .4rem 0; }
+.acad-inv { display: flex; align-items: center; gap: .4rem; padding: .35rem 0; border-bottom: 1px solid var(--border); }
+.acad-inv span { flex: 1; }
+
+@media (max-width: 640px) {
+    .acad-stats { grid-template-columns: repeat(2, 1fr); }
+    .acad-filters { grid-template-columns: 1fr 1fr; }
+    .acad-filters .btn { grid-column: 1 / -1; }
+    .acad-form.acad-row { grid-template-columns: 1fr; }
+    .acad-row-act .btn { padding: .4rem .55rem; }
+}

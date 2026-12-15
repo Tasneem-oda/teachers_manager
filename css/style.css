@@ -167,6 +167,7 @@ input:focus, textarea:focus, select:focus {
 }
 .sidebar-logo h1, .sidebar-logo .sb-brand { font-weight: 700; color: #fff; font-size: 1.05rem; margin: 0; }
 .sidebar-logo p { color: var(--sidebar-text-muted); font-size: 0.75rem; margin: 0; }
+.sidebar-logo p.sb-acad { color: #F3D58A; font-weight: 700; margin-top: 2px; } /* v99: اسم الأكاديمية للمدرس اللي تبعها */
 
 .sidebar-nav { display: flex; flex-direction: column; gap: 0.25rem; flex: 1; }
 .sidebar-nav a {

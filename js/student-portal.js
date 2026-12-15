@@ -7,10 +7,10 @@
  *  - اتجاه واحد (أمان الأطفال): الطالب بيشوف ويقرا بس، مابيبعتش رسايل
  *  - ملاحظات المدرس الخاصة على الحصص مابتظهرش هنا
  */
-import { CONFIG } from './config.js?v=98';
-import { normalizeLink } from './meet-link.js?v=98';
-import { subjectRatingLabels } from './lesson-subject.js?v=98';
-import { localize, toInstant, deviceTz, tzName, sameClockAsSource, clock12, setSourceTz, sourceName, SRC_TZ } from './tz.js?v=98';
+import { CONFIG } from './config.js?v=99';
+import { normalizeLink } from './meet-link.js?v=99';
+import { subjectRatingLabels } from './lesson-subject.js?v=99';
+import { localize, toInstant, deviceTz, tzName, sameClockAsSource, clock12, setSourceTz, sourceName, SRC_TZ } from './tz.js?v=99';
 
 const API = `${CONFIG.N8N_WEBHOOK_BASE}/student-public`;
 const LINKS_KEY = 'tm_sd_links';

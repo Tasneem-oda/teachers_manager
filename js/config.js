@@ -185,6 +185,8 @@ export const CONFIG = {
             GET_ALL: '/get-notifications',
             MARK_READ: '/mark-notifications-read'
         },
+        // v99: الأكاديميات (مشرف/صاحب أكاديمية يتابع مدرسينه) — كل الصلاحيات بتتأكد في القاعدة
+        ACADEMY: '/academy',
         AI: {
             ASSISTANT: '/plan-gate?t=teacher-assistant',
             LESSON_SUMMARY: '/lesson-summary',
