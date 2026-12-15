@@ -7,10 +7,10 @@
  *  - اتجاه واحد (أمان الأطفال): الطالب بيشوف ويقرا بس، مابيبعتش رسايل
  *  - ملاحظات المدرس الخاصة على الحصص مابتظهرش هنا
  */
-import { CONFIG } from './config.js?v=101';
-import { normalizeLink } from './meet-link.js?v=101';
-import { subjectRatingLabels } from './lesson-subject.js?v=101';
-import { localize, toInstant, deviceTz, tzName, sameClockAsSource, clock12, setSourceTz, sourceName, SRC_TZ } from './tz.js?v=101';
+import { CONFIG } from './config.js?v=102';
+import { normalizeLink } from './meet-link.js?v=102';
+import { subjectRatingLabels } from './lesson-subject.js?v=102';
+import { localize, toInstant, deviceTz, tzName, sameClockAsSource, clock12, setSourceTz, sourceName, SRC_TZ } from './tz.js?v=102';
 
 const API = `${CONFIG.N8N_WEBHOOK_BASE}/student-public`;
 // v101: إجابات الاختبارات بتتبعت للمدرس (وبنجيب تصحيحه)
@@ -471,16 +471,22 @@ async function sendAnswer(testId, payload) {
 }
 async function syncAnswers() {
     if (!DATA || !(DATA.tests || []).length) return;
+    let d = null;
+    try { d = await answerCall({ action: 'my_answers' }); } catch (e) { d = null; }
+    const onServer = new Set(((d && d.answers) || []).map((a) => a.test_id));
     const r = readJSON(TESTS_KEY(TOKEN), {});
-    // الإجابات اللي ماوصلتش قبل كده
+    // الإجابات اللي ماوصلتش للمدرس: اللي اتحفظت والنت قاطع، أو اللي اتعملت قبل التحديث ده (كانت على الموبايل بس)
+    let sentAny = false;
     for (const [id, x] of Object.entries(r)) {
-        if (!x || !x.pending) continue;
+        if (!x || !(x.pending || (!x.sent && !onServer.has(id)))) continue;
         const t = (DATA.tests || []).find((y) => y.id === id);
         if (!t) continue;
-        await sendAnswer(id, t.kind === 'quiz' ? { answers: x.answers } : { text: x.text });
+        if (t.kind === 'quiz' && !(Array.isArray(x.answers) && x.answers.length === (((t.payload && t.payload.questions) || []).length))) continue;
+        if (t.kind !== 'quiz' && !x.text) continue;
+        if (await sendAnswer(id, t.kind === 'quiz' ? { answers: x.answers } : { text: x.text })) sentAny = true;
     }
     try {
-        const d = await answerCall({ action: 'my_answers' });
+        if (sentAny || !d) d = await answerCall({ action: 'my_answers' });
         const cur = readJSON(TESTS_KEY(TOKEN), {});
         let changed = false;
         (d.answers || []).forEach((a) => {

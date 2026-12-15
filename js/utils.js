@@ -2,8 +2,8 @@
  * utils.js - دوال مساعدة موحدة للتطبيق
  */
 
-import { CONFIG } from './config.js?v=101';
-import { APP_TZ } from './server-time.js?v=101';
+import { CONFIG } from './config.js?v=102';
+import { APP_TZ } from './server-time.js?v=102';
 
 /** أرقام عربية/فارسية (٠١٢ / ۰۱۲) ← أرقام إنجليزية. كيبوردات كتير في مصر بتكتب الأرقام العربي افتراضيًا */
 export function toLatinDigits(value) {
