@@ -4,18 +4,18 @@
  * المدرس بيكتب أو بيسجّل صوت: «ضيفلي طالب اسمه أحمد…»، «سجّل حصة النهارده لمريم…»، «مين لسه مادفعش؟»
  * الأمان:
  *  - السيرفر (n8n: copilot) بيفهم الطلب بس ويرجّع «اقتراح». مفيش أي كتابة في الداتابيز من المساعد نفسه.
- *  - أي إضافة/تسجيل بتظهر ككارت، والمدرس لازم يضغط «تأكيد» — وبعدها التنفيذ بيحصل بنفس دوال التطبيق
- *    العادية (نفس التحقق ونفس حدود الباقة ونفس الصلاحيات). مفيش مسح خالص من المساعد.
+ *  - v96: الأوامر بتتنفذ على طول (من غير «تأكيد») بنفس دوال التطبيق العادية (نفس التحقق ونفس حدود الباقة
+ *    ونفس الصلاحيات)، وكل تنفيذ معاه «تراجع». المساعد مابيمسحش أي حاجة موجودة أبدًا (الحذف بيتشرح بالخطوات بس).
  *  - الأرقام (الفلوس/المستحق/الجدول) بتتحسب من الداتابيز أو بنفس حسابات التطبيق — مش من الموديل.
  * الدمج: نفس المساعد في كل الصفحات. جوه الحصة الشات بتاع الحصة هو نفسه المساعد (نفس البومة ونفس الاسم)،
  *  وأي أمر للتطبيق بيتكتب فيه (ضيف طالب/دفعة/مين مادفعش/جدولي…) بيتنفذ هنا (runInline).
  *  وبره الحصة: الطلبات التعليمية لطالب معيّن (أسئلة/تحضير/شرح) بتروح لمساعد الطالب بذاكرته (delegate).
  */
-import { api } from './api.js?v=95';
-import { CONFIG } from './config.js?v=95';
-import { icon } from './icons.js?v=95';
-import { ErrorHandler, uuidv4 } from './utils.js?v=95';
-import { track } from './track.js?v=95';
+import { api } from './api.js?v=96';
+import { CONFIG } from './config.js?v=96';
+import { icon } from './icons.js?v=96';
+import { ErrorHandler, uuidv4 } from './utils.js?v=96';
+import { track } from './track.js?v=96';
 
 const MAX_REC_MS = 60000;
 const HISTORY_KEY = 'tm_copilot_hist_v1';
@@ -26,16 +26,21 @@ const SUBJECT_WORDS = [
 ];
 const PAGES = {
     dashboard: 'dashboard.html', students: 'students.html', schedule: 'schedule.html', groups: 'groups.html', settings: 'settings.html',
-    subscription: 'subscription.html', books: 'books.html', games: 'games.html', add_student: 'students.html?action=add', contacts: 'students.html?action=contacts&from=copilot'
+    subscription: 'subscription.html', books: 'books.html', games: 'games.html', add_student: 'students.html?action=add', contacts: 'students.html?action=contacts&from=copilot',
+    student: 'students.html', free_slots: 'schedule.html?free=1', new_group: 'groups.html?action=new', notifications: 'settings.html#sec-notif', work_hours: 'settings.html#sec-work',
+    subjects: 'settings.html#sec-subjects', monthly_test: 'settings.html#sec-test', app_install: 'settings.html#sec-app', upload_book: 'books.html?upload=1', public_books: 'books.html?tab=public',
+    public_games: 'games.html#public', mushaf: 'mushaf.html', kids_tafsir: 'kids-tafsir.html', kids_cards: 'kids-cards.html', learn: 'learn.html', bulk_add: 'students.html?action=bulk', trial: 'students.html?action=trial'
 };
-const PAGE_LABEL = { dashboard: 'الرئيسية', students: 'الطلاب', schedule: 'الجدول', groups: 'المجموعات', settings: 'الإعدادات', subscription: 'الاشتراك', books: 'الكتب', games: 'الألعاب', income: 'فلوس الشهر', add_student: 'إضافة طالب', contacts: 'الإضافة من جهات الاتصال' };
-const SUGGEST = ['ضيف طالب جديد اسمه …', 'سجّل حصة النهارده لـ …', 'مين لسه مادفعش؟', 'دخلي الأسبوع ده كام؟', 'جدولي بكرة', 'آخر حصة لـ … كانت إيه؟', 'حضّرلي حصة … الجاية'];
+const PAGE_LABEL = { dashboard: 'الرئيسية', students: 'الطلاب', student: 'الطلاب', schedule: 'الجدول', groups: 'المجموعات', settings: 'الإعدادات', subscription: 'الاشتراك', books: 'الكتب', games: 'الألعاب', income: 'فلوس الشهر', add_student: 'إضافة طالب', contacts: 'الإضافة من جهات الاتصال',
+    free_slots: 'المواعيد الفاضية', new_group: 'مجموعة جديدة', notifications: 'الإشعارات', work_hours: 'مواعيد شغلي', subjects: 'المواد', monthly_test: 'اختبار الشهر', app_install: 'تثبيت التطبيق', upload_book: 'رفع كتاب',
+    public_books: 'المكتبة العامة', public_games: 'ألعاب المدرسين', mushaf: 'المصحف', kids_tafsir: 'تفسير الأطفال', kids_cards: 'القرآن المصوّر', learn: 'فيديوهات الشرح', bulk_add: 'إضافة طلاب كتير', trial: 'حصة تجريبية' };
+const SUGGEST = ['ضيف طالب جديد اسمه …', 'سجّل حصة النهارده لـ …', 'مواعيد … اتغيرت لـ …', 'سعر باقة … بقى …', '… عمل حصص برّه التطبيق', 'ابعت لـ … واجب لعبة …', 'مين لسه مادفعش؟', 'إزاي أشارك الشاشة في زوم؟', 'حضّرلي حصة … الجاية'];
 export const OWL = 'assets/assistant/owl-face-96.png';
 export const OWL_BIG = 'assets/assistant/owl-192.png';
 const LESSON_PAGES = /^(lesson|group-lesson)$/;
 const RATE_AR = { excellent: 'ممتاز', very_good: 'جيد جدًا', good: 'جيد', fair: 'مقبول', poor: 'ضعيف' };
 const ATT_AR = { present: 'حضر', absent_excused: 'غاب بعذر', absent_unexcused: 'غاب من غير عذر' };
-const MODE_AR = { per_lesson: 'بالحصة', monthly: 'شهري', hourly: 'بالساعة' };
+const MODE_AR = { per_lesson: 'بالحصة', monthly: 'شهري', hourly: 'بالساعة', prepaid: 'باقة مقدمة', postpaid: 'الدفع بعد الحصص' };
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = (t) => String(t || '').replace(/[ً-ْـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -101,6 +106,14 @@ function css() {
 .cp-mic.rec{background:#E53935;color:#fff;animation:cpPulse 1.2s infinite}@keyframes cpPulse{0%{box-shadow:0 0 0 0 rgba(229,57,53,.5)}100%{box-shadow:0 0 0 12px rgba(229,57,53,0)}}
 .cp-rec-bar{font-size:.8rem;color:#E53935;font-weight:700;padding:0 .3rem .3rem}
 .cp-hint{font-size:.78rem;color:#7A7287;text-align:center;margin:.2rem 0 0}
+.cp-res .cp-lines{white-space:pre-line;font-size:.9rem;line-height:1.7;color:#1E5F3F}
+.cp-res .cp-acts{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.6rem}.cp-res .cp-acts .cp-chip{flex:0 0 auto}
+.cp-undo{border-color:#F3C9A8!important;color:#9A4A00!important}.cp-res.is-undone .cp-lines{text-decoration:line-through;opacity:.6}
+.cp-undone{margin-top:.45rem;font-size:.85rem;font-weight:700;color:#7A7287}
+.cp-guide ol{margin:.2rem 0 0;padding-inline-start:1.3rem;line-height:1.8;font-size:.9rem}.cp-guide li{margin-bottom:.25rem}
+.cp-tip{margin-top:.5rem;font-size:.84rem;background:#FFF8E6;border-radius:10px;padding:.45rem .6rem;color:#7A5200}
+.cp-working{align-self:flex-end;display:inline-flex;align-items:center;gap:.5rem;font-size:.85rem;color:#6C3FC5;padding:.5rem .8rem;background:#F5F0FF;border-radius:12px}
+.cp-spin{width:14px;height:14px;border:2px solid #D9CCF5;border-top-color:#6C3FC5;border-radius:50%;animation:cpSpin .8s linear infinite}@keyframes cpSpin{to{transform:rotate(360deg)}}
 `;
     document.head.appendChild(st);
 }
@@ -203,8 +216,8 @@ function welcome() {
     const hello = el(`<div class="cp-hello"><img src="${OWL_BIG}" alt="" width="64" height="64"></div>`);
     const m = el('<div class="cp-msg cp-bot"></div>');
     m.textContent = isNew
-        ? 'أهلاً 👋 أنا المساعد الذكي — اسألني في أي حاجة تخص طلابك أو حصصك أو البرنامج.\nقولّي بالكلام أو بالصوت: أضيف طلابك ومواعيدهم، أسجّل الحصص وأجهّز التقرير، أقولك مين مادفعش ودخلك كام، وأحضّرلك الحصة.\nابدأ مثلاً: «ضيفلي طالب اسمه أحمد، حصته الحد والأربع الساعة 5 بـ 150»'
-        : 'أهلاً 👋 اسألني عن أي طالب، أو قولّي أعمل إيه — اكتب أو سجّل صوت 🎙️';
+        ? 'أهلاً 👋 أنا المساعد الذكي — قولّي أعمل إيه وأنا أنفّذه على طول.\nبالكلام أو بالصوت: أضيف طلابك ومواعيدهم، أغيّر المواعيد والأسعار والباقات، أسجّل الحصص والغياب والدفعات، أبعت واجب أو لعبة للطالب، وأشرحلك أي حاجة بالخطوات.\nابدأ مثلاً: «ضيفلي طالب اسمه أحمد، حصته الحد والأربع الساعة 5 بـ 150»'
+        : 'أهلاً 👋 قولّي أعمل إيه وأنا أنفّذه على طول — ولو حاجة اتعملت غلط في «↩ تراجع». اكتب أو سجّل صوت 🎙️';
     hello.appendChild(m);
     addNode(hello);
     chips(SUGGEST, (t, c) => {
@@ -276,14 +289,16 @@ async function render(r) {
         addMsg(r.text || 'حصلت مشكلة، جرّب تاني.', 'err');
         if (r.code === 'PLAN_LIMIT_COPILOT' || r.code === 'COPILOT_DAILY') {
             const b = chips(['شوف الباقات 👑'], () => {
-                import('./plan.js?v=95').then((m) => m.openUpgrade({ code: 'PLAN_LIMIT_COPILOT', message: r.text })).catch(() => { location.href = 'subscription.html'; });
+                import('./plan.js?v=96').then((m) => m.openUpgrade({ code: 'PLAN_LIMIT_COPILOT', message: r.text })).catch(() => { location.href = 'subscription.html'; });
             });
             if (r.code === 'COPILOT_DAILY') b.remove();
         }
         return;
     }
     if (r.type === 'client_query') { await clientQuery(r); return; }
-    if (r.type === 'proposal') { proposal(r); return; }
+    if (r.type === 'proposal') { await proposal(r); return; }
+    if (r.type === 'multi') { await multi(r); return; }
+    if (r.type === 'guide') { guide(r); return; }
     addMsg('مافهمتش الرد، جرّب تاني.', 'err');
 }
 
@@ -318,7 +333,7 @@ function navButton(key) {
     chips([`افتح ${label} ←`], () => go(key));
 }
 function go(key) {
-    if (key === 'income') { import('./income.js?v=95').then((m) => { closeCopilot(); m.openIncomeModal(new Date().getDate() <= 5 ? -1 : 0); }).catch(() => { location.href = 'dashboard.html'; }); return; }
+    if (key === 'income') { import('./income.js?v=96').then((m) => { closeCopilot(); m.openIncomeModal(new Date().getDate() <= 5 ? -1 : 0); }).catch(() => { location.href = 'dashboard.html'; }); return; }
     const url = PAGES[key];
     if (url) location.href = url;
 }
@@ -327,7 +342,7 @@ function go(key) {
 /** أوامر التطبيق اللي ممكن تتكتب في شات الحصة (إضافة/دفع/حسابات/جدول/استخدام البرنامج) */
 export function isAppIntent(text) {
     const t = norm(text);
-    return /(ضيف|ضيفلي|اضف|زود)\s*(لي\s*)?(طالب|طلاب|ميعاد|موعد|مواعيد)|سج+ل(لي)?\s*(دفعه|دفع|غياب|حصه\s+ل)|دفع(ت)?\s+[0-9٠-٩]|ما?دفعش|مدفعوش|دخلي|فلوسي|اجمالي|جدولي|عندي\s+حصص|حصص(ي)?\s+(النهارده|بكره)|عدد\s+(ال)?طلاب|كام\s+طالب|ازاي\s+(ا|اعمل|اضيف|افعل|اشترك|ابعت|اغير)|فين\s+(القي|الاقي)|الاشتراك|الباقات|جهات الاتصال/.test(t);
+    return /(ضيف|ضيفلي|اضف|زود)\s*(لي\s*)?(طالب|طلاب|ميعاد|موعد|مواعيد)|سج+ل(لي)?\s*(دفعه|دفع|غياب|حصه\s+ل)|دفع(ت)?\s+[0-9٠-٩]|ما?دفعش|مدفعوش|دخلي|فلوسي|اجمالي|جدولي|عندي\s+حصص|حصص(ي)?\s+(النهارده|بكره)|عدد\s+(ال)?طلاب|كام\s+طالب|ازاي\s+(اعمل|اضيف|اغير|اشارك|ابعت|افتح|اسجل|ادي|اثبت|افعل|اشترك|الغي|اوقف|ارجع|احط|اخلي)|مش\s+عارف\s+(اعمل|اضيف|اغير|اشارك|ابعت|افتح|اسجل|ادي|اثبت|افعل|اشترك|الغي|اوقف|ارجع|احط|اخلي)|(ميعاد|مواعيد|سعر|باقه)\s.*(اتغير|اتغيرت|بقت|بقي)|فين\s+(القي|الاقي)|الاشتراك|الباقات|جهات الاتصال|(غير|اتغير|اتغيرت|بقت|بقي|خلي)\s.*(ميعاد|مواعيد|سعر|باقه|الشهري)|(سعر|باقه)\s.*(بقي|بقت|اتغير)|اج+ل|تاجيل|اتاجلت|(رابط|لينك)\s+(الحصه|زوم|ميت)|ارشف|ارشيف|وق+ف\s|مؤقت|مجموعه|ابعت(له|لها|لهم)?\s+(واجب|رساله|لعبه)|(اديله|اديها)\s+(واجب|حصه)|بر[اه]\s+التطبيق|تعويض|اخصم|زوم|مشاركه\s+الشاشه|شير\s+سكرين|جوجل\s+ميت/.test(t);
 }
 /**
  * تشغيل المساعد جوه شات تاني (شات الحصة): الرد والكروت بيتعرضوا في نفس الشات.
@@ -365,7 +380,7 @@ export async function runInline(text, { container, scroller, classes } = {}) {
 async function clientQuery(r) {
     const typing = addNode(el('<div class="cp-typing"><i></i><i></i><i></i></div>'));
     try {
-        const [{ computeBilling, buildReminder, parentPhone, openBulkReminders, openReminder }, due] = await Promise.all([import('./billing.js?v=95'), api.getBillingDue()]);
+        const [{ computeBilling, buildReminder, parentPhone, openBulkReminders, openReminder }, due] = await Promise.all([import('./billing.js?v=96'), api.getBillingDue()]);
         typing.remove();
         const list = ((due && due.students) || []).map((s) => ({
             student: { id: s.id, name: s.name, phone: s.phone, guardian_name: s.guardian_name, guardian_phone: s.guardian_phone, report_to: s.report_to },
@@ -408,163 +423,512 @@ async function clientQuery(r) {
     }
 }
 
-// ------------------------------------------------------------------ الاقتراحات (لازم تأكيد)
-function proposal(r) {
-    const a = r.action;
-    if (a === 'add_students') return proposeStudents(r);
-    if (a === 'add_schedule') return proposeSchedule(r);
-    if (a === 'record_lesson') return proposeLesson(r);
-    if (a === 'record_payment') return proposePayment(r);
-    addMsg('مافهمتش الطلب كويس، جرّب تاني.', 'err');
-}
-function card(title, inner, { confirm = 'تأكيد ✓' } = {}) {
-    const c = el(`<div class="cp-card"><h4></h4><div class="cp-in-card">${inner}</div>
-        <div class="cp-acts"><button type="button" class="btn cp-ok">${esc(confirm)}</button><button type="button" class="btn btn-ghost cp-no">إلغاء</button></div></div>`);
-    c.querySelector('h4').textContent = title;
-    c.querySelector('.cp-no').addEventListener('click', () => { c.querySelector('.cp-acts').remove(); c.style.opacity = '.6'; addMsg('تمام، اتلغى 👍'); pushHist('model', 'اتلغى'); });
-    addNode(c);
-    return c;
-}
-function lock(c, on) { c.querySelectorAll('button, input, select, textarea').forEach((x) => { x.disabled = on; }); }
-function done(c, text) {
-    const acts = c.querySelector('.cp-acts'); if (acts) acts.remove();
-    c.querySelectorAll('input, select, textarea').forEach((x) => { x.disabled = true; });
-    const d = el('<div class="cp-done"></div>'); d.textContent = text; c.appendChild(d);
-    pushHist('model', text);
-    scroll();
-}
+// ------------------------------------------------------------------ v96: التنفيذ على طول (من غير تأكيد) + «تراجع»
+/*
+ * الأمان:
+ *  - الطالب/الأرقام بتيجي من السيرفر بعد ما اتأكد إنها من طلاب المدرس ده بس (الموديل مابيبعتش أي id).
+ *  - التنفيذ بنفس دوال التطبيق العادية (نفس التحقق ونفس حدود الباقة ونفس صلاحيات الحساب) — مفيش طريق جديد للداتابيز.
+ *  - المساعد مابيمسحش أي حاجة موجودة. الحاجة الوحيدة اللي بتتشال هي اللي المساعد نفسه لسه عاملها،
+ *    ولما المدرس يدوس «تراجع» (خلال 15 دقيقة) — وأي تعديل بيرجع للقيمة اللي كانت قبله.
+ */
+const UNDO_MS = 15 * 60 * 1000;
 const errText = (e) => (e && e.error && e.error.message) || ErrorHandler.getErrorMessage(e) || 'حصلت مشكلة';
 const isPlanErr = (e) => /^PLAN_|SUBSCRIPTION_EXPIRED|READ_ONLY/.test(String((e && e.error && e.error.code) || ''));
-const daysText = (s) => (s && s.day_names ? s.day_names.join(' و') : '');
+const isCancel = (e) => !!(e && (e.cancelled || (e.error && e.error.code === 'CANCELLED')));
+const daysText = (list) => (list || []).map((d) => DAY_AR[d]).join(' و');
+const DAY_AR = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
+const PKG = ['prepaid', 'postpaid'];
+const MONEY = ['per_lesson', 'monthly', 'hourly'];
+const idOf = (r) => r && (r.id || r.student_id || r.payment_id || r.schedule_id || r.lesson_id || (r.student && r.student.id) || (r.payment && r.payment.id) || (r.schedule && r.schedule.id) || (r.data && r.data.id));
+const sch2 = (t) => String(t || '').slice(0, 5);
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const fmtDate = (iso) => { const [y, m, d] = String(iso || '').split('-').map(Number); if (!d) return iso || ''; const dt = new Date(y, m - 1, d); return `${DAY_AR[dt.getDay()]} ${d}/${m}`; };
+const clearMoney = () => { try { sessionStorage.removeItem('tm_income_cache_v1'); api.clearBillingDueCache(); } catch (e) { /* تجاهل */ } };
+const changed = (what) => { try { window.dispatchEvent(new CustomEvent('tm:copilot-changed', { detail: { what } })); } catch (e) { /* تجاهل */ } };
+const gtm = (event, data = {}) => { try { (window.dataLayer = window.dataLayer || []).push({ event, ...data, via: 'copilot' }); } catch (e) { /* تجاهل */ } };
+const stuLink = (st) => ({ label: `افتح صفحة ${String(st.name || '').split(' ')[0]} ←`, go: () => { location.href = `student.html?id=${encodeURIComponent(st.id)}`; } });
 
-function proposeStudents(r) {
-    const defSub = teacherSubject();
-    const items = r.items.map((it) => {
-        const sub = mapSubject(it.subject, defSub);
-        return { ...it, subjectCode: sub.code, displayName: sub.extra ? `${it.name} - ${sub.extra}` : it.name };
+/** كارت النتيجة: ✓ اللي اتعمل + «تراجع» + روابط */
+function resultCard(title, lines, { undo = null, links = [], warn = '' } = {}) {
+    const c = el(`<div class="cp-card cp-res"><h4></h4><div class="cp-lines"></div>${warn ? '<div class="cp-warn"></div>' : ''}<div class="cp-acts"></div></div>`);
+    c.querySelector('h4').textContent = title;
+    c.querySelector('.cp-lines').textContent = (Array.isArray(lines) ? lines : [lines]).filter(Boolean).join('\n');
+    if (warn) c.querySelector('.cp-warn').textContent = warn;
+    const acts = c.querySelector('.cp-acts');
+    links.forEach((l) => {
+        const b = el('<button type="button" class="cp-chip"></button>');
+        b.textContent = l.label;
+        b.addEventListener('click', l.go);
+        acts.appendChild(b);
     });
-    const inner = items.map((it, i) => `<div class="cp-item" data-i="${i}">
-        <dl>
-            <dt>الاسم</dt><dd><input type="text" class="cp-f-name" maxlength="80" value="${esc(it.displayName)}" aria-label="اسم الطالب"></dd>
-            ${it.schedule ? `<dt>المواعيد</dt><dd>${esc(daysText(it.schedule))} — <input type="time" class="cp-f-time" value="${esc(it.schedule.time)}" style="width:auto;display:inline-block"> (${it.schedule.duration} دقيقة)</dd>` : '<dt>المواعيد</dt><dd>— (تقدر تضيفها بعدين)</dd>'}
-            ${it.billing ? `<dt>الدفع</dt><dd>${esc(MODE_AR[it.billing.mode] || '')} — <input type="number" class="cp-f-price" min="1" step="any" value="${esc(it.billing.amount)}" style="width:6.5em;display:inline-block"> جنيه</dd>` : ''}
-            ${it.phone ? `<dt>الموبايل</dt><dd dir="ltr">${esc(it.phone)}</dd>` : ''}
-            ${it.guardian_phone ? `<dt>ولي الأمر</dt><dd dir="ltr">${esc(it.guardian_phone)}</dd>` : ''}
-        </dl>
-        ${it.duplicate ? `<div class="cp-warn">⚠️ عندك طالب اسمه «${esc(it.duplicate)}» بالفعل — اتأكد إنه مش نفس الطالب.</div>` : ''}
-    </div>`).join('');
-    const c = card(items.length === 1 ? 'إضافة طالب جديد' : `إضافة ${items.length} طلاب`, inner, { confirm: items.length === 1 ? 'أضِف الطالب ✓' : `أضِف ${items.length} طلاب ✓` });
-    c.querySelector('.cp-ok').addEventListener('click', async () => {
-        lock(c, true);
-        const out = [];
-        let planStop = false;
-        for (let i = 0; i < items.length; i++) {
-            const it = items[i];
-            const box = c.querySelector(`.cp-item[data-i="${i}"]`);
-            const name = box.querySelector('.cp-f-name').value.replace(/<[^>]*>/g, ' ').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
-            if (!name) { out.push(`✗ طالب من غير اسم اتشال`); continue; }
+    if (undo) {
+        const at = Date.now();
+        const u = el('<button type="button" class="cp-chip cp-undo">↩ تراجع</button>');
+        u.addEventListener('click', async () => {
+            if (Date.now() - at > UNDO_MS) { u.remove(); addMsg('عدّى وقت التراجع. عدّلها من الصفحة نفسها أو قولّي أعدّلها.', 'err'); return; }
+            u.disabled = true; u.textContent = 'بيرجّع…';
+            try {
+                const t = await undo();
+                u.remove();
+                const d = el('<div class="cp-undone"></div>'); d.textContent = t || '↩ رجّعتها زي ما كانت';
+                c.appendChild(d); c.classList.add('is-undone');
+                pushHist('model', 'اتعمل تراجع');
+                clearMoney(); changed('undo');
+                try { track('copilot_undo', {}); } catch (e) { /* تجاهل */ }
+            } catch (e) { u.disabled = false; u.textContent = '↩ تراجع'; addMsg(`ماقدرتش أرجّعها: ${errText(e)}`, 'err'); }
+        });
+        acts.appendChild(u);
+    }
+    if (!acts.children.length) acts.remove();
+    addNode(c);
+    pushHist('model', `${title}: ${(Array.isArray(lines) ? lines : [lines]).filter(Boolean).join(' | ')}`.slice(0, 600));
+    return c;
+}
+function failCard(title, e) {
+    if (isCancel(e)) { addMsg('تمام، ماغيّرتش حاجة 👍'); return; }
+    addMsg(`✗ ${title}: ${errText(e)}`, 'err');
+    if (isPlanErr(e)) chips(['شوف الباقات 👑'], () => { location.href = 'subscription.html'; });
+}
+function working(text) {
+    const n = el('<div class="cp-working"><i class="cp-spin"></i><span></span></div>');
+    n.querySelector('span').textContent = text;
+    return addNode(n);
+}
+
+async function studentSchedules(studentId) {
+    const d = await api.getSchedules();
+    return ((d && d.schedules) || []).filter((s) => String(s.student_id) === String(studentId));
+}
+async function billingOf(studentId) {
+    const ov = await api.getStudentOverview(studentId, { limit: 1 });
+    return (ov && ov.billing) || {};
+}
+
+/** أمر واحد أو أكتر من السيرفر → تنفيذ على طول */
+async function proposal(r) {
+    const run = EXEC[r.action];
+    if (!run) { addMsg('مافهمتش الطلب كويس، جرّب تاني.', 'err'); return; }
+    const w = working('بنفّذ…');
+    try { await run(r); } catch (e) { failCard('ماتنفّذش', e); } finally { w.remove(); scroll(); }
+}
+async function multi(r) {
+    for (const it of (r.items || []).slice(0, 5)) await proposal(it);
+    (r.notes || []).forEach((t) => addMsg(t));
+}
+
+const EXEC = {
+    async add_students(r) {
+        const defSub = teacherSubject();
+        const out = []; const created = []; let planStop = false; const warns = [];
+        for (const it of r.items || []) {
+            const sub = mapSubject(it.subject, defSub);
+            const name = (sub.extra ? `${it.name} - ${sub.extra}` : it.name).replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
             let id = null;
             try {
-                const res = await api.createStudent({ name, phone: it.phone || null, guardian_phone: it.guardian_phone || null, subject: it.subjectCode, email: null, lesson_link: null, current_topic: null });
-                id = res && (res.id || res.student_id || (res.student && res.student.id));
-                try { (window.dataLayer = window.dataLayer || []).push({ event: 'student_added', students_count: 1, method: 'copilot' }); } catch (e) { /* تجاهل */ }
+                const res = await api.createStudent({ name, phone: it.phone || null, guardian_phone: it.guardian_phone || null, subject: sub.code, email: null, lesson_link: null, current_topic: null });
+                id = idOf(res);
+                gtm('student_added', { students_count: 1, method: 'copilot' });
                 try { localStorage.setItem('tm_has_student', '1'); } catch (e) { /* تجاهل */ }
-            } catch (e) {
-                out.push(`✗ ${name}: ${errText(e)}`);
-                if (isPlanErr(e)) { planStop = true; break; }
-                continue;
-            }
+            } catch (e) { out.push(`✗ ${name}: ${errText(e)}`); if (isPlanErr(e)) { planStop = true; break; } continue; }
+            if (id) created.push(id);
+            if (it.duplicate) warns.push(`«${it.duplicate}» كان موجود قبل كده — لو ده نفس الطالب دوس «تراجع».`);
             const notes = [];
             if (id && it.schedule) {
-                const tInput = box.querySelector('.cp-f-time');
-                const time = (tInput && tInput.value) || it.schedule.time;
-                const res = await Promise.allSettled(it.schedule.days.map((d) => api.createSchedule({ student_id: id, day_of_week: d, start_time: time, duration_minutes: it.schedule.duration, recurrence_type: 'weekly', recurrence_group_id: null, start_date: null })));
+                const res = await Promise.allSettled(it.schedule.days.map((d) => api.createSchedule({ student_id: id, day_of_week: d, start_time: it.schedule.time, duration_minutes: it.schedule.duration, recurrence_type: 'weekly', recurrence_group_id: null, start_date: null })));
                 const ok = res.filter((x) => x.status === 'fulfilled').length;
-                if (ok) { notes.push(`${ok} ${ok === 1 ? 'ميعاد' : 'مواعيد'}`); try { (window.dataLayer = window.dataLayer || []).push({ event: 'schedule_saved', days_count: ok, recurrence: 'weekly' }); } catch (e) { /* تجاهل */ } }
-                if (ok < res.length) notes.push(`${res.length - ok} ميعاد ماتحفظش (${errText((res.find((x) => x.status === 'rejected') || {}).reason)})`);
+                if (ok) { notes.push(`${daysText(it.schedule.days)} ${t12(it.schedule.time)}`); gtm('schedule_saved', { days_count: ok, recurrence: 'weekly' }); }
+                if (ok < res.length) notes.push(`${res.length - ok} ميعاد ماتحفظش`);
             }
             if (id && it.billing) {
-                const pInput = box.querySelector('.cp-f-price');
-                const amount = Number(pInput && pInput.value) || it.billing.amount;
-                const key = it.billing.mode === 'monthly' ? 'monthly_fee' : it.billing.mode === 'hourly' ? 'hourly_rate' : 'lesson_price';
                 try {
-                    await api.hub('billing_save', { student_id: id, mode: it.billing.mode, count_unexcused_absence: true, [key]: String(amount) });
-                    notes.push(`الدفع ${MODE_AR[it.billing.mode]} ${money(amount)}`);
-                    try { (window.dataLayer = window.dataLayer || []).push({ event: 'billing_enabled', billing_mode: it.billing.mode, students_count: 1 }); } catch (e) { /* تجاهل */ }
+                    if (it.billing.mode === 'prepaid') {
+                        await api.studentBilling(id, 'settings', { billing_mode: 'prepaid', package_size: it.billing.size, lesson_price: String(it.billing.lesson_price || ''), count_unexcused_absence: true, opening_lessons: 0 });
+                        notes.push(`باقة ${it.billing.size} حصص بـ ${money(it.billing.amount)}`);
+                    } else {
+                        const key = it.billing.mode === 'monthly' ? 'monthly_fee' : it.billing.mode === 'hourly' ? 'hourly_rate' : 'lesson_price';
+                        await api.hub('billing_save', { student_id: id, mode: it.billing.mode, count_unexcused_absence: true, [key]: String(it.billing.amount) });
+                        notes.push(`${MODE_AR[it.billing.mode]} ${money(it.billing.amount)}`);
+                    }
+                    gtm('billing_enabled', { billing_mode: it.billing.mode, students_count: 1 });
                 } catch (e) { notes.push(`نظام الدفع ماتحفظش (${errText(e)})`); }
             }
             out.push(`✓ ${name}${notes.length ? ` — ${notes.join('، ')}` : ''}`);
         }
-        try { api.clearBillingDueCache(); } catch (e) { /* تجاهل */ }
-        done(c, out.join('\n') || 'ماتضافش حد');
-        if (planStop) chips(['شوف الباقات 👑'], () => { location.href = 'subscription.html'; });
-        else chips(['افتح الطلاب ←'], () => { location.href = 'students.html'; });
-        try { window.dispatchEvent(new CustomEvent('tm:copilot-changed', { detail: { what: 'students' } })); } catch (e) { /* تجاهل */ }
-    });
-}
+        clearMoney(); changed('students');
+        resultCard(created.length === 1 ? 'اتضاف طالب جديد' : `اتضاف ${created.length} طلاب`, out.length ? out : ['ماتضافش حد'], {
+            warn: warns.join('\n'),
+            links: planStop ? [{ label: 'شوف الباقات 👑', go: () => { location.href = 'subscription.html'; } }] : [{ label: 'افتح الطلاب ←', go: () => { location.href = 'students.html'; } }],
+            undo: created.length ? async () => { for (const id of created) await api.deleteStudent(id); return `↩ شيلت ${created.length === 1 ? 'الطالب اللي لسه ضايفه' : 'الطلاب اللي لسه ضايفهم'}`; } : null
+        });
+    },
 
-function proposeSchedule(r) {
-    const s = r.schedule;
-    const c = card(`مواعيد ${r.student.name}`, `<dl><dt>الأيام</dt><dd>${esc(daysText(s))}</dd><dt>الساعة</dt><dd><input type="time" class="cp-f-time" value="${esc(s.time)}"></dd><dt>المدة</dt><dd>${s.duration} دقيقة</dd></dl>`, { confirm: 'احفظ المواعيد ✓' });
-    c.querySelector('.cp-ok').addEventListener('click', async () => {
-        lock(c, true);
-        const time = c.querySelector('.cp-f-time').value || s.time;
-        const res = await Promise.allSettled(s.days.map((d) => api.createSchedule({ student_id: r.student.id, day_of_week: d, start_time: time, duration_minutes: s.duration, recurrence_type: 'weekly', recurrence_group_id: null, start_date: null })));
+    async add_schedule(r) {
+        const s = r.schedule;
+        const res = await Promise.allSettled(s.days.map((d) => api.createSchedule({ student_id: r.student.id, day_of_week: d, start_time: s.time, duration_minutes: s.duration, recurrence_type: 'weekly', recurrence_group_id: null, start_date: null })));
+        const ids = res.filter((x) => x.status === 'fulfilled').map((x) => idOf(x.value)).filter(Boolean);
         const ok = res.filter((x) => x.status === 'fulfilled').length;
-        const bad = res.filter((x) => x.status === 'rejected').map((x) => errText(x.reason));
-        if (ok) try { (window.dataLayer = window.dataLayer || []).push({ event: 'schedule_saved', days_count: ok, recurrence: 'weekly' }); } catch (e) { /* تجاهل */ }
-        done(c, ok ? `✓ اتحفظ ${ok} ${ok === 1 ? 'ميعاد' : 'مواعيد'} لـ ${r.student.name} الساعة ${t12(time)}${bad.length ? `\n✗ ${bad[0]}` : ''}` : `✗ ماتحفظش: ${bad[0] || 'حصلت مشكلة'}`);
-    });
-}
+        const bad = res.find((x) => x.status === 'rejected');
+        if (!ok) throw bad.reason;
+        gtm('schedule_saved', { days_count: ok, recurrence: 'weekly' });
+        changed('schedule');
+        resultCard(`مواعيد ${r.student.name}`, [`✓ ${daysText(s.days)} الساعة ${t12(s.time)} (${s.duration} دقيقة)`, bad ? `✗ ${errText(bad.reason)}` : ''], {
+            links: [stuLink(r.student)],
+            undo: ids.length ? async () => { for (const id of ids) await api.deleteSchedule(id); return '↩ شيلت المواعيد اللي لسه ضايفها'; } : null
+        });
+    },
 
-function proposeLesson(r) {
-    const f = r.fields || {};
-    const absent = r.attendance !== 'present';
-    const inner = absent
-        ? `<dl><dt>الطالب</dt><dd>${esc(r.student.name)}</dd><dt>التاريخ</dt><dd>${esc(r.date)}</dd><dt>الحضور</dt><dd>${esc(ATT_AR[r.attendance])}</dd></dl>`
-        : `<dl><dt>الطالب</dt><dd>${esc(r.student.name)}</dd><dt>التاريخ</dt><dd>${esc(r.date)}</dd>
-            <dt>اتاخد</dt><dd><textarea class="cp-f-content" maxlength="1500">${esc(f.lesson_content)}</textarea></dd>
-            <dt>التقييم</dt><dd><select class="cp-f-rate">${['', 'excellent', 'very_good', 'good', 'fair', 'poor'].map((k) => `<option value="${k}" ${k === (f.rating || '') ? 'selected' : ''}>${k ? RATE_AR[k] : '—'}</option>`).join('')}</select></dd>
-            <dt>الواجب</dt><dd><input type="text" class="cp-f-hw" maxlength="800" value="${esc(f.homework)}" placeholder="مفيش"></dd>
-            ${f.performance || f.notes ? `<dt>ملاحظات</dt><dd><input type="text" class="cp-f-notes" maxlength="800" value="${esc([f.performance, f.notes].filter(Boolean).join(' — '))}"></dd>` : ''}
-        </dl>
-        <label style="display:flex;gap:.4rem;align-items:center;margin-top:.5rem;font-size:.86rem"><input type="checkbox" class="cp-f-rep" style="width:auto" ${r.send_report ? 'checked' : ''}> جهّز تقرير لولي الأمر بعد الحفظ</label>`;
-    const c = card(absent ? 'تسجيل غياب' : 'تسجيل حصة', inner, { confirm: absent ? 'سجّل الغياب ✓' : 'سجّل الحصة ✓' });
-    c.querySelector('.cp-ok').addEventListener('click', async () => {
-        lock(c, true);
-        const reqId = uuidv4();
-        let fields = null;
-        try {
-            if (absent) {
-                await api.saveLesson({ action: 'absence', attendance: r.attendance, student_id: r.student.id, lesson_id: null, local_date: r.date, notes: null, client_request_id: reqId }, { queueOffline: true, label: `غياب ${r.student.name}` });
-                try { (window.dataLayer = window.dataLayer || []).push({ event: 'absence_saved', attendance: r.attendance, via: 'copilot' }); } catch (e) { /* تجاهل */ }
+    async change_schedule(r) {
+        const all = (await studentSchedules(r.student.id)).filter((s) => (s.recurrence_type || 'weekly') !== 'once');
+        const affected = r.from_days && r.from_days.length ? all.filter((s) => r.from_days.includes(Number(s.day_of_week))) : all;
+        const base = affected[0] || all[0] || null;
+        const time = r.time || (base && sch2(base.start_time));
+        const duration = r.duration || (base && Number(base.duration_minutes)) || 60;
+        if (!time) { addMsg(`${r.student.name} مالوش مواعيد قبل كده. قولّي الساعة كام وأضيفها.`); return; }
+        const targets = r.days && r.days.length ? r.days : affected.map((s) => Number(s.day_of_week));
+        if (!targets.length) { addMsg(`${r.student.name} مالوش مواعيد قبل كده. قولّي الأيام والساعة وأضيفها.`); return; }
+        const pool = [...affected];
+        const undoOps = []; const lines = [];
+        const payload = (day) => ({ student_id: r.student.id, day_of_week: day, start_time: time, duration_minutes: duration, recurrence_type: 'weekly', recurrence_group_id: null, start_date: null });
+        const back = (s) => ({ student_id: r.student.id, day_of_week: Number(s.day_of_week), start_time: sch2(s.start_time), duration_minutes: Number(s.duration_minutes) || 60, recurrence_type: s.recurrence_type || 'weekly', recurrence_group_id: s.recurrence_group_id || null, start_date: s.start_date || null, allow_conflict: true });
+        for (const day of [...new Set(targets)]) {
+            let row = pool.find((s) => Number(s.day_of_week) === day) || pool.find((s) => !targets.includes(Number(s.day_of_week)));
+            if (row) {
+                pool.splice(pool.indexOf(row), 1);
+                await api.updateSchedule(row.id, payload(day));
+                const old = row; undoOps.push(() => api.updateSchedule(old.id, back(old)));
             } else {
-                const content = c.querySelector('.cp-f-content').value.trim();
-                if (!content) { lock(c, false); addMsg('اكتب اللي اتاخد في الحصة الأول ✍️', 'err'); return; }
-                const rate = c.querySelector('.cp-f-rate').value || null;
-                const hw = c.querySelector('.cp-f-hw').value.trim() || 'لا يوجد واجب';
-                const notesEl = c.querySelector('.cp-f-notes');
-                fields = { lesson_content: content, homework: hw, next_assignment: '', performance: notesEl ? notesEl.value.trim() : '', notes: '', memorization: rate, recitation: rate, revision: rate, homework_status: null };
-                await api.saveLesson({ action: 'complete', student_id: r.student.id, lesson_id: null, ...fields, local_date: r.date, client_request_id: reqId, local_time: null, current_topic: null }, { queueOffline: true, label: `حصة ${r.student.name}` });
-                try { (window.dataLayer = window.dataLayer || []).push({ event: 'lesson_saved', lesson_mode: 'copilot', minutes: 0, fields_filled: Object.values(fields).filter(Boolean).length, has_rating: !!rate, has_homework: true, has_next: false }); } catch (e) { /* تجاهل */ }
-                try { localStorage.setItem('tm_has_lesson', '1'); } catch (e) { /* تجاهل */ }
+                const res = await api.createSchedule(payload(day));
+                const nid = idOf(res); if (nid) undoOps.push(() => api.deleteSchedule(nid));
             }
-        } catch (e) {
-            lock(c, false);
-            addMsg(`✗ ماتسجلش: ${errText(e)}`, 'err');
+        }
+        // الأيام القديمة اللي المدرس شالها (مثلاً بقى ييجي يومين بدل 3) — ميعاد ثابت بس، الحصص المتسجلة بتفضل زي ما هي
+        for (const old of pool) {
+            await api.deleteSchedule(old.id);
+            undoOps.push(() => api.createSchedule(back(old)));
+            lines.push(`شِلت ميعاد ${DAY_AR[old.day_of_week]} ${t12(sch2(old.start_time))} (الحصص اللي فاتت متسجلة زي ما هي)`);
+        }
+        lines.unshift(`✓ بقت ${daysText([...new Set(targets)])} الساعة ${t12(time)} (${duration} دقيقة)`);
+        try { window.dispatchEvent(new CustomEvent('tm:schedules-changed', { detail: { studentId: r.student.id } })); } catch (e) { /* تجاهل */ }
+        changed('schedule');
+        resultCard(`مواعيد ${r.student.name} اتغيرت`, lines, { links: [stuLink(r.student)], undo: async () => { for (const op of undoOps.reverse()) await op(); return '↩ رجّعت المواعيد زي ما كانت'; } });
+    },
+
+    async postpone_lesson(r) {
+        const rows = (await studentSchedules(r.student.id)).filter((s) => (s.recurrence_type || 'weekly') !== 'once');
+        let occ = r.date; let row = null;
+        if (occ) { const dow = new Date(occ + 'T12:00:00').getDay(); row = rows.find((s) => Number(s.day_of_week) === dow) || null; }
+        else {
+            const now = new Date();
+            for (let i = 0; i < 8 && !row; i++) {
+                const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, 12);
+                const hit = rows.filter((s) => Number(s.day_of_week) === d.getDay()).sort((a, b) => String(a.start_time).localeCompare(String(b.start_time)));
+                const ok = i > 0 ? hit[0] : hit.find((s) => sch2(s.start_time) >= `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`);
+                if (ok) { row = ok; occ = ymd(d); }
+            }
+        }
+        if (!occ) occ = ymd(new Date());
+        const { saveWithConflictCheck } = await import('./groups-utils.js?v=96');
+        const res = await saveWithConflictCheck((force) => api.postponeLesson({ student_id: r.student.id, schedule_id: row ? row.id : undefined, occ_date: occ, occ_time: row ? sch2(row.start_time) : undefined, new_date: r.new_date, new_time: r.new_time, mode: 'once', note: r.note || '', force }));
+        if (!res) { addMsg('تمام، ماأجّلتش 👍'); return; }
+        if (res.invalid) throw { error: { message: 'مقدرتش ألاقي الحصة دي في الجدول. قولّي يومها بالظبط.' } };
+        clearMoney();
+        try { window.dispatchEvent(new CustomEvent('tm:schedules-changed')); } catch (e) { /* تجاهل */ }
+        gtm('lesson_postponed', { mode: 'once' });
+        changed('schedule');
+        resultCard(`حصة ${r.student.name} اتأجلت`, [`✓ من ${fmtDate(occ)}${row ? ` ${t12(sch2(row.start_time))}` : ''} ← ${fmtDate(r.new_date)} ${t12(r.new_time)}`, 'المواعيد الثابتة زي ما هي'], {
+            links: [{ label: 'افتح الجدول ←', go: () => { location.href = 'schedule.html'; } }]
+        });
+    },
+
+    async record_lesson(r) {
+        const reqId = uuidv4();
+        const f = r.fields || {};
+        if (r.attendance !== 'present') {
+            const res = await api.saveLesson({ action: 'absence', attendance: r.attendance, student_id: r.student.id, lesson_id: null, local_date: r.date, notes: f.notes || null, client_request_id: reqId }, { queueOffline: true, label: `غياب ${r.student.name}` });
+            gtm('absence_saved', { attendance: r.attendance });
+            clearMoney(); changed('lesson');
+            const lid = res && !res.queued ? (res.lesson_id || idOf(res)) : null;
+            resultCard('اتسجل الغياب', [`✓ ${r.student.name}: ${ATT_AR[r.attendance]} — ${fmtDate(r.date)}`], {
+                links: [stuLink(r.student)],
+                undo: lid ? async () => { await api.saveLesson({ action: 'delete', student_id: r.student.id, lesson_id: lid }); return '↩ شيلت الغياب اللي لسه مسجّله'; } : null
+            });
             return;
         }
-        try { sessionStorage.removeItem('tm_income_cache_v1'); api.clearBillingDueCache(); } catch (e) { /* تجاهل */ }
-        done(c, absent ? `✓ اتسجل ${ATT_AR[r.attendance]} لـ ${r.student.name}` : `✓ اتسجلت حصة ${r.student.name}`);
-        try { window.dispatchEvent(new CustomEvent('tm:copilot-changed', { detail: { what: 'lesson' } })); } catch (e) { /* تجاهل */ }
-        const rep = c.querySelector('.cp-f-rep');
-        if (!absent && rep && rep.checked) openReport(r, fields);
-        else if (!absent) chips(['جهّز تقرير ولي الأمر 📝'], () => openReport(r, fields));
-    });
+        const rate = f.rating || null;
+        const fields = { lesson_content: f.lesson_content, homework: f.homework || 'لا يوجد واجب', next_assignment: '', performance: [f.performance, f.notes].filter(Boolean).join(' — '), notes: '', memorization: rate, recitation: rate, revision: rate, homework_status: null };
+        const res = await api.saveLesson({ action: 'complete', student_id: r.student.id, lesson_id: null, ...fields, local_date: r.date, client_request_id: reqId, local_time: null, current_topic: null }, { queueOffline: true, label: `حصة ${r.student.name}` });
+        gtm('lesson_saved', { lesson_mode: 'copilot', minutes: 0, has_rating: !!rate });
+        try { localStorage.setItem('tm_has_lesson', '1'); } catch (e) { /* تجاهل */ }
+        clearMoney(); changed('lesson');
+        const lid = res && !res.queued ? (res.lesson_id || idOf(res)) : null;
+        resultCard(`اتسجلت حصة ${r.student.name}`, [`✓ ${fmtDate(r.date)}: ${f.lesson_content}`, rate ? `التقييم: ${RATE_AR[rate]}` : '', f.homework ? `الواجب: ${f.homework}` : '', res && res.queued ? 'مفيش نت — هتتبعت لوحدها أول ما النت يرجع' : ''], {
+            links: [{ label: 'جهّز تقرير ولي الأمر 📝', go: () => openReport(r, fields) }, stuLink(r.student)],
+            undo: lid ? async () => { await api.saveLesson({ action: 'delete', student_id: r.student.id, lesson_id: lid }); return '↩ شيلت الحصة اللي لسه مسجّلها'; } : null
+        });
+        if (r.send_report) openReport(r, fields);
+    },
+
+    async record_external_lessons(r) {
+        const b = await billingOf(r.student.id).catch(() => ({}));
+        const note = `${r.count} ${r.count === 1 ? 'حصة' : 'حصص'} برّه التطبيق`;
+        if (PKG.includes(b.mode) && !(r.dates && r.dates.length)) {
+            const res = await api.studentBilling(r.student.id, 'adjust', { lessons_count: -r.count, note: `${note} (المساعد)` });
+            const pid = idOf(res);
+            clearMoney(); changed('billing');
+            resultCard(`حصص ${r.student.name} برّه التطبيق`, [`✓ اتحسب ${note} من رصيد الباقة`], {
+                links: [stuLink(r.student)],
+                undo: async () => {
+                    if (pid) await api.studentBilling(r.student.id, 'delete_payment', { payment_id: pid });
+                    else await api.studentBilling(r.student.id, 'adjust', { lessons_count: r.count, note: 'تراجع عن حصص برّه التطبيق' });
+                    return '↩ رجّعت الرصيد زي ما كان';
+                }
+            });
+            return;
+        }
+        const today = ymd(new Date());
+        const dates = Array.from({ length: r.count }, (_, i) => (r.dates && r.dates[i]) || today);
+        const ids = []; let queued = 0; let fail = null;
+        for (const d of dates) {
+            try {
+                const res = await api.saveLesson({ action: 'complete', student_id: r.student.id, lesson_id: null, lesson_content: r.content || 'حصة برّه التطبيق', homework: 'لا يوجد واجب', next_assignment: '', performance: '', notes: 'اتسجلت بالمساعد: حصة برّه التطبيق', memorization: null, recitation: null, revision: null, homework_status: null, local_date: d, client_request_id: uuidv4(), local_time: null, current_topic: null }, { queueOffline: true, label: `حصة ${r.student.name}` });
+                if (res && res.queued) queued++; else { const id = res && (res.lesson_id || idOf(res)); if (id) ids.push(id); }
+            } catch (e) { fail = e; break; }
+        }
+        const done = dates.length - (fail ? dates.length - ids.length - queued : 0);
+        if (!ids.length && !queued && fail) throw fail;
+        clearMoney(); changed('lesson');
+        resultCard(`حصص ${r.student.name} برّه التطبيق`, [`✓ اتسجل ${ids.length + queued} من ${dates.length} (${[...new Set(dates)].map(fmtDate).join('، ')})`, 'وبتتحسب في الحساب زي أي حصة', fail ? `✗ الباقي: ${errText(fail)}` : ''], {
+            links: [stuLink(r.student)],
+            undo: ids.length ? async () => { for (const id of ids) await api.saveLesson({ action: 'delete', student_id: r.student.id, lesson_id: id }); return '↩ شيلت الحصص اللي لسه مسجّلها'; } : null
+        });
+        void done;
+    },
+
+    async record_payment(r) {
+        const b = await billingOf(r.student.id).catch(() => ({}));
+        if (!b.mode) {
+            const t = `لسه مفيش نظام دفع لـ ${r.student.name}. قولّي نظامه وسعره (مثلاً: «${r.student.name.split(' ')[0]} بالحصة بـ 150» أو «باقة 8 حصص بـ 800») وأسجّل الدفعة على طول.`;
+            addMsg(t); pushHist('model', t);
+            return;
+        }
+        if (MONEY.includes(b.mode)) {
+            if (!r.amount) { addMsg(`${r.student.name} دفع كام؟`); return; }
+            const data = { student_id: r.student.id, amount: String(r.amount), note: r.note || '' };
+            if (b.mode === 'monthly' && r.month) data.period = r.month;
+            const res = await api.hub('pay_add', data);
+            const pid = idOf(res);
+            gtm('billing_action', { action: 'pay_add' });
+            clearMoney(); changed('billing');
+            resultCard('اتسجلت الدفعة', [`✓ ${money(r.amount)} من ${r.student.name}${r.month ? ` عن ${r.month}` : ''}`], {
+                links: [stuLink(r.student)],
+                undo: pid ? async () => { await api.hub('pay_delete', { id: pid }); return '↩ شيلت الدفعة اللي لسه مسجّلها'; } : null
+            });
+            return;
+        }
+        const size = Math.max(1, parseInt(b.package_size, 10) || 1);
+        const price = Number(b.lesson_price) || 0;
+        const count = r.lessons_count || (r.amount && price ? Math.max(1, Math.round(r.amount / price)) : size);
+        const res = await api.studentBilling(r.student.id, 'add_payment', { lessons_count: count, amount: r.amount ? String(r.amount) : '', note: r.note || '' });
+        const pid = idOf(res);
+        gtm('billing_action', { action: 'add_payment' });
+        clearMoney(); changed('billing');
+        resultCard('اتسجلت الدفعة', [`✓ ${r.student.name}: ${count} ${count === 1 ? 'حصة' : 'حصص'}${r.amount ? ` — ${money(r.amount)}` : ''}`], {
+            links: [stuLink(r.student)],
+            undo: pid ? async () => { await api.studentBilling(r.student.id, 'delete_payment', { payment_id: pid }); return '↩ شيلت الدفعة اللي لسه مسجّلها'; } : null
+        });
+    },
+
+    async update_billing(r) {
+        const b = await billingOf(r.student.id);
+        const m = b.money || {};
+        const c = r.changes || {};
+        const prev = { mode: b.mode || null, size: b.package_size, price: b.lesson_price != null ? b.lesson_price : m.lesson_price, fee: m.monthly_fee, rate: m.hourly_rate, cu: b.count_unexcused_absence !== false };
+        let mode = c.mode || b.mode || (c.monthly_fee ? 'monthly' : c.hourly_rate ? 'hourly' : (c.package_price || c.package_size) ? 'prepaid' : 'per_lesson');
+        if (!c.mode && c.monthly_fee && b.mode !== 'monthly') mode = 'monthly';
+        if (!c.mode && c.hourly_rate && b.mode !== 'hourly') mode = 'hourly';
+        if (!c.mode && (c.package_price || c.package_size) && !PKG.includes(b.mode)) mode = 'prepaid';
+        const cu = c.count_unexcused != null ? c.count_unexcused : prev.cu;
+        const apply = async (md, v) => {
+            if (PKG.includes(md)) {
+                const data = { billing_mode: md, package_size: v.size, lesson_price: v.price == null || v.price === '' ? '' : String(v.price), count_unexcused_absence: v.cu };
+                if (!PKG.includes(b.mode)) data.opening_lessons = 0;
+                return api.studentBilling(r.student.id, 'settings', data);
+            }
+            const key = md === 'monthly' ? 'monthly_fee' : md === 'hourly' ? 'hourly_rate' : 'lesson_price';
+            const val = md === 'monthly' ? v.fee : md === 'hourly' ? v.rate : v.price;
+            return api.hub('billing_save', { student_id: r.student.id, mode: md, count_unexcused_absence: v.cu, [key]: String(val) });
+        };
+        let next; let line;
+        if (PKG.includes(mode)) {
+            const size = c.package_size || parseInt(prev.size, 10) || 8;
+            const price = c.lesson_price || (c.package_price ? Math.round((c.package_price / size) * 100) / 100 : prev.price);
+            next = { size, price, cu };
+            line = `${mode === 'prepaid' ? 'باقة مقدمة' : 'الدفع بعد الحصص'}: ${size} حصص${price ? ` — الحصة ${money(price)} (الباقة ${money(price * size)})` : ''}`;
+        } else {
+            const v = mode === 'monthly' ? (c.monthly_fee || prev.fee) : mode === 'hourly' ? (c.hourly_rate || prev.rate) : (c.lesson_price || (b.mode === 'per_lesson' ? prev.price : null));
+            if (!v) { addMsg(`${MODE_AR[mode]} بكام لـ ${r.student.name}؟`); return; }
+            next = { fee: v, rate: v, price: v, cu };
+            line = `${MODE_AR[mode]}: ${money(v)}`;
+        }
+        await apply(mode, next);
+        clearMoney(); changed('billing');
+        gtm('billing_enabled', { billing_mode: mode, students_count: 1 });
+        resultCard(`حساب ${r.student.name} اتعدّل`, [`✓ ${line}`, c.count_unexcused != null ? `الغياب من غير عذر ${cu ? 'بيتحسب' : 'مش بيتحسب'}` : '', 'الحصص والدفعات اللي فاتت زي ما هي'], {
+            links: [{ label: 'افتح الحساب ←', go: () => { location.href = `student.html?id=${encodeURIComponent(r.student.id)}#billing`; } }],
+            undo: async () => {
+                if (!prev.mode) await api.studentBilling(r.student.id, 'disable', {});
+                else await apply(prev.mode, { size: parseInt(prev.size, 10) || 8, price: prev.price, fee: prev.fee, rate: prev.rate, cu: prev.cu });
+                return '↩ رجّعت نظام الدفع زي ما كان';
+            }
+        });
+    },
+
+    async adjust_balance(r) {
+        const b = await billingOf(r.student.id).catch(() => ({}));
+        if (!PKG.includes(b.mode)) {
+            const t = b.mode
+                ? `${r.student.name} حسابه ${MODE_AR[b.mode]} بالفلوس، فمفيش رصيد حصص أعدّله. لو عايز تخصم فلوس قولّي «سجّل دفعة لـ ${r.student.name.split(' ')[0]} بكذا».`
+                : `لسه مفيش نظام دفع لـ ${r.student.name}. قولّي نظامه وسعره الأول.`;
+            addMsg(t); pushHist('model', t); return;
+        }
+        const res = await api.studentBilling(r.student.id, 'adjust', { lessons_count: r.lessons, note: r.reason || (r.lessons > 0 ? 'إضافة يدوية (المساعد)' : 'خصم يدوي (المساعد)') });
+        const pid = idOf(res);
+        clearMoney(); changed('billing');
+        resultCard(`رصيد ${r.student.name}`, [`✓ ${r.lessons > 0 ? `اتضاف ${r.lessons}` : `اتخصم ${-r.lessons}`} ${Math.abs(r.lessons) === 1 ? 'حصة' : 'حصص'}${r.reason ? ` (${r.reason})` : ''}`], {
+            links: [stuLink(r.student)],
+            undo: async () => {
+                if (pid) await api.studentBilling(r.student.id, 'delete_payment', { payment_id: pid });
+                else await api.studentBilling(r.student.id, 'adjust', { lessons_count: -r.lessons, note: 'تراجع' });
+                return '↩ رجّعت الرصيد زي ما كان';
+            }
+        });
+    },
+
+    async update_student(r) {
+        const data = await api.getStudent(r.student.id);
+        const cur = (data && (data.student || data.data || data)) || {};
+        const f = { ...(r.fields || {}) };
+        const lines = [];
+        if (f.subject_text) {
+            const sub = mapSubject(f.subject_text, '');
+            if (sub.code && sub.code !== 'other' && !sub.extra) f.subject = sub.code;
+            else if (!f.name) f.name = `${String(cur.name || r.student.name).split(' - ')[0]} - ${f.subject_text}`;
+            delete f.subject_text;
+        }
+        const LBL = { name: 'الاسم', phone: 'رقم الطالب', guardian_phone: 'رقم ولي الأمر', guardian_name: 'اسم ولي الأمر', subject: 'المادة', lesson_link: 'رابط الحصة', current_topic: 'وصل لـ', report_to: 'التقارير' };
+        const prev = {};
+        Object.keys(f).forEach((k) => { prev[k] = cur[k] == null ? '' : cur[k]; lines.push(`✓ ${LBL[k] || k}: ${k === 'report_to' ? ({ guardian: 'لولي الأمر', student: 'للطالب', auto: 'تلقائي' }[f[k]]) : f[k]}`); });
+        if (!Object.keys(f).length) { addMsg('مافيش حاجة تتغير.'); return; }
+        await api.updateStudentInfo(r.student.id, f);
+        changed('students');
+        resultCard(`بيانات ${r.student.name} اتعدّلت`, lines, {
+            links: [stuLink(r.student)],
+            undo: async () => { await api.updateStudentInfo(r.student.id, prev); return '↩ رجّعت البيانات زي ما كانت'; }
+        });
+    },
+
+    async set_student_status(r) {
+        const { setStudentStatus } = await import('./student-actions.js?v=96');
+        const before = r.student.status || 'active';
+        const ok = await setStudentStatus({ id: r.student.id, name: r.student.name }, r.status);
+        if (!ok) throw { error: { message: 'ماتغيرتش الحالة' } };
+        changed('students');
+        const T = { active: 'رجع للطلاب النشطين', paused: 'اتوقف مؤقتًا (مش هيظهر في جدولك وتذكيراتك لحد ما ترجّعه)', archived: 'اتنقل للأرشيف (سجله وحصصه وحسابه محفوظين)' };
+        resultCard(r.student.name, [`✓ ${T[r.status]}`], {
+            links: [stuLink(r.student)],
+            undo: async () => { await api.updateStudentInfo(r.student.id, { status: before }); return '↩ رجّعته زي ما كان'; }
+        });
+    },
+
+    async add_to_group(r) {
+        const groups = (await api.listGroups()).filter((g) => !g.archived);
+        const q = norm(r.group).replace(/^(مجموعه|جروب|حلقه)\s+/, '');
+        let hits = groups.filter((g) => norm(g.name) === norm(r.group) || norm(g.name) === q);
+        if (!hits.length) hits = groups.filter((g) => norm(g.name).includes(q) || q.includes(norm(g.name)));
+        if (!hits.length) {
+            addMsg(groups.length ? `مش لاقي مجموعة اسمها «${r.group}». مجموعاتك:` : 'لسه مفيش مجموعات. اعمل مجموعة من صفحة المجموعات وبعدين قولّي أضيف مين.');
+            if (groups.length) chips(groups.slice(0, 8).map((g) => g.name), (t, c) => { c.remove(); proposal({ ...r, group: t }); });
+            return;
+        }
+        if (hits.length > 1) { addMsg('تقصد أنهي مجموعة؟'); chips(hits.slice(0, 6).map((g) => g.name), (t, c) => { c.remove(); proposal({ ...r, group: t }); }); return; }
+        const g = hits[0];
+        const ids = r.students.map((s) => s.id);
+        await api.setGroupMembers(g.id, ids, []);
+        changed('groups');
+        resultCard(`مجموعة ${g.name}`, [`✓ اتضاف: ${r.students.map((s) => s.name).join('، ')}`], {
+            links: [{ label: 'افتح المجموعة ←', go: () => { location.href = `group.html?id=${encodeURIComponent(g.id)}`; } }],
+            undo: async () => { await api.setGroupMembers(g.id, [], ids); return '↩ شيلتهم من المجموعة تاني'; }
+        });
+    },
+
+    async send_to_student(r) {
+        let url = ''; let gameTitle = '';
+        if (r.game) {
+            const found = await findGame(r.game);
+            if (!found) {
+                addMsg(`مش لاقي لعبة اسمها «${r.game}» في ألعابك ولا في ألعاب المدرسين.`);
+                chips(['افتح الألعاب ←'], () => { location.href = 'games.html'; });
+                if (!r.text) return;
+            } else {
+                const sh = await api.hub('game_share', { id: found.id });
+                url = `${location.origin}/play.html?g=${encodeURIComponent(sh.share_code)}`;
+                gameTitle = found.title;
+            }
+        }
+        const head = r.kind === 'homework' ? '📚 واجب' : '✉️ رسالة';
+        const body = [r.text ? `${head}: ${r.text}` : head, url ? `🎮 العب «${gameTitle}» من هنا: ${url}` : ''].filter(Boolean).join('\n');
+        if (r.all) {
+            const d = await api.studentPortal({ action: 'msg_send', to_all: true, body });
+            resultCard('اتبعتت لكل الطلاب', [`✓ ${body}`, 'هتظهر في صفحة كل طالب ومعاها تنبيه'], { undo: d && d.message && d.message.id ? async () => { await api.studentPortal({ action: 'msg_delete', msg_id: d.message.id }); return '↩ شيلت الرسالة'; } : null });
+            return;
+        }
+        const d = await api.studentPortal({ action: 'msg_send', student_id: r.student.id, body });
+        const mid = d && d.message && d.message.id;
+        let st = null;
+        try { const x = await api.getStudent(r.student.id); st = (x && (x.student || x.data || x)) || null; } catch (e) { /* تجاهل */ }
+        const ph = st && (st.guardian_phone || st.phone);
+        const links = [];
+        if (ph) {
+            const { whatsappUrl } = await import('./billing.js?v=96').catch(() => ({}));
+            const wa = typeof whatsappUrl === 'function' ? whatsappUrl(ph, body) : `https://wa.me/${String(ph).replace(/\D/g, '')}?text=${encodeURIComponent(body)}`;
+            links.push({ label: 'ابعته واتساب كمان 💬', go: () => { window.open(wa, '_blank', 'noopener'); } });
+        }
+        links.push(stuLink(r.student));
+        resultCard(r.kind === 'homework' ? `واجب ${r.student.name}` : `رسالة لـ ${r.student.name}`, [`✓ ${body}`, 'وصلت في صفحة الطالب ومعاها تنبيه (لو التنبيهات شغالة عنده)'], {
+            links,
+            undo: mid ? async () => { await api.studentPortal({ action: 'msg_delete', msg_id: mid }); return '↩ شيلت الرسالة من صفحة الطالب'; } : null
+        });
+    }
+};
+
+/** لعبة بالاسم: ألعاب المدرس الأول، وبعدين ألعاب المدرسين الجاهزة (بتتنسخ عنده) */
+async function findGame(name) {
+    const q = norm(name);
+    const pick = (list) => { const L = list || []; return L.find((g) => norm(g.title) === q) || L.find((g) => norm(g.title).includes(q) || q.includes(norm(g.title))); };
+    try { const mine = await api.hub('games_list'); const g = pick(mine && mine.games); if (g) return g; } catch (e) { /* تجاهل */ }
+    try {
+        const pub = await api.hub('games_public_list', { q: name });
+        const p = pick(pub && (pub.games || pub.items)) || ((pub && (pub.games || pub.items)) || [])[0];
+        if (p) { const c = await api.hub('game_copy', { public_id: p.id }); const g = (c && (c.game || c)) || null; if (g && g.id) return { id: g.id, title: g.title || p.title }; }
+    } catch (e) { /* تجاهل */ }
+    return null;
 }
+
+/** خطوات بالترتيب + زرار للمكان */
+function guide(r) {
+    const c = el('<div class="cp-card cp-guide"><h4></h4><ol></ol></div>');
+    c.querySelector('h4').textContent = r.title || 'الخطوات';
+    const ol = c.querySelector('ol');
+    (r.steps || []).forEach((s) => { const li = document.createElement('li'); li.textContent = s; ol.appendChild(li); });
+    if (r.tip) { const t = el('<div class="cp-tip"></div>'); t.textContent = `💡 ${r.tip}`; c.appendChild(t); }
+    addNode(c);
+    pushHist('model', `${r.title}: ${(r.steps || []).join(' ← ')}`.slice(0, 600));
+    if (r.page && r.page !== 'none') navButton(r.page);
+}
+
 async function openReport(r, fields) {
     try {
-        const [{ openLessonReport }, data] = await Promise.all([import('./report.js?v=95'), api.getStudent(r.student.id)]);
+        const [{ openLessonReport }, data] = await Promise.all([import('./report.js?v=96'), api.getStudent(r.student.id)]);
         const st = (data && (data.student || data.data || data)) || { id: r.student.id, name: r.student.name };
         if (!st.name) st.name = r.student.name;
         const [y, m, d] = String(r.date).split('-').map(Number);
@@ -574,32 +938,6 @@ async function openReport(r, fields) {
         addMsg('الحصة اتسجلت ✓ بس التقرير ماتفتحش. افتحه من صفحة الطالب.', 'err');
         chips(['افتح صفحة الطالب ←'], () => { location.href = `student.html?id=${encodeURIComponent(r.student.id)}`; });
     }
-}
-
-function proposePayment(r) {
-    const mode = r.student.billing_mode;
-    if (!mode || !['per_lesson', 'monthly', 'hourly'].includes(mode)) {
-        const t = mode
-            ? `${r.student.name} حسابه بنظام الباقات، فالدفعة بتتسجل بعدد الحصص من صفحة الطالب.`
-            : `لسه مافعّلتش نظام الدفع لـ ${r.student.name}. فعّله الأول من صفحة الطالب، وبعدها سجّل الدفعة.`;
-        addMsg(t); pushHist('model', t);
-        chips(['افتح حساب الطالب ←'], () => { location.href = `student.html?id=${encodeURIComponent(r.student.id)}#billing`; });
-        return;
-    }
-    const c = card('تسجيل دفعة', `<dl><dt>الطالب</dt><dd>${esc(r.student.name)}</dd>
-        <dt>المبلغ</dt><dd><input type="number" class="cp-f-amount" min="1" step="any" value="${esc(r.amount)}" style="width:8em;display:inline-block"> جنيه</dd>
-        <dt>ملاحظة</dt><dd><input type="text" class="cp-f-note" maxlength="200" value="${esc(r.note || '')}" placeholder="اختياري"></dd></dl>`, { confirm: 'سجّل الدفعة ✓' });
-    c.querySelector('.cp-ok').addEventListener('click', async () => {
-        const amount = Number(c.querySelector('.cp-f-amount').value);
-        if (!(amount > 0)) { addMsg('اكتب المبلغ صح', 'err'); return; }
-        lock(c, true);
-        try {
-            await api.hub('pay_add', { student_id: r.student.id, amount: String(amount), note: c.querySelector('.cp-f-note').value.trim() });
-            try { (window.dataLayer = window.dataLayer || []).push({ event: 'billing_action', action: 'pay_add', via: 'copilot' }); } catch (e) { /* تجاهل */ }
-        } catch (e) { lock(c, false); addMsg(`✗ ماتسجلتش: ${errText(e)}`, 'err'); return; }
-        try { sessionStorage.removeItem('tm_income_cache_v1'); api.clearBillingDueCache(); } catch (e) { /* تجاهل */ }
-        done(c, `✓ اتسجلت دفعة ${money(amount)} لـ ${r.student.name}`);
-    });
 }
 
 // ------------------------------------------------------------------ الصوت

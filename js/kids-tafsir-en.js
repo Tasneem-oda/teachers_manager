@@ -5,13 +5,13 @@
  *  Navigation by hash (#j=30&s=112) so Back works and a teacher can send a direct link. No login needed.
  *  Meanings: Saheeh International (api.alquran.cloud, cached on the device after the first visit).
  */
-import { KIDS, AYAHS } from './kids-tafsir-data.js?v=95';
-import { SURAH_EN, KIDS_EN, JUZ_NAMES_EN } from './kids-tafsir-en-data.js?v=95';
-import { CARDS } from './kids-cards-data.js?v=95';
-import { imgFor } from './kids-img.js?v=95';
-import { juzSurahs, juzOfSurah } from './kids-tafsir.js?v=95';
-import { surahText, surahTranslation } from './tafsir.js?v=95';
-import { withMyRef, captureRef, promoHtmlEn } from './promo-line.js?v=95';
+import { KIDS, AYAHS } from './kids-tafsir-data.js?v=96';
+import { SURAH_EN, KIDS_EN, JUZ_NAMES_EN } from './kids-tafsir-en-data.js?v=96';
+import { CARDS } from './kids-cards-data.js?v=96';
+import { imgFor } from './kids-img.js?v=96';
+import { juzSurahs, juzOfSurah } from './kids-tafsir.js?v=96';
+import { surahText, surahTranslation } from './tafsir.js?v=96';
+import { withMyRef, captureRef, promoHtmlEn } from './promo-line.js?v=96';
 captureRef();
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
