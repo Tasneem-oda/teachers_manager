@@ -11,14 +11,16 @@
  *  وأي أمر للتطبيق بيتكتب فيه (ضيف طالب/دفعة/مين مادفعش/جدولي…) بيتنفذ هنا (runInline).
  *  وبره الحصة: الطلبات التعليمية لطالب معيّن (أسئلة/تحضير/شرح) بتروح لمساعد الطالب بذاكرته (delegate).
  */
-import { api } from './api.js?v=96';
-import { CONFIG } from './config.js?v=96';
-import { icon } from './icons.js?v=96';
-import { ErrorHandler, uuidv4 } from './utils.js?v=96';
-import { track } from './track.js?v=96';
+import { api } from './api.js?v=97';
+import { CONFIG } from './config.js?v=97';
+import { icon } from './icons.js?v=97';
+import { ErrorHandler, uuidv4 } from './utils.js?v=97';
+import { track } from './track.js?v=97';
 
 const MAX_REC_MS = 60000;
 const HISTORY_KEY = 'tm_copilot_hist_v1';
+const CONV_KEY = 'tm_cp_conv_v1';            // v97: آخر محادثة (تكمّلها لو القفلة حصلت بالغلط)
+const CONV_TTL = 7 * 24 * 3600 * 1000;
 const SEEN_KEY = 'tm_copilot_seen';
 const SUBJECT_WORDS = [
     [/قران|قرآن|تحفيظ|تجويد/, 'quran'], [/انجليزي|إنجليزي|english/i, 'english'], [/عربي|نحو|لغه عربيه|لغة عربية/, 'arabic'],
@@ -106,6 +108,9 @@ function css() {
 .cp-mic.rec{background:#E53935;color:#fff;animation:cpPulse 1.2s infinite}@keyframes cpPulse{0%{box-shadow:0 0 0 0 rgba(229,57,53,.5)}100%{box-shadow:0 0 0 12px rgba(229,57,53,0)}}
 .cp-rec-bar{font-size:.8rem;color:#E53935;font-weight:700;padding:0 .3rem .3rem}
 .cp-hint{font-size:.78rem;color:#7A7287;text-align:center;margin:.2rem 0 0}
+.cp-sep{align-self:stretch;display:flex;align-items:center;justify-content:center;gap:.5rem;flex-wrap:wrap;font-size:.78rem;color:#7A7287;padding:.35rem 0;border-top:1px dashed #D9CCF5;margin-top:.2rem}
+.cp-sep-new{border:1px solid #D9CCF5;background:#fff;color:#5A33A8;border-radius:999px;padding:.2rem .65rem;font:inherit;font-size:.76rem;cursor:pointer}
+.cp-head .cp-x{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center}
 .cp-res .cp-lines{white-space:pre-line;font-size:.9rem;line-height:1.7;color:#1E5F3F}
 .cp-res .cp-acts{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.6rem}.cp-res .cp-acts .cp-chip{flex:0 0 auto}
 .cp-undo{border-color:#F3C9A8!important;color:#9A4A00!important}.cp-res.is-undone .cp-lines{text-decoration:line-through;opacity:.6}
@@ -148,11 +153,51 @@ function quotaText(q) {
     return `${q.left} من ${q.limit} النهارده`;
 }
 function setQuota(q) { if (!q) return; state.quota = q; const n = root && root.querySelector('.cp-q'); if (n) n.textContent = quotaText(q); }
+function convKey() {
+    try { const id = (JSON.parse(localStorage.getItem('user_profile') || 'null') || {}).id; return `${CONV_KEY}:${String(id || 'me').slice(0, 64)}`; } catch (e) { return CONV_KEY; }
+}
+/** حفظ المحادثة المعروضة + سياقها (نفس الجهاز ونفس الحساب بس) */
+function saveConv() {
+    if (state.inline || !root) return;
+    const b = root.querySelector('.cp-body');
+    if (!b) return;
+    try {
+        const kids = [...b.children].filter((n) => !n.matches('.cp-typing, .cp-working'));
+        if (!kids.length) return;
+        const html = kids.slice(-80).map((n) => n.outerHTML).join('');
+        localStorage.setItem(convKey(), JSON.stringify({ at: Date.now(), html: html.slice(-300000), history: state.history }));
+    } catch (e) { /* المساحة مليانة: مش مهم */ }
+}
+function loadConv() {
+    try {
+        const c = JSON.parse(localStorage.getItem(convKey()) || 'null');
+        if (c && c.html && Date.now() - (c.at || 0) < CONV_TTL) return c;
+    } catch (e) { /* تجاهل */ }
+    return null;
+}
+function clearConv() { try { localStorage.removeItem(convKey()); sessionStorage.removeItem(HISTORY_KEY); } catch (e) { /* تجاهل */ } }
+/** المحادثة المحفوظة بترجع نص وكروت بس (الأزرار القديمة بتتشال — اللي اتنفذ اتنفذ) */
+function cleanSaved(html) {
+    const t = document.createElement('template');
+    t.innerHTML = html;
+    t.content.querySelectorAll('script, iframe, object, embed, style, link, form, input, textarea, select, .cp-chips, .cp-typing, .cp-working, .cp-sep, button').forEach((n) => n.remove());
+    t.content.querySelectorAll('*').forEach((n) => {
+        [...n.attributes].forEach((a) => {
+            const v = String(a.value || '');
+            if (/^on/i.test(a.name) || (/^(src|href|srcset|style)$/i.test(a.name) && !(a.name === 'src' && /^assets\/assistant\/[\w.-]+$/.test(v)))) n.removeAttribute(a.name);
+        });
+    });
+    t.content.querySelectorAll('.cp-acts').forEach((n) => { if (!n.children.length) n.remove(); });
+    return t.innerHTML;
+}
 function pushHist(role, text) {
     state.history.push({ role, text: String(text || '').slice(0, 700) });
     state.history = state.history.slice(-6);
     try { sessionStorage.setItem(HISTORY_KEY, JSON.stringify(state.history)); } catch (e) { /* تجاهل */ }
+    saveConvSoon();
 }
+let saveT = null;
+function saveConvSoon() { clearTimeout(saveT); saveT = setTimeout(saveConv, 350); }
 
 export function mountCopilot() {
     if (document.querySelector('.cp-fab')) return;
@@ -162,7 +207,7 @@ export function mountCopilot() {
     if (LESSON_PAGES.test(page())) return;   // جوه الحصة: زرار المساعد بتاع الحصة هو نفس المساعد (مايبقاش فيه اتنين)
     let seen = false;
     try { seen = !!localStorage.getItem(SEEN_KEY); } catch (e) { /* تجاهل */ }
-    const fab = el(`<button type="button" class="cp-fab" aria-label="المساعد الذكي"><img class="cp-owl" src="${OWL}" alt="" width="38" height="38"><span>المساعد</span>${seen ? '' : '<i class="cp-new" aria-hidden="true"></i>'}</button>`);
+    const fab = el(`<button type="button" class="cp-fab tm-ai-btn" aria-label="المساعد الذكي"><img class="cp-owl" src="${OWL}" alt="" width="38" height="38"><span>المساعد</span>${seen ? '' : '<i class="cp-new" aria-hidden="true"></i>'}</button>`);
     fab.addEventListener('click', () => openCopilot());
     document.body.appendChild(fab);
 }
@@ -173,11 +218,13 @@ export function openCopilot(prefill = '') {
     state.open = true;
     try { localStorage.setItem(SEEN_KEY, '1'); } catch (e) { /* تجاهل */ }
     const dot = document.querySelector('.cp-fab .cp-new'); if (dot) dot.remove();
-    try { state.history = JSON.parse(sessionStorage.getItem(HISTORY_KEY) || '[]').slice(-6); } catch (e) { state.history = []; }
+    const saved = loadConv();
+    try { state.history = saved && Array.isArray(saved.history) ? saved.history.slice(-6) : JSON.parse(sessionStorage.getItem(HISTORY_KEY) || '[]').slice(-6); } catch (e) { state.history = []; }
     const canRec = !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
     root = el(`<div class="cp-panel" role="dialog" aria-modal="false" aria-label="المساعد الذكي">
         <div class="cp-head"><img class="cp-owl" src="${OWL}" alt="" width="34" height="34"><h3>المساعد الذكي</h3><span class="cp-q"></span>
-            <button type="button" class="cp-x" aria-label="قفل">${icon('x', { size: 18 })}</button></div>
+            <button type="button" class="cp-x cp-new-chat" aria-label="محادثة جديدة" title="محادثة جديدة">${icon('plus', { size: 18 })}</button>
+            <button type="button" class="cp-x cp-close" aria-label="قفل" title="قفل (المحادثة بتفضل محفوظة)">${icon('x', { size: 18 })}</button></div>
         <div class="cp-body" aria-live="polite"></div>
         <div class="cp-rec-bar" hidden></div>
         <div class="cp-foot">
@@ -187,7 +234,8 @@ export function openCopilot(prefill = '') {
         </div>
     </div>`);
     document.body.appendChild(root);
-    root.querySelector('.cp-x').addEventListener('click', closeCopilot);
+    root.querySelector('.cp-close').addEventListener('click', closeCopilot);
+    root.querySelector('.cp-new-chat').addEventListener('click', newChat);
     const input = root.querySelector('.cp-in');
     input.addEventListener('input', () => { input.style.height = 'auto'; input.style.height = Math.min(120, input.scrollHeight) + 'px'; });
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendText(); } });
@@ -195,14 +243,34 @@ export function openCopilot(prefill = '') {
     const mic = root.querySelector('.cp-mic');
     if (mic) mic.addEventListener('click', toggleRec);
     document.addEventListener('keydown', onEsc);
-    welcome();
+    state.inline = false; state.target = null;
+    if (saved) restoreConv(saved); else welcome();
+    try { new MutationObserver(saveConvSoon).observe(root.querySelector('.cp-body'), { childList: true, subtree: true, characterData: true }); } catch (e) { /* تجاهل */ }
     if (prefill) setInput(prefill);
     else setTimeout(() => { try { if (matchMedia('(min-width: 769px)').matches) input.focus(); } catch (e) { /* تجاهل */ } }, 50);
     try { track('copilot_opened', { page: page() }); } catch (e) { /* تجاهل */ }
     api.copilot({ mode: 'status' }).then((r) => setQuota(r && r.quota)).catch(() => { /* تجاهل */ });
 }
 function onEsc(e) { if (e.key === 'Escape' && state.open && !document.querySelector('.modal.active, .tm-sheet')) closeCopilot(); }
+function restoreConv(saved) {
+    const b = root.querySelector('.cp-body');
+    b.innerHTML = cleanSaved(saved.html);
+    const sep = el('<div class="cp-sep" role="note"><span>↑ آخر محادثة — كمّل من هنا</span><button type="button" class="cp-sep-new">ابدأ محادثة جديدة</button></div>');
+    sep.querySelector('button').addEventListener('click', newChat);
+    b.appendChild(sep);
+    scroll();
+}
+function newChat() {
+    if (state.busy) return;
+    clearConv();
+    state.history = [];
+    const b = root && root.querySelector('.cp-body');
+    if (b) b.innerHTML = '';
+    welcome();
+    try { root.querySelector('.cp-in').focus(); } catch (e) { /* تجاهل */ }
+}
 export function closeCopilot() {
+    saveConv();
     stopRec(true);
     state.open = false;
     document.removeEventListener('keydown', onEsc);
@@ -289,7 +357,7 @@ async function render(r) {
         addMsg(r.text || 'حصلت مشكلة، جرّب تاني.', 'err');
         if (r.code === 'PLAN_LIMIT_COPILOT' || r.code === 'COPILOT_DAILY') {
             const b = chips(['شوف الباقات 👑'], () => {
-                import('./plan.js?v=96').then((m) => m.openUpgrade({ code: 'PLAN_LIMIT_COPILOT', message: r.text })).catch(() => { location.href = 'subscription.html'; });
+                import('./plan.js?v=97').then((m) => m.openUpgrade({ code: 'PLAN_LIMIT_COPILOT', message: r.text })).catch(() => { location.href = 'subscription.html'; });
             });
             if (r.code === 'COPILOT_DAILY') b.remove();
         }
@@ -333,7 +401,7 @@ function navButton(key) {
     chips([`افتح ${label} ←`], () => go(key));
 }
 function go(key) {
-    if (key === 'income') { import('./income.js?v=96').then((m) => { closeCopilot(); m.openIncomeModal(new Date().getDate() <= 5 ? -1 : 0); }).catch(() => { location.href = 'dashboard.html'; }); return; }
+    if (key === 'income') { import('./income.js?v=97').then((m) => { closeCopilot(); m.openIncomeModal(new Date().getDate() <= 5 ? -1 : 0); }).catch(() => { location.href = 'dashboard.html'; }); return; }
     const url = PAGES[key];
     if (url) location.href = url;
 }
@@ -380,7 +448,7 @@ export async function runInline(text, { container, scroller, classes } = {}) {
 async function clientQuery(r) {
     const typing = addNode(el('<div class="cp-typing"><i></i><i></i><i></i></div>'));
     try {
-        const [{ computeBilling, buildReminder, parentPhone, openBulkReminders, openReminder }, due] = await Promise.all([import('./billing.js?v=96'), api.getBillingDue()]);
+        const [{ computeBilling, buildReminder, parentPhone, openBulkReminders, openReminder }, due] = await Promise.all([import('./billing.js?v=97'), api.getBillingDue()]);
         typing.remove();
         const list = ((due && due.students) || []).map((s) => ({
             student: { id: s.id, name: s.name, phone: s.phone, guardian_name: s.guardian_name, guardian_phone: s.guardian_phone, report_to: s.report_to },
@@ -627,7 +695,7 @@ const EXEC = {
             }
         }
         if (!occ) occ = ymd(new Date());
-        const { saveWithConflictCheck } = await import('./groups-utils.js?v=96');
+        const { saveWithConflictCheck } = await import('./groups-utils.js?v=97');
         const res = await saveWithConflictCheck((force) => api.postponeLesson({ student_id: r.student.id, schedule_id: row ? row.id : undefined, occ_date: occ, occ_time: row ? sch2(row.start_time) : undefined, new_date: r.new_date, new_time: r.new_time, mode: 'once', note: r.note || '', force }));
         if (!res) { addMsg('تمام، ماأجّلتش 👍'); return; }
         if (res.invalid) throw { error: { message: 'مقدرتش ألاقي الحصة دي في الجدول. قولّي يومها بالظبط.' } };
@@ -828,7 +896,7 @@ const EXEC = {
     },
 
     async set_student_status(r) {
-        const { setStudentStatus } = await import('./student-actions.js?v=96');
+        const { setStudentStatus } = await import('./student-actions.js?v=97');
         const before = r.student.status || 'active';
         const ok = await setStudentStatus({ id: r.student.id, name: r.student.name }, r.status);
         if (!ok) throw { error: { message: 'ماتغيرتش الحالة' } };
@@ -889,7 +957,7 @@ const EXEC = {
         const ph = st && (st.guardian_phone || st.phone);
         const links = [];
         if (ph) {
-            const { whatsappUrl } = await import('./billing.js?v=96').catch(() => ({}));
+            const { whatsappUrl } = await import('./billing.js?v=97').catch(() => ({}));
             const wa = typeof whatsappUrl === 'function' ? whatsappUrl(ph, body) : `https://wa.me/${String(ph).replace(/\D/g, '')}?text=${encodeURIComponent(body)}`;
             links.push({ label: 'ابعته واتساب كمان 💬', go: () => { window.open(wa, '_blank', 'noopener'); } });
         }
@@ -928,7 +996,7 @@ function guide(r) {
 
 async function openReport(r, fields) {
     try {
-        const [{ openLessonReport }, data] = await Promise.all([import('./report.js?v=96'), api.getStudent(r.student.id)]);
+        const [{ openLessonReport }, data] = await Promise.all([import('./report.js?v=97'), api.getStudent(r.student.id)]);
         const st = (data && (data.student || data.data || data)) || { id: r.student.id, name: r.student.name };
         if (!st.name) st.name = r.student.name;
         const [y, m, d] = String(r.date).split('-').map(Number);

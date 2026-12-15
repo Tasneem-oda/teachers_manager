@@ -3,9 +3,9 @@
  * (أسماء المواد، التقييمات بالعربي، التواريخ النسبية، أقرب موعد قادم، مسودة الحصة)
  */
 
-import { Formatters } from './utils.js?v=96';
-import { appParts, clockOffset } from './server-time.js?v=96';
-import { subjectRatingLabels } from './lesson-subject.js?v=96';
+import { Formatters } from './utils.js?v=97';
+import { appParts, clockOffset } from './server-time.js?v=97';
+import { subjectRatingLabels } from './lesson-subject.js?v=97';
 
 export const SUBJECTS = {
     quran: 'القرآن الكريم',

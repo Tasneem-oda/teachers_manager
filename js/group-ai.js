@@ -12,10 +12,10 @@
  *   getContext() => { mode, elapsed_min, present_count, absent_names, lesson_content, homework, next_assignment, notes, prev_homework }
  *   onUse(field, text) => بيتنادى لما المدرس يضغط "حطه في …" (field: content | homework | next)
  */
-import { api } from './api.js?v=96';
-import { ErrorHandler } from './utils.js?v=96';
-import { icon } from './icons.js?v=96';
-import { renderMarkdown } from './md-lite.js?v=96';
+import { api } from './api.js?v=97';
+import { ErrorHandler } from './utils.js?v=97';
+import { icon } from './icons.js?v=97';
+import { renderMarkdown } from './md-lite.js?v=97';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -28,7 +28,7 @@ const STYLE = `
   .ga-card{height:100%;max-width:none;border-radius:0;box-shadow:8px 0 30px rgba(41,37,45,.16);border-inline-start:1px solid var(--border)}
   body.ga-docked .main-content{margin-left:420px}
 }
-.ga-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.85rem 1rem;background:linear-gradient(135deg,#4B3A5A 0%,#7A6B83 100%);color:#fff;flex-shrink:0}
+.ga-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.85rem 1rem;background:linear-gradient(135deg,#6C3FC5 0%,#9B5DE5 100%);color:#fff;flex-shrink:0}
 .ga-head h3{margin:0;font-size:1rem;color:#fff}
 .ga-head p{margin:.1rem 0 0;font-size:.78rem;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ga-title{display:flex;align-items:center;gap:.6rem;min-width:0}
@@ -42,7 +42,7 @@ const STYLE = `
 .ga-welcome{text-align:center;color:var(--text-secondary);font-size:.86rem;padding:.6rem .4rem;line-height:1.8}
 .ga-welcome b{color:var(--text-primary)}
 .ga-b{max-width:88%;padding:.6rem .85rem;border-radius:14px;font-size:.92rem;line-height:1.65;word-break:break-word}
-.ga-b.user{align-self:flex-end;background:var(--primary,#4B3A5A);color:#fff;border-bottom-left-radius:4px;white-space:pre-wrap}
+.ga-b.user{align-self:flex-end;background:#6C3FC5;color:#fff;border-bottom-left-radius:4px;white-space:pre-wrap}
 .ga-b.assistant{align-self:flex-start;background:#fff;border:1px solid var(--border);color:var(--text-primary);border-bottom-right-radius:4px}
 .ga-b.assistant p{margin:0 0 .45em}.ga-b.assistant p:last-child{margin-bottom:0}
 .ga-b.assistant ul,.ga-b.assistant ol{margin:.15em 0 .5em;padding-inline-start:1.3em}
@@ -232,7 +232,7 @@ export function mountGroupAi({ groupId, groupName = '', getContext = () => ({}),
         grow();
         // v92: نفس «المساعد الذكي» بيعمل أوامر البرنامج كمان (ضيف طالب/دفعة/مين مادفعش/جدولي…) في نفس الشات
         try {
-            const cp = await import('./copilot.js?v=96');
+            const cp = await import('./copilot.js?v=97');
             if (cp.isAppIntent(message) && (await cp.runInline(message, { container: msgs, classes: { me: 'ga-b user', bot: 'ga-b assistant', err: 'ga-b error' } })) !== 'delegate') {
                 busy = false;
                 sendBtn.disabled = false;

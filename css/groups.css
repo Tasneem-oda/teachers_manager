@@ -179,7 +179,7 @@
 .gl-live.ph-soon .gl-live-main small { color: #F4D58A; }
 .gl-live.ph-over .gl-live-main small { color: #FFB4B4; }
 .gl-live.ph-over .gl-live-dot { background: #FF8A8A; animation: none; }
-.gl-live-ai { background: #C59A4A !important; color: #2E2140 !important; border: 0 !important; font-weight: 800; min-height: 40px; display: inline-flex; align-items: center; gap: 0.3rem; }
+.gl-live-ai { border: 0 !important; font-weight: 800; min-height: 40px; display: inline-flex; align-items: center; gap: 0.3rem; }
 .gl-live-bar { position: absolute; left: 14px; right: 14px; bottom: 5px; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
 .gl-live-bar span { display: block; height: 100%; width: 0; background: #3DDC84; transition: width 0.8s linear; }
 .gl-live.ph-soon .gl-live-bar span { background: #F4D58A; }
@@ -283,5 +283,5 @@
     .gl-live-main b { font-size: 1.15rem; }
     .gl-live-link { font-size: 0; padding: 0 0.55rem !important; min-width: 40px; justify-content: center; }
     .gl-live-link svg { width: 18px; height: 18px; }
-    .gl-live-ai { padding: 0 0.6rem !important; font-size: 0.85rem; }
+    .gl-live-ai { padding: 0 0.7rem 0 0.25rem !important; font-size: 0.85rem; }
 }

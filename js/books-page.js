@@ -11,21 +11,21 @@
  *   - رفع كتاب جديد ومعالجته في المتصفح مع نسبة تقدّم حقيقية، إعادة المعالجة، إدارة الوصول، و"اسأل كتبك"
  */
 
-import { CONFIG } from './config.js?v=96';
-import { Auth } from './auth.js?v=96';
-import { renderSidebar, renderTopHeader } from './sidebar.js?v=96';
-import { icon } from './icons.js?v=96';
-import { openMushafTab } from './mushaf-link.js?v=96';
-import { catVisible, subjectsLine, isQuranTeacher } from './subjects.js?v=96';
-import { api } from './api.js?v=96';
-import { APP_TZ } from './server-time.js?v=96';
-import { ErrorHandler, Formatters } from './utils.js?v=96';
-import { detectFileType, processBook } from './book-processor.js?v=96';
-import { openBookViewer, needsAnalysis } from './book-viewer.js?v=96';
-import { renderMarkdown, extractCitationNumbers } from './md-lite.js?v=96';
-import { CATS, catOf, guessCategory, FOLDER_COLORS, folderColor, FOLDER_ICONS, FOLDER_SUGGESTIONS } from './lib-meta.js?v=96';
-import * as Drive from './gdrive.js?v=96';
-import { track } from './track.js?v=96';
+import { CONFIG } from './config.js?v=97';
+import { Auth } from './auth.js?v=97';
+import { renderSidebar, renderTopHeader } from './sidebar.js?v=97';
+import { icon } from './icons.js?v=97';
+import { openMushafTab } from './mushaf-link.js?v=97';
+import { catVisible, subjectsLine, isQuranTeacher } from './subjects.js?v=97';
+import { api } from './api.js?v=97';
+import { APP_TZ } from './server-time.js?v=97';
+import { ErrorHandler, Formatters } from './utils.js?v=97';
+import { detectFileType, processBook } from './book-processor.js?v=97';
+import { openBookViewer, needsAnalysis } from './book-viewer.js?v=97';
+import { renderMarkdown, extractCitationNumbers } from './md-lite.js?v=97';
+import { CATS, catOf, guessCategory, FOLDER_COLORS, folderColor, FOLDER_ICONS, FOLDER_SUGGESTIONS } from './lib-meta.js?v=97';
+import * as Drive from './gdrive.js?v=97';
+import { track } from './track.js?v=97';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => Formatters.escapeHtml(String(s == null ? '' : s));
@@ -1695,7 +1695,7 @@ export function initBooksPage() {
     })();
 
     // v36: «مكتبتي» في الاحترافية بس: في البداية الكتب القديمة بتفضل موجودة وتتفتح، بس الرفع والإضافة مقفولين
-    import('./plan.js?v=96').then(({ getTier }) => getTier()).then((tier) => {
+    import('./plan.js?v=97').then(({ getTier }) => getTier()).then((tier) => {
         if (tier !== 'starter') return;
         const sec = document.getElementById('books-section');
         if (!sec || document.getElementById('lib-plan-note')) return;

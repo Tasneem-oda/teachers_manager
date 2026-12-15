@@ -706,3 +706,12 @@ a.header-help { text-decoration: none; }
     .sidebar-nav a { min-height: 56px; justify-content: center; padding-inline: 0.05rem; }
     .sidebar-nav a .label { font-size: 11px; overflow: visible; text-overflow: clip; letter-spacing: 0; }
 }
+
+/* v97: كل زراير «المساعد الذكي» في البرنامج بنفس الشكل واللون (البومة + بنفسجي المساعد) */
+.tm-ai-btn{display:inline-flex!important;align-items:center;justify-content:center;gap:.4rem;min-height:40px;padding:0 .95rem 0 .3rem!important;border:0!important;border-radius:999px!important;background:linear-gradient(135deg,#6C3FC5,#9B5DE5)!important;color:#fff!important;font:inherit;font-weight:800!important;font-size:.88rem!important;line-height:1.2;box-shadow:0 6px 16px rgba(108,63,197,.28);cursor:pointer;text-decoration:none!important;white-space:nowrap;transition:transform .15s,filter .15s}
+.tm-ai-btn:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.tm-ai-btn:focus-visible{outline:3px solid #FFD166;outline-offset:2px}
+.tm-ai-btn img{width:30px!important;height:30px!important;border-radius:50%;background:#fff;object-fit:contain;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.6);margin:0!important}
+.tm-ai-btn.tm-ai-icon{width:42px;height:42px;min-height:42px;padding:0!important;flex:none}
+.tm-ai-btn.tm-ai-icon img{width:32px!important;height:32px!important}
+.tm-ai-btn[hidden]{display:none!important}
