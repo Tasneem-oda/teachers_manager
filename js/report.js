@@ -5,13 +5,13 @@
  * الحضور والغياب، مستوى الحفظ/التلاوة/المراجعة، الواجبات، اللي خلصناه، والخطة الجاية.
  */
 
-import { ErrorHandler } from './utils.js?v=93';
-import { icon } from './icons.js?v=93';
-import { lessonDay, ratingFieldLabels, ratingLabel, normalizeLesson } from './lesson-utils.js?v=93';
-import { openReportImage } from './report-image.js?v=93';
-import { whatsappUrl, recipientChooser, lessonsText, hoursText, money, noPhoneHint, phoneNeedsFix } from './billing.js?v=93';
-import { CONFIG } from './config.js?v=93';
-import { lessonSubject } from './lesson-subject.js?v=93';
+import { ErrorHandler } from './utils.js?v=94';
+import { icon } from './icons.js?v=94';
+import { lessonDay, ratingFieldLabels, ratingLabel, normalizeLesson } from './lesson-utils.js?v=94';
+import { openReportImage } from './report-image.js?v=94';
+import { whatsappUrl, recipientChooser, lessonsText, hoursText, money, noPhoneHint, phoneNeedsFix } from './billing.js?v=94';
+import { CONFIG } from './config.js?v=94';
+import { lessonSubject } from './lesson-subject.js?v=94';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -36,7 +36,7 @@ export async function studentPortalUrl(studentId) {
     const ssKey = `tm_slink_${id}`;
     try { const c = sessionStorage.getItem(ssKey); if (c) { linkMem.set(id, c); return c; } } catch (e) { /* تجاهل */ }
     const p = (async () => {
-        const [{ api }, { linkUrl }] = await Promise.all([import('./api.js?v=93'), import('./student-link.js?v=93')]);
+        const [{ api }, { linkUrl }] = await Promise.all([import('./api.js?v=94'), import('./student-link.js?v=94')]);
         const d = await api.studentPortal({ action: 'link', student_id: id });
         const tok = d && d.link;
         if (!tok || !/^[0-9a-z]{16,64}$/i.test(String(tok))) throw new Error('no link');
@@ -333,6 +333,36 @@ function getRefCode() {
  * v33: سطر الباقة الحالية (تم كام / فاضل كام في الباقة دي، مش إجمالي حصص الطالب)
  * @param {object} view نتيجة computeBilling "بعد الحصة دي"
  */
+/**
+ * v94: رقم الحصة جوه الباقة الحالية (للأنظمة بالباقات: مدفوع مقدمًا / الدفع كل عدد حصص).
+ * view = حالة الحساب «بعد» الحصة دي. الرقم بيرجع 1 أول ما الباقة الجديدة تتدفع.
+ * باقة خلصت ولسه مادفعش: الرقم بيكمّل (9، 10…) لحد ما تتدفع، وساعتها الحصص دي بتتحسب من الباقة الجديدة.
+ * بيرجّع { n, size, over } أو null لو الطالب مش على نظام باقات.
+ */
+export function packageLessonNumber(view) {
+    if (!view || !view.enabled || view.money || !['prepaid', 'postpaid'].includes(view.mode)) return null;
+    const size = Math.max(1, Number(view.size) || 1);
+    const bal = Number(view.balance) || 0;
+    if (bal >= 0) {
+        // مدفوع مقدمًا (حتى لو أكتر من باقة): مكان الحصة في الباقة اللي شغالين فيها
+        const r = bal % size;
+        return { n: r === 0 ? size : size - r, size, over: false };
+    }
+    const owed = -bal;
+    if (view.mode === 'postpaid') {
+        // الدفع كل عدد حصص: الحصص المستحقة من آخر دفعة
+        return { n: owed, size, over: owed > size };
+    }
+    return { n: size + owed, size, over: true };
+}
+function lessonNumberLine(num, billing) {
+    const p = packageLessonNumber(billing);
+    if (p) return p.over
+        ? `🔢 رقم الحصة: ${p.n} (الباقة ${p.size} ${p.size > 10 ? 'حصة' : 'حصص'} خلصت)`
+        : `🔢 رقم الحصة: ${p.n} من ${p.size} في الباقة الحالية`;
+    return num ? `🔢 رقم الحصة: ${num}` : '';
+}
+
 export function packageLine(view) {
     if (!view || !view.enabled) return '';
     // v34: الأنظمة بالفلوس
@@ -373,7 +403,8 @@ export function buildLessonReport(student, f, { date = new Date(), note = '', si
     const lines = ['السلام عليكم 🌸', `📋 تقرير حصة ${name}${groupName ? ` — ${groupName}` : ''}`];
     const num = Number(lessonNumber) > 0 ? Number(lessonNumber) : null;
     const gnum = Number(groupSessionNumber) > 0 ? Number(groupSessionNumber) : null;
-    if (num) lines.push(`🔢 رقم الحصة: ${num}${gnum && gnum !== num ? ` (حصة المجموعة رقم ${gnum})` : ''}`);
+    const numLine = lessonNumberLine(num, billing);
+    if (numLine) lines.push(`${numLine}${gnum && gnum !== num ? ` (حصة المجموعة رقم ${gnum})` : ''}`);
     else if (gnum) lines.push(`🔢 حصة المجموعة رقم ${gnum}`);
     const day = fullDate(date);
     if (day) lines.push(`📅 التاريخ: ${day}`);
