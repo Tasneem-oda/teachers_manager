@@ -12,7 +12,7 @@
  *  4) بنبلّغ السيرفر بالحالة (مرة كل يوم أو لما تتغير) ← تقدري تشوفي مين الإشعارات مش واصلاله
  *     من teachers_manager.push_problems قبل ما يشتكي.
  */
-import { api } from './api.js?v=102';
+import { api } from './api.js?v=103';
 
 const REPORT_KEY = 'tm_push_report_v1';
 const BANNER_KEY = 'tm_push_fix_off';
@@ -352,7 +352,7 @@ export async function confirmTestNotification() {
             <button type="button" class="btn btn-secondary" data-no style="flex:1;min-height:46px">ماظهرش</button></div>` : ''}</div>`;
         document.body.appendChild(m);
         const close = () => m.remove();
-        const report = (shown) => { import('./track.js?v=102').then((t) => t.track('push_test_result', { shown, platform: p.label })).catch(() => { /* تجاهل */ }); };
+        const report = (shown) => { import('./track.js?v=103').then((t) => t.track('push_test_result', { shown, platform: p.label })).catch(() => { /* تجاهل */ }); };
         m.querySelector('.ph-close').addEventListener('click', close);
         const yes = m.querySelector('[data-yes]');
         if (yes) yes.addEventListener('click', () => { report(true); try { localStorage.setItem('tm_push_test_ok', String(Date.now())); } catch (e) { /* تجاهل */ } close(); });
