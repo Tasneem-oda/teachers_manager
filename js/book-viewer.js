@@ -10,15 +10,15 @@
  * + زر شات صغير بيفتح نافذة أسئلة عن الكتاب ده بالذات، والاستشهادات فيها بتفتح مكانها هنا.
  */
 
-import { icon } from './icons.js?v=104';
-import { cleanMsg, ErrorHandler } from './utils.js?v=104';
-import { openMushafTab } from './mushaf-link.js?v=104';
-import { isQuranTeacher } from './subjects.js?v=104';
-import { loadPdfJs, pdfDocumentParams, loadDocxPreview, loadPptxPreview, loadJsZip, repairPdfBytes } from './book-libs.js?v=104';
-import { detectDir } from './book-chunker.js?v=104';
-import { BookChat } from './book-chat.js?v=104';
-import { PresentTools } from './present-tools.js?v=104';
-import { needsAnalysis } from './lib-meta.js?v=104';
+import { icon } from './icons.js?v=105';
+import { cleanMsg, ErrorHandler } from './utils.js?v=105';
+import { openMushafTab } from './mushaf-link.js?v=105';
+import { isQuranTeacher } from './subjects.js?v=105';
+import { loadPdfJs, pdfDocumentParams, loadDocxPreview, loadPptxPreview, loadJsZip, repairPdfBytes } from './book-libs.js?v=105';
+import { detectDir } from './book-chunker.js?v=105';
+import { BookChat } from './book-chat.js?v=105';
+import { PresentTools } from './present-tools.js?v=105';
+import { needsAnalysis } from './lib-meta.js?v=105';
 
 const ZOOM_STEPS = [0.5, 0.67, 0.8, 1, 1.25, 1.5, 2, 2.5, 3];
 const TYPE_LABEL = { pdf: 'PDF', docx: 'Word', pptx: 'PowerPoint', txt: 'نص', image: 'صورة' };
@@ -196,7 +196,7 @@ export class BookViewer {
         if (this._gameLoading) return;
         this._gameLoading = true;
         try {
-            const { openBookGame } = await import('./book-game.js?v=104');
+            const { openBookGame } = await import('./book-game.js?v=105');
             if (this.closed) return;
             const canAnalyze = typeof window.__tmAnalyzeBook === 'function';
             openBookGame(this.book, {

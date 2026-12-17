@@ -6,7 +6,7 @@
  *  This is static content written for the app (no outside text is reproduced).
  *  v104: helpers moved to tajweed-html.js (shared with the French books in tajweed-fr-data.js — same chapter ids).
  */
-import { A, exs, letters, tip, signs } from './tajweed-html.js?v=104';
+import { A, exs, letters, tip, signs } from './tajweed-html.js?v=105';
 
 export const BOOKS = [
     {
