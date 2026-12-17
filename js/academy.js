@@ -6,12 +6,12 @@
  *  - مدرس تبع أكاديمية: حالة اشتراكه مع الأكاديمية وزرار الخروج.
  * كل الصلاحيات بتتأكد في السيرفر (tm_academy_api) — الواجهة بتخبّي بس اللي مش مسموح.
  */
-import { api } from './api.js?v=102';
-import { Formatters, ErrorHandler, tmConfirm, cleanMsg } from './utils.js?v=102';
-import { icon } from './icons.js?v=102';
-import { waUrl } from './pricing.js?v=102';
-import { linkUrl } from './student-link.js?v=102';
-import { writeAcademy, refreshAcademy, isManagerRole } from './academy-nav.js?v=102';
+import { api } from './api.js?v=105';
+import { Formatters, ErrorHandler, tmConfirm, cleanMsg } from './utils.js?v=105';
+import { icon } from './icons.js?v=105';
+import { waUrl } from './pricing.js?v=105';
+import { linkUrl } from './student-link.js?v=105';
+import { writeAcademy, refreshAcademy, isManagerRole } from './academy-nav.js?v=105';
 
 const esc = Formatters.escapeHtml;
 const JOIN_KEY = 'tm_acad_join';
@@ -222,6 +222,12 @@ function statusCard() {
     const a = S.ov.academy;
     const teachers = S.ov.members.filter((m) => m.role === 'teacher' || m.role === 'owner').length;
     if (a.status === 'active' && a.paid_until && new Date(a.paid_until) > new Date()) {
+        // v103: عدد المدرسين زاد عن المتفق عليه
+        if (a.seats && teachers > a.seats) {
+            const m2 = `السلام عليكم، أكاديمية «${a.name}» فيها دلوقتي ${teachers} مدرس والاشتراك لـ ${a.seats}. عايزة أزوّد العدد.`;
+            return `<div class="acad-status wait">${icon('warning', { size: 18 })}<span>عندكم ${teachers} مدرس والاشتراك لـ ${a.seats} بس — مدرسين جداد مش هيقدروا ينضموا لحد ما العدد يزيد.</span>
+                ${isOwner() ? `<a class="btn btn-sm" target="_blank" rel="noopener" href="${esc(waUrl(m2))}">زوّد العدد</a>` : ''}</div>`;
+        }
         return `<div class="acad-status ok">${icon('checkCircle', { size: 18 })}<span>مفعّلة لحد <b>${esc(fmtDate(a.paid_until))}</b> — ${teachers}${a.seats ? ` من ${a.seats}` : ''} مدرس</span></div>`;
     }
     const msg = `السلام عليكم، عايزة أفعّل أكاديمية «${a.name}» على Teachers Manager. عدد المدرسين: ${Math.max(teachers, 1)}`;

@@ -1,14 +1,14 @@
 /**
  * games-page.js — v33: صفحة "ألعاب الحصة"
  */
-import { Auth } from './auth.js?v=102';
-import { renderSidebar, renderTopHeader } from './sidebar.js?v=102';
-import { api } from './api.js?v=102';
-import { ErrorHandler } from './utils.js?v=102';
-import { setupGamesUi, ensureUiCss, mountQuranBuilder, packsHtml, packGame, openEditor, shareGame, openGame, TEMPLATES, templateOf, modal } from './games/ui.js?v=102';
-import { gi } from './games/gicons.js?v=102';
-import { CONFIG } from './config.js?v=102';
-import { catVisible, subjectsLine } from './subjects.js?v=102';
+import { Auth } from './auth.js?v=105';
+import { renderSidebar, renderTopHeader } from './sidebar.js?v=105';
+import { api } from './api.js?v=105';
+import { ErrorHandler } from './utils.js?v=105';
+import { setupGamesUi, ensureUiCss, mountQuranBuilder, packsHtml, packGame, openEditor, shareGame, openGame, TEMPLATES, templateOf, modal } from './games/ui.js?v=105';
+import { gi } from './games/gicons.js?v=105';
+import { CONFIG } from './config.js?v=105';
+import { catVisible, subjectsLine } from './subjects.js?v=105';
 
 // v46: ألعاب مميزة (زي ألعاب «نور البيان») بتظهر الأول
 const FEAT_TITLES = (CONFIG.GAMES && CONFIG.GAMES.FEATURED_TITLES) || [];
@@ -55,6 +55,38 @@ export function initGamesPage() {
     }
 
     mountQuranBuilder($('quran-builder'), { onPlay: play, onSave: saveGame });
+
+    // ------------------------------------------------------------ v104: لعبة من كتاب في «مكتبتي»
+    async function mountBookGames() {
+        const box = $('book-game-builder');
+        let books = [];
+        try {
+            const r = await api.listBooks();
+            books = ((r && r.books) || []).filter((b) => b && b.id && b.status === 'ready');
+        } catch (err) {
+            box.innerHTML = '<p class="gx-help">مقدرناش نجيب كتبك دلوقتي. اتأكد من النت وافتح الصفحة تاني.</p>';
+            return;
+        }
+        if (!books.length) {
+            box.innerHTML = `<p class="gx-help">ارفع كتاب أو مذكرة (PDF أو Word أو PowerPoint) في «مكتبتي»، وبعدها تقدر تعمل منه لعبة بضغطة واحدة.</p>
+                <div class="gx-actions"><a class="btn btn-primary" href="books.html?upload=1">ارفع كتاب</a></div>`;
+            return;
+        }
+        let last = ''; try { last = localStorage.getItem('tm_book_game_last') || ''; } catch (e) { /* تجاهل */ }
+        box.innerHTML = `<div class="gx-row"><div class="form-group"><label for="bg-book">الكتاب</label><select id="bg-book">${books.map((b) => `<option value="${esc(b.id)}" ${b.id === last ? 'selected' : ''}>${esc(b.title || 'كتاب')}</option>`).join('')}</select></div></div>
+            <p class="gx-help">المساعد بيقرا الكتاب ويعمل أسئلة وجمل صح وغلط ومصطلحات، وتختار شكل اللعبة (اختيار من متعدد، صح ولا غلط، وصّل، بطاقات). كل لعبة جديدة بتتحسب طلب واحد من طلبات المساعد اليومية.</p>
+            <div class="gx-actions"><button type="button" class="btn btn-primary" id="bg-make">${gi('sparkle', { tile: false, size: 16 })} اعمل اللعبة</button></div>`;
+        $('bg-make').addEventListener('click', async () => {
+            const book = books.find((b) => b.id === $('bg-book').value);
+            if (!book) return;
+            try { localStorage.setItem('tm_book_game_last', book.id); } catch (e) { /* تجاهل */ }
+            try {
+                const [{ openBookGame }, { needsAnalysis }] = await Promise.all([import('./book-game.js?v=105'), import('./lib-meta.js?v=105')]);
+                openBookGame(book, { api, needsAnalysis: needsAnalysis(book), onSaved: (g) => { games.unshift(g); renderMine(); } });
+                track('book_game_open', { from: 'games' });
+            } catch (err) { ErrorHandler.showError('مقدرناش نفتح الألعاب. اتأكد من النت وجرّب تاني.'); }
+        });
+    }
 
     const renderPacks = () => { $('packs').innerHTML = packsHtml(packCat, catVisible); };
     renderPacks();
@@ -239,6 +271,7 @@ export function initGamesPage() {
         catch (err) { if (err && (err.status === 404 || (err.error && err.error.code === 'DB_ERROR'))) hubOk = false; }
         $('btn-new-game').hidden = !hubOk;
         renderMine();
+        mountBookGames();
         await loadPublic();
         if (location.hash === '#public') document.getElementById('public').scrollIntoView({ behavior: 'smooth', block: 'start' });
     })();

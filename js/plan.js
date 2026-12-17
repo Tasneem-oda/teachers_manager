@@ -6,10 +6,10 @@
  *  - نافذة الترقية لما السيرفر يرفض (حدث tm:plan-limit من utils.js)
  *  - علامة «الاحترافية» على المزايا المقفولة في باقة البداية، والضغط عليها بيفتح نافذة الترقية على طول
  */
-import { CONFIG } from './config.js?v=102';
-import { icon } from './icons.js?v=102';
-import { priceFor, subscribeMessage, waUrl } from './pricing.js?v=102';
-import { track } from './track.js?v=102';
+import { CONFIG } from './config.js?v=105';
+import { icon } from './icons.js?v=105';
+import { priceFor, subscribeMessage, waUrl } from './pricing.js?v=105';
+import { track } from './track.js?v=105';
 
 // لازم تطابق LIMITS في workflow plan-gate (عقدة Decide & Forward)
 export const PLAN_LIMITS = { starter: { students: 10, ai: 10 }, pro: { students: null, ai: 40 } };
@@ -30,7 +30,7 @@ export function tierFrom(sub) {
 
 export async function getTier() {
     try {
-        const { getSubscriptionCached } = await import('./sidebar.js?v=102');
+        const { getSubscriptionCached } = await import('./sidebar.js?v=105');
         const tier = tierFrom(await getSubscriptionCached());
         try { localStorage.setItem('tm_tier', tier); } catch (e) { /* تجاهل */ }
         return tier;

@@ -70,8 +70,8 @@
 .bv .bv-tools::-webkit-scrollbar { display: none; }
 .bv .bv-tools > * { flex-shrink: 0; }
 @media (max-width: 1180px) {
-    .bv .pt-toggle span, .bv .bv-chat-btn span, .bv .bv-mode span, .bv .bv-multi-t, .bv .lb-log-btn span { display: none; }
-    .bv .bv-chat-btn { padding: 0 .6rem; }
+    .bv .pt-toggle span, .bv .bv-chat-btn span, .bv .bv-game-btn span, .bv .bv-mode span, .bv .bv-multi-t, .bv .lb-log-btn span { display: none; }
+    .bv .bv-chat-btn, .bv .bv-game-btn { padding: 0 .6rem; }
 }
 
 /* ------------------------------------------------ التبويبات (أكتر من كتاب): فوق الهيدر دايمًا، حتى والأدوات مفتوحة */
@@ -113,7 +113,7 @@
 .bv.bv-split .bv-title p { display: none; }
 .bv.bv-split .bv-tools { flex: 0 1 auto; margin-inline-start: auto; gap: .35rem; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .bv.bv-split .bv-tools::-webkit-scrollbar { display: none; }
-.bv.bv-split .pt-toggle span, .bv.bv-split .bv-chat-btn span, .bv.bv-split .bv-mode span, .bv.bv-split .bv-multi-t, .bv.bv-split .lb-log-btn span { display: none; }
+.bv.bv-split .pt-toggle span, .bv.bv-split .bv-chat-btn span, .bv.bv-split .bv-game-btn span, .bv.bv-split .bv-mode span, .bv.bv-split .bv-multi-t, .bv.bv-split .lb-log-btn span { display: none; }
 .bv.bv-split .bv-chat-btn { padding: 0 .6rem; }
 .bv.bv-split .bv-zoom-label { min-width: 42px; }
 @media (max-width: 1279px) { .bv.bv-split .bv-zoom-label, .bv.bv-split [data-act="newtab"] { display: none; } .bv.bv-split .bv-tools { gap: .3rem; } }
