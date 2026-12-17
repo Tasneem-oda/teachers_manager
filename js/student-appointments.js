@@ -11,11 +11,11 @@
  * من غير أي تعديل أو إضافة على أي workflow في n8n.
  */
 
-import { api } from './api.js?v=105';
-import { ErrorHandler, Formatters, uuidv4, askChoice } from './utils.js?v=105';
-import { icon } from './icons.js?v=105';
-import { mountTimePicker, refreshTimePicker, mountDayChips, weekIndex } from './form-widgets.js?v=105';
-import { parseDate, isoDate } from './calendar-utils.js?v=105';
+import { api } from './api.js?v=106';
+import { ErrorHandler, Formatters, uuidv4, askChoice } from './utils.js?v=106';
+import { icon } from './icons.js?v=106';
+import { mountTimePicker, refreshTimePicker, mountDayChips, weekIndex } from './form-widgets.js?v=106';
+import { parseDate, isoDate } from './calendar-utils.js?v=106';
 
 const DAY_NAMES = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const RECURRENCE_LABELS = { weekly: 'أسبوعيًا', daily: 'يوميًا', monthly: 'شهريًا', none: 'مرة واحدة' };
@@ -167,7 +167,7 @@ function injectMarkup() {
 
     document.getElementById('sapp-add-btn').addEventListener('click', () => openAddForm());
     document.getElementById('sapp-free-btn').addEventListener('click', async () => {
-        const m = await import('./free-slots.js?v=105');
+        const m = await import('./free-slots.js?v=106');
         m.openFreeSlots({ name: currentStudentName, phone: window.__tmStudentPhone || '' });
     });
     document.getElementById('sapp-recurrence').addEventListener('change', updateRecurrenceFields);
