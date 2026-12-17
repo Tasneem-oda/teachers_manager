@@ -11,21 +11,21 @@
  *   - رفع كتاب جديد ومعالجته في المتصفح مع نسبة تقدّم حقيقية، إعادة المعالجة، إدارة الوصول، و"اسأل كتبك"
  */
 
-import { CONFIG } from './config.js?v=103';
-import { Auth } from './auth.js?v=103';
-import { renderSidebar, renderTopHeader } from './sidebar.js?v=103';
-import { icon } from './icons.js?v=103';
-import { openMushafTab } from './mushaf-link.js?v=103';
-import { catVisible, subjectsLine, isQuranTeacher } from './subjects.js?v=103';
-import { api } from './api.js?v=103';
-import { APP_TZ } from './server-time.js?v=103';
-import { ErrorHandler, Formatters } from './utils.js?v=103';
-import { detectFileType, processBook } from './book-processor.js?v=103';
-import { openBookViewer, needsAnalysis } from './book-viewer.js?v=103';
-import { renderMarkdown, extractCitationNumbers } from './md-lite.js?v=103';
-import { CATS, catOf, guessCategory, FOLDER_COLORS, folderColor, FOLDER_ICONS, FOLDER_SUGGESTIONS } from './lib-meta.js?v=103';
-import * as Drive from './gdrive.js?v=103';
-import { track } from './track.js?v=103';
+import { CONFIG } from './config.js?v=104';
+import { Auth } from './auth.js?v=104';
+import { renderSidebar, renderTopHeader } from './sidebar.js?v=104';
+import { icon } from './icons.js?v=104';
+import { openMushafTab } from './mushaf-link.js?v=104';
+import { catVisible, subjectsLine, isQuranTeacher } from './subjects.js?v=104';
+import { api } from './api.js?v=104';
+import { APP_TZ } from './server-time.js?v=104';
+import { ErrorHandler, Formatters } from './utils.js?v=104';
+import { detectFileType, processBook } from './book-processor.js?v=104';
+import { openBookViewer, needsAnalysis } from './book-viewer.js?v=104';
+import { renderMarkdown, extractCitationNumbers } from './md-lite.js?v=104';
+import { CATS, catOf, guessCategory, FOLDER_COLORS, folderColor, FOLDER_ICONS, FOLDER_SUGGESTIONS } from './lib-meta.js?v=104';
+import * as Drive from './gdrive.js?v=104';
+import { track } from './track.js?v=104';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => Formatters.escapeHtml(String(s == null ? '' : s));
@@ -328,14 +328,20 @@ export function initBooksPage() {
             <div class="fx-txt"><div class="fx-name">Quran Tafsir for Kids</div><div class="fx-meta">تفسير للأطفال بالإنجليزي · 30 جزء بالصور</div></div>
             <div class="fx-col c-type">تفسير</div><div class="fx-col c-size">114 سورة</div><div class="fx-col c-date">—</div>
             <div class="fx-foot"></div>
-        </a>` + tajweedEnTile();
+        </a>` + tajweedTiles();
     }
-    // v54: كتب التجويد بالإنجليزي (للطلاب اللي بيتكلموا إنجليزي) — لمدرسين القرآن
-    function tajweedEnTile() {
+    // v54: كتب التجويد بالإنجليزي (للطلاب اللي بيتكلموا إنجليزي) — لمدرسين القرآن · v104: وبالفرنساوي
+    function tajweedTiles() {
         if (!catVisible('tajweed')) return '';
         return `<a class="fx-tile kids-tf tajweed-en" href="tajweed-en.html" aria-label="كتب التجويد بالإنجليزي — Tajweed Books in English">
             <div class="fx-ico"><div class="fx-book-ic" style="--cv:linear-gradient(135deg,#0F5E7A,#2E8DB0)"><span class="em">🎙️</span><span class="ty">English</span></div></div>
             <div class="fx-txt"><div class="fx-name">Tajweed Books</div><div class="fx-meta">كتابين تجويد بالإنجليزي · للأطفال ودليل كامل</div></div>
+            <div class="fx-col c-type">تجويد</div><div class="fx-col c-size">22 درس</div><div class="fx-col c-date">—</div>
+            <div class="fx-foot"></div>
+        </a>
+        <a class="fx-tile kids-tf tajweed-fr" href="tajweed-fr.html" aria-label="كتب التجويد بالفرنساوي — Livres de tajwid en français">
+            <div class="fx-ico"><div class="fx-book-ic" style="--cv:linear-gradient(135deg,#1E3A8A,#DC2626)"><span class="em">🎙️</span><span class="ty">Français</span></div></div>
+            <div class="fx-txt"><div class="fx-name">Livres de tajwid</div><div class="fx-meta">كتابين تجويد بالفرنساوي · للأطفال ودليل كامل</div></div>
             <div class="fx-col c-type">تجويد</div><div class="fx-col c-size">22 درس</div><div class="fx-col c-date">—</div>
             <div class="fx-foot"></div>
         </a>`;
@@ -1695,7 +1701,7 @@ export function initBooksPage() {
     })();
 
     // v36: «مكتبتي» في الاحترافية بس: في البداية الكتب القديمة بتفضل موجودة وتتفتح، بس الرفع والإضافة مقفولين
-    import('./plan.js?v=103').then(({ getTier }) => getTier()).then((tier) => {
+    import('./plan.js?v=104').then(({ getTier }) => getTier()).then((tier) => {
         if (tier !== 'starter') return;
         const sec = document.getElementById('books-section');
         if (!sec || document.getElementById('lib-plan-note')) return;

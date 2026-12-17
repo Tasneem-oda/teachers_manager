@@ -118,8 +118,9 @@ a { color: inherit; }
 @media (max-width: 600px) { .kt-ay-pic { grid-template-columns: 64px 1fr; gap: 10px; } .kt-ay-art { width: 64px; height: 64px; border-radius: 14px; } .kt-pic { width: 56px; height: 56px; } .kt-pic-em { font-size: 2.2rem; } }
 @media (prefers-color-scheme: dark) { .kt-ay-art { background: #2E281D; } }
 @media print { .kt-toggle { display: none; } }
-/* v54: English tajweed books */
+/* v54: tajweed books (English · v104 French) */
 .tj-root .kt-bar { background: #0F5E7A; }
+.tj-lang { text-decoration: none; font-size: .9rem; letter-spacing: .02em; }
 .tj-hero { background: linear-gradient(135deg, #D7EEF7, #FFE7B3 60%, #E3F6EE); }
 .tj-hero h1 { color: #0F4C63; }
 .tj-ar { font-family: 'Amiri Quran', 'Traditional Arabic', serif; font-size: 1.25em; line-height: 1.9; unicode-bidi: isolate; }
