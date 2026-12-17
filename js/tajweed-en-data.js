@@ -4,12 +4,9 @@
  *  Each chapter: { id, title, em, intro, blocks:[ {h, html} ], keys:[...], check:[ [question, answer] ] }
  *  Arabic examples are wrapped in <q-ar> … </q-ar> (rendered right-to-left in the Quran font).
  *  This is static content written for the app (no outside text is reproduced).
+ *  v104: helpers moved to tajweed-html.js (shared with the French books in tajweed-fr-data.js — same chapter ids).
  */
-const A = (s) => `<span class="tj-ar" lang="ar" dir="rtl">${s}</span>`;
-const ex = (ar, en) => `<li>${A(ar)}<span class="tj-exn">${en}</span></li>`;
-const exs = (...rows) => `<ul class="tj-ex">${rows.map((r) => ex(r[0], r[1])).join('')}</ul>`;
-const letters = (s, note = '') => `<div class="tj-letters" lang="ar" dir="rtl">${s.split(' ').map((l) => `<span>${l}</span>`).join('')}</div>${note ? `<p class="tj-note">${note}</p>` : ''}`;
-const tip = (s) => `<div class="tj-tip">💡 ${s}</div>`;
+import { A, exs, letters, tip, signs } from './tajweed-html.js?v=106';
 
 export const BOOKS = [
     {
@@ -121,7 +118,7 @@ export const BOOKS = [
                 id: 'stop', em: '🛑', title: 'Stopping signs',
                 intro: 'Small signs above the words tell us where we can stop and where we should keep going.',
                 blocks: [
-                    { h: 'Common signs', html: `<ul class="tj-signs"><li>${A('مـ')} <span>You must stop here.</span></li><li>${A('لا')} <span>Don't stop here.</span></li><li>${A('ج')} <span>You may stop or continue.</span></li><li>${A('صلى')} <span>Continuing is better.</span></li><li>${A('قلى')} <span>Stopping is better.</span></li><li>${A('∴ ∴')} <span>Stop at one of the two places, not both.</span></li></ul>` },
+                    { h: 'Common signs', html: signs([['مـ', 'You must stop here.'], ['لا', 'Don\'t stop here.'], ['ج', 'You may stop or continue.'], ['صلى', 'Continuing is better.'], ['قلى', 'Stopping is better.'], ['∴ ∴', 'Stop at one of the two places, not both.']]) },
                     { h: 'How do we stop on a word?', html: `<p>We make the last letter sakin. If the word ends with tanween fath (ـً), we read it as a long "aa".</p>${exs(['عَلِيمًا ← عَلِيمَا', '\'alīman → \'alīmā'], ['الرَّحِيمِ ← الرَّحِيمْ', 'ar-raḥīmi → ar-raḥīm'])}` },
                 ],
                 keys: ['مـ = must stop, لا = don\'t stop', 'When stopping, the last letter becomes sakin', 'Tanween fath turns into a long "aa" when stopping'],
@@ -266,7 +263,7 @@ export const BOOKS = [
                 id: 'waqf', em: '🛑', title: 'Stopping and starting (Waqf and Ibtida)',
                 intro: 'A reciter should stop where the meaning is complete and start where the meaning makes sense.',
                 blocks: [
-                    { h: 'Stopping signs in the mushaf', html: `<ul class="tj-signs"><li>${A('مـ')} <span>Necessary stop — continuing may change the meaning.</span></li><li>${A('لا')} <span>Do not stop here (if you do, go back and continue).</span></li><li>${A('ج')} <span>Stopping and continuing are equal.</span></li><li>${A('صلى')} <span>Continuing is preferred.</span></li><li>${A('قلى')} <span>Stopping is preferred.</span></li><li>${A('∴ ∴')} <span>Stop at one of the two places only.</span></li></ul>` },
+                    { h: 'Stopping signs in the mushaf', html: signs([['مـ', 'Necessary stop — continuing may change the meaning.'], ['لا', 'Do not stop here (if you do, go back and continue).'], ['ج', 'Stopping and continuing are equal.'], ['صلى', 'Continuing is preferred.'], ['قلى', 'Stopping is preferred.'], ['∴ ∴', 'Stop at one of the two places only.']]) },
                     { h: 'Saktah in Hafs', html: `<p>A short pause without taking a breath, in four places:</p>${exs(['عِوَجًا ۜ قَيِّمًا', 'Al-Kahf 1–2'], ['مِن مَّرْقَدِنَا ۜ هَٰذَا', 'Ya-Sin 52'], ['وَقِيلَ مَنْ ۜ رَاقٍ', 'Al-Qiyamah 27'], ['كَلَّا بَلْ ۜ رَانَ', 'Al-Mutaffifin 14'])}` },
                     { h: 'Hamzat al-wasl', html: `<p>A hamza that is pronounced when starting and dropped when joining. When starting with it:</p><ul><li>with ال: start with fatha — ${A('الْحَمْدُ')}</li><li>in verbs: start with damma if the third letter has an original damma — ${A('اُدْخُلُوا')}, otherwise with kasra — ${A('اِذْهَبْ')} ${A('اِرْجِعِي')}</li><li>in nouns without ال: start with kasra — ${A('اِبْنَ')} ${A('اِمْرَأَةٌ')}</li></ul>` },
                 ],
@@ -276,5 +273,3 @@ export const BOOKS = [
         ],
     },
 ];
-
-export const bookById = (id) => BOOKS.find((b) => b.id === id) || null;

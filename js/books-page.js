@@ -11,21 +11,21 @@
  *   - رفع كتاب جديد ومعالجته في المتصفح مع نسبة تقدّم حقيقية، إعادة المعالجة، إدارة الوصول، و"اسأل كتبك"
  */
 
-import { CONFIG } from './config.js?v=102';
-import { Auth } from './auth.js?v=102';
-import { renderSidebar, renderTopHeader } from './sidebar.js?v=102';
-import { icon } from './icons.js?v=102';
-import { openMushafTab } from './mushaf-link.js?v=102';
-import { catVisible, subjectsLine, isQuranTeacher } from './subjects.js?v=102';
-import { api } from './api.js?v=102';
-import { APP_TZ } from './server-time.js?v=102';
-import { ErrorHandler, Formatters } from './utils.js?v=102';
-import { detectFileType, processBook } from './book-processor.js?v=102';
-import { openBookViewer, needsAnalysis } from './book-viewer.js?v=102';
-import { renderMarkdown, extractCitationNumbers } from './md-lite.js?v=102';
-import { CATS, catOf, guessCategory, FOLDER_COLORS, folderColor, FOLDER_ICONS, FOLDER_SUGGESTIONS } from './lib-meta.js?v=102';
-import * as Drive from './gdrive.js?v=102';
-import { track } from './track.js?v=102';
+import { CONFIG } from './config.js?v=106';
+import { Auth } from './auth.js?v=106';
+import { renderSidebar, renderTopHeader } from './sidebar.js?v=106';
+import { icon } from './icons.js?v=106';
+import { openMushafTab } from './mushaf-link.js?v=106';
+import { catVisible, subjectsLine, isQuranTeacher } from './subjects.js?v=106';
+import { api } from './api.js?v=106';
+import { APP_TZ } from './server-time.js?v=106';
+import { ErrorHandler, Formatters } from './utils.js?v=106';
+import { detectFileType, processBook } from './book-processor.js?v=106';
+import { openBookViewer, needsAnalysis } from './book-viewer.js?v=106';
+import { renderMarkdown, extractCitationNumbers } from './md-lite.js?v=106';
+import { CATS, catOf, guessCategory, FOLDER_COLORS, folderColor, FOLDER_ICONS, FOLDER_SUGGESTIONS } from './lib-meta.js?v=106';
+import * as Drive from './gdrive.js?v=106';
+import { track } from './track.js?v=106';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => Formatters.escapeHtml(String(s == null ? '' : s));
@@ -328,14 +328,20 @@ export function initBooksPage() {
             <div class="fx-txt"><div class="fx-name">Quran Tafsir for Kids</div><div class="fx-meta">تفسير للأطفال بالإنجليزي · 30 جزء بالصور</div></div>
             <div class="fx-col c-type">تفسير</div><div class="fx-col c-size">114 سورة</div><div class="fx-col c-date">—</div>
             <div class="fx-foot"></div>
-        </a>` + tajweedEnTile();
+        </a>` + tajweedTiles();
     }
-    // v54: كتب التجويد بالإنجليزي (للطلاب اللي بيتكلموا إنجليزي) — لمدرسين القرآن
-    function tajweedEnTile() {
+    // v54: كتب التجويد بالإنجليزي (للطلاب اللي بيتكلموا إنجليزي) — لمدرسين القرآن · v104: وبالفرنساوي
+    function tajweedTiles() {
         if (!catVisible('tajweed')) return '';
         return `<a class="fx-tile kids-tf tajweed-en" href="tajweed-en.html" aria-label="كتب التجويد بالإنجليزي — Tajweed Books in English">
             <div class="fx-ico"><div class="fx-book-ic" style="--cv:linear-gradient(135deg,#0F5E7A,#2E8DB0)"><span class="em">🎙️</span><span class="ty">English</span></div></div>
             <div class="fx-txt"><div class="fx-name">Tajweed Books</div><div class="fx-meta">كتابين تجويد بالإنجليزي · للأطفال ودليل كامل</div></div>
+            <div class="fx-col c-type">تجويد</div><div class="fx-col c-size">22 درس</div><div class="fx-col c-date">—</div>
+            <div class="fx-foot"></div>
+        </a>
+        <a class="fx-tile kids-tf tajweed-fr" href="tajweed-fr.html" aria-label="كتب التجويد بالفرنساوي — Livres de tajwid en français">
+            <div class="fx-ico"><div class="fx-book-ic" style="--cv:linear-gradient(135deg,#1E3A8A,#DC2626)"><span class="em">🎙️</span><span class="ty">Français</span></div></div>
+            <div class="fx-txt"><div class="fx-name">Livres de tajwid</div><div class="fx-meta">كتابين تجويد بالفرنساوي · للأطفال ودليل كامل</div></div>
             <div class="fx-col c-type">تجويد</div><div class="fx-col c-size">22 درس</div><div class="fx-col c-date">—</div>
             <div class="fx-foot"></div>
         </a>`;
@@ -619,6 +625,8 @@ export function initBooksPage() {
         if (book.storage_path && st !== 'uploading' && !active.has(book.id)) items.push(['open', 'bookOpen', 'افتح']);
         if (st === 'ready' && !needsAnalysis(book)) items.push(['ask', 'messageSquare', 'اسأل الكتاب']);
         else if (st === 'ready' && !active.has(book.id)) items.push(['reprocess', 'sparkles', 'حلّل الكتاب (عشان تسأله)']);
+        // v104: لعبة من الكتاب بضغطة واحدة (لو لسه ماتحللش النافذة بتعرض التحليل الأول)
+        if (st === 'ready' && !active.has(book.id)) items.push(['game', 'gamepad', 'اعمل لعبة من الكتاب']);
         if (hubOk) {
             items.push(['move', 'folder', 'نقل لفولدر']);
             items.push(['rename', 'edit', 'تغيير الاسم']);
@@ -653,6 +661,7 @@ export function initBooksPage() {
         if (action === 'manage') openAccessModal(book);
         else if (action === 'open') openBook(book);
         else if (action === 'ask') openBook(book, { chat: true });
+        else if (action === 'game') openBookGameFor(book);
         else if (action === 'reprocess') startProcessing(book, null);
         else if (action === 'cancel') {
             const live = active.get(book.id);
@@ -1015,6 +1024,15 @@ export function initBooksPage() {
     });
 
     // ------------------------------------------------------------------ فتح الكتاب
+    // v104: «اعمل لعبة من الكتاب» (الموديول بيتحمّل بس لما المدرس يضغط)
+    async function openBookGameFor(book) {
+        try {
+            const { openBookGame } = await import('./book-game.js?v=106');
+            openBookGame(book, { api, needsAnalysis: needsAnalysis(book), onAnalyze: (b) => startProcessing(b, null) });
+            track('book_game_open', { from: 'library' }, { gtm: false });
+        } catch (err) { ErrorHandler.showError('مقدرناش نفتح الألعاب. اتأكد من النت وجرّب تاني.'); }
+    }
+
     function openBook(book, { chat = false, source = null, opener = null } = {}) {
         if (viewer) return viewer;
         if (!book.storage_path) { ErrorHandler.showError('ملف الكتاب غير متاح.'); return null; }
@@ -1695,7 +1713,7 @@ export function initBooksPage() {
     })();
 
     // v36: «مكتبتي» في الاحترافية بس: في البداية الكتب القديمة بتفضل موجودة وتتفتح، بس الرفع والإضافة مقفولين
-    import('./plan.js?v=102').then(({ getTier }) => getTier()).then((tier) => {
+    import('./plan.js?v=106').then(({ getTier }) => getTier()).then((tier) => {
         if (tier !== 'starter') return;
         const sec = document.getElementById('books-section');
         if (!sec || document.getElementById('lib-plan-note')) return;

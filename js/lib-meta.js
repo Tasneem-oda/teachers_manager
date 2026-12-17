@@ -41,3 +41,10 @@ export const FOLDER_SUGGESTIONS = {
     quran: [['جزء عمّ', '📗', 'green'], ['المصاحف', '📖', 'teal'], ['التجويد', '🎙️', 'blue'], ['التأسيس (نور البيان)', '🔤', 'orange']],
     arabic: [['النحو', '✍️', 'violet'], ['الإملاء', '📝', 'orange'], ['القراءة والقصص', '🧸', 'pink'], ['أوراق عمل وامتحانات', '📙', 'gold']]
 };
+
+/** v43: الكتاب اترفع للعرض بس (التحليل اختياري): مفيش "اسأل الكتاب" ولا "النص" ولا «لعبة من الكتاب» لحد ما يتحلّل */
+export function needsAnalysis(b) {
+    if (!b) return false;
+    if (b.status === 'failed') return true;
+    return b.status === 'ready' && b.progress != null && Number(b.progress) < 100;
+}

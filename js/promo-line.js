@@ -63,6 +63,12 @@ export function promoHtmlEn(what = 'book') {
     return `<p class="tm-promo" lang="en" dir="ltr">This ${what} is from Teachers Manager — an app for teachers to follow up with their students and lessons. <a href="${signupUrl()}" target="_blank" rel="noopener">Try it free for 30 days</a></p>`;
 }
 
+/** v104: نفس السطر بالفرنساوي (لكتب التجويد الفرنساوي) */
+export function promoHtmlFr() {
+    ensureStyle();
+    return `<p class="tm-promo" lang="fr" dir="ltr">Ce livre vient de Teachers Manager — une application qui aide les enseignants à suivre leurs élèves et leurs cours. <a href="${signupUrl()}" target="_blank" rel="noopener">Essayez-la gratuitement pendant 30 jours</a></p>`;
+}
+
 function ensureStyle() {
     if (typeof document === 'undefined' || document.getElementById('tm-promo-style')) return;
     const s = document.createElement('style');

@@ -6,11 +6,11 @@
  * • "صفحة بيضا" (السبورة) في أي وقت، وقص جزء من الكتاب للسبورة
  * • أزرار الكيبورد لكل ده (بتشتغل والكيبورد عربي برضه)
  */
-import { icon } from './icons.js?v=102';
-import { cleanMsg } from './utils.js?v=102';
-import { W, InkLayer, InkController, ToolDock, handleInkKey, LaserPointer, confirmIn } from './annotate.js?v=102';
-import { openWhiteboard, isWhiteboardOpen } from './whiteboard.js?v=102';
-import { isStarterCached, proOnly } from './plan.js?v=102';
+import { icon } from './icons.js?v=106';
+import { cleanMsg } from './utils.js?v=106';
+import { W, InkLayer, InkController, ToolDock, handleInkKey, LaserPointer, confirmIn } from './annotate.js?v=106';
+import { openWhiteboard, isWhiteboardOpen } from './whiteboard.js?v=106';
+import { isStarterCached, proOnly } from './plan.js?v=106';
 
 // v44: أدوات الشرح والسبورة = الباقة الاحترافية (العرض والتكبير وملء الشاشة والوضع الليلي للكل)
 const PRO_TOOLS_NAME = 'أدوات الشرح والسبورة';
@@ -28,7 +28,7 @@ const SHORTCUTS = [
 ];
 
 export class PresentTools {
-    /** @param {import('./book-viewer.js?v=102').BookViewer} viewer */
+    /** @param {import('./book-viewer.js?v=106').BookViewer} viewer */
     constructor(viewer) {
         this.v = viewer;
         this.layers = new Map();       // page → InkLayer
@@ -187,6 +187,15 @@ export class PresentTools {
         }
         if (this.v.closed) return;
         this.onRender();
+    }
+
+    /** v104: الكتاب نفسه اتغيّر من غير ما النافذة تتقفل (زي تغيير رواية المصحف): نجيب رسم الكتاب الجديد */
+    reloadInk() {
+        clearTimeout(this._retry);
+        this.saved.clear();
+        this.layers.forEach((l) => { this.ctrl.detach(l); l.destroy(); });
+        this.layers.clear();
+        return this._loadInk();
     }
 
     /** بعد أي عرض للكتاب (أول مرة / إعادة المحاولة / الرجوع من النص المستخرج) */

@@ -17,9 +17,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=102">
-    <link rel="stylesheet" href="css/lessons.css?v=102">
-    <link rel="stylesheet" href="css/groups.css?v=102">
+    <link rel="stylesheet" href="css/style.css?v=106">
+    <link rel="stylesheet" href="css/lessons.css?v=106">
+    <link rel="stylesheet" href="css/groups.css?v=106">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -128,8 +128,8 @@
         .bulk-contacts.pulse { animation: bulkPulse 1.2s ease 2; }
         @keyframes bulkPulse { 50% { box-shadow: 0 0 0 4px rgba(46,107,90,.25); } }
 </style>
-    <link rel="stylesheet" href="css/v29.css?v=102">
-    <link rel="stylesheet" href="css/ui.css?v=102">
+    <link rel="stylesheet" href="css/v29.css?v=106">
+    <link rel="stylesheet" href="css/ui.css?v=106">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -290,8 +290,8 @@
     <div class="modal" id="bulk-modal">
         <div class="modal-content">
             <button type="button" class="close-modal" data-close="bulk-modal" aria-label="قفل">&times;</button>
-            <h2>إضافة أكثر من طالب</h2>
-            <p class="muted" style="margin:-0.4rem 0 1rem; font-size:0.88rem;">اكتب كل طالب في سطر: الاسم، وبعده الرقم لو حابب.</p>
+            <h2 id="bulk-title">إضافة أكثر من طالب</h2>
+            <p class="muted" id="bulk-sub" style="margin:-0.4rem 0 1rem; font-size:0.88rem;">اكتب كل طالب في سطر: الاسم، وبعده الرقم لو حابب.</p>
             <form id="bulk-form" novalidate>
                 <!-- v92: من جهات الاتصال مرة واحدة -->
                 <div class="bulk-contacts" id="bulk-contacts">
@@ -329,19 +329,19 @@
     <div id="success-toast" style="display:none;"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=102"></script>
+    <script type="module" src="js/config.js?v=106"></script>
     <script type="module">
-        import { Auth } from './js/auth.js?v=102';
-        import { api } from './js/api.js?v=102';
-        import { ErrorHandler, Formatters, toLatinDigits, askChoice } from './js/utils.js?v=102';
-        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=102';
-        import { icon } from './js/icons.js?v=102';
-        import { openStudentAppointments } from './js/student-appointments.js?v=102';
-        import { subjectLabel } from './js/lesson-utils.js?v=102';
-        import { confirmDeleteStudent } from './js/student-actions.js?v=102';
-        import { normalizePhone, whatsappUrl } from './js/billing.js?v=102';
-        import { mountPhoneField, checkPhoneFields, phoneForSave, phoneSearchKeys } from './js/phone.js?v=102';
-        import { isTrial, trialState, trialWhen, localSlot, defaultTrialSlot, bookTrialSlot, bindTrialActions } from './js/trial.js?v=102';
+        import { Auth } from './js/auth.js?v=106';
+        import { api } from './js/api.js?v=106';
+        import { ErrorHandler, Formatters, toLatinDigits, askChoice } from './js/utils.js?v=106';
+        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=106';
+        import { icon } from './js/icons.js?v=106';
+        import { openStudentAppointments } from './js/student-appointments.js?v=106';
+        import { subjectLabel } from './js/lesson-utils.js?v=106';
+        import { confirmDeleteStudent } from './js/student-actions.js?v=106';
+        import { normalizePhone, whatsappUrl } from './js/billing.js?v=106';
+        import { mountPhoneField, checkPhoneFields, phoneForSave, phoneSearchKeys } from './js/phone.js?v=106';
+        import { isTrial, trialState, trialWhen, localSlot, defaultTrialSlot, bookTrialSlot, bindTrialActions } from './js/trial.js?v=106';
 
         renderSidebar('students');
         renderTopHeader({ title: 'الطلاب', subtitle: 'كل طلابك في مكان واحد' });
@@ -362,6 +362,8 @@
         const urlParams = new URLSearchParams(window.location.search);
         const onboardingFlow = urlParams.get('onboarding') === '1';
         const bulkModal = document.getElementById('bulk-modal');
+        let resolveStudentsReady;
+        const studentsReady = new Promise((r) => { resolveStudentsReady = r; });
 
         function teacherSubject() {
             try {
@@ -424,7 +426,13 @@
             setTimeout(() => document.getElementById('student-name').focus(), 60);
         }
         document.querySelectorAll('.add-mode-btn').forEach((b) => b.addEventListener('click', () => setAddMode(b.dataset.mode)));
-        function openBulk() {
+        // v106: mode «contacts» = جاي من «من جهات الاتصال» (العنوان والشرح على قد اللي بيعمله)
+        function openBulk(mode) {
+            const fromContacts = mode === 'contacts';
+            document.getElementById('bulk-title').textContent = fromContacts ? 'إضافة من جهات الاتصال' : 'إضافة أكثر من طالب';
+            document.getElementById('bulk-sub').textContent = fromContacts
+                ? 'راجع الأسامي اللي اخترتها، وتقدر تعدّل أو تمسح أي سطر قبل الإضافة.'
+                : 'اكتب كل طالب في سطر: الاسم، وبعده الرقم لو حابب.';
             modal.classList.remove('active');
             document.getElementById('bulk-form').reset();
             document.getElementById('bulk-preview').textContent = '';
@@ -436,7 +444,7 @@
 
         // v92: إضافة من جهات الاتصال (أندرويد: جهات الموبايل نفسها، والباقي: ملف vcf) ← بتتحط في خانة الإضافة الجماعية
         (async () => {
-            const ct = await import('./js/contacts-import.js?v=102');
+            const ct = await import('./js/contacts-import.js?v=106');
             const btnPick = document.getElementById('bulk-from-contacts');
             const btnVcf = document.getElementById('bulk-from-vcf');
             const help = document.getElementById('bulk-ct-help');
@@ -465,6 +473,17 @@
                 try { window.tmTrack && window.tmTrack('contacts_import', { picked: picked.length, added: r.lines.length, dup: r.dup }); } catch (e) { /* تجاهل */ }
                 setTimeout(() => ta.focus(), 60);
             };
+            // v106: جاي من الرئيسية بعد ما اختار من جهات الاتصال ← الأسامي تتحط على طول
+            if (urlParams.get('action') === 'contacts') {
+                const { takePickedContacts } = await import('./js/onboarding.js?v=106');
+                const picked = takePickedContacts();
+                if (picked.length) {
+                    openBulk('contacts');
+                    // نستنى قايمة الطلاب (لحد 5 ثواني) عشان اللي موجود قبل كده مايتكررش
+                    await Promise.race([studentsReady, new Promise((r) => setTimeout(r, 5000))]);
+                    addPicked(picked);
+                }
+            }
             btnPick.addEventListener('click', async () => {
                 try { addPicked(await ct.pickFromDevice()); }
                 catch (e) { if (e && e.name !== 'AbortError') ErrorHandler.showError('مقدرناش نفتح جهات الاتصال. اسمح للمتصفح بالوصول ليها أو الصق الأسامي تحت.'); }
@@ -477,13 +496,14 @@
         (async () => {
             const authInfo = await Auth.requireAuth();
             if (!authInfo) return;
-            if (urlParams.get('action') === 'contacts') { openBulk(); const box = document.getElementById('bulk-contacts'); if (box) box.classList.add('pulse'); }
+            if (urlParams.get('action') === 'contacts' && !bulkModal.classList.contains('active')) { openBulk('contacts'); const box = document.getElementById('bulk-contacts'); if (box) box.classList.add('pulse'); }
             if (urlParams.get('action') === 'add') openAdd();
             if (urlParams.get('action') === 'trial') openAdd('trial');
             if (urlParams.get('action') === 'bulk') openBulk();
             await loadStudents();
+            resolveStudentsReady();
             // v29.8: لو اتضاف/اتعدّل طالب من جهاز تاني القايمة تتحدّث لوحدها (والبحث والفلتر بيفضلوا زي ما هما)
-            import('./js/auto-refresh.js?v=102').then((m) => m.onAppResume(() => loadStudents())).catch(() => { /* تجاهل */ });
+            import('./js/auto-refresh.js?v=106').then((m) => m.onAppResume(() => loadStudents())).catch(() => { /* تجاهل */ });
             const searchTerm = urlParams.get('search');
             if (searchTerm) {
                 document.getElementById('student-search').value = searchTerm;
@@ -718,7 +738,7 @@
         document.getElementById('btn-add-new').addEventListener('click', () => openAdd('normal'));
         document.getElementById('btn-add-trial').addEventListener('click', () => openAdd('trial'));
         document.getElementById('btn-add-bulk').addEventListener('click', openBulk);
-        document.getElementById('btn-broadcast').addEventListener('click', () => import('./js/student-link.js?v=102').then((m) => m.openBroadcast()).catch(() => { /* تجاهل */ }));
+        document.getElementById('btn-broadcast').addEventListener('click', () => import('./js/student-link.js?v=106').then((m) => m.openBroadcast()).catch(() => { /* تجاهل */ }));
         document.getElementById('open-bulk').addEventListener('click', openBulk);
         document.querySelectorAll('[data-close]').forEach(btn => {
             btn.addEventListener('click', () => document.getElementById(btn.dataset.close).classList.remove('active'));
@@ -887,6 +907,6 @@
         // v29: الطالب اتأرشف من رسالة الحذف
         window.addEventListener('tm:student-status', () => loadStudents());
     </script>
-    <script src="js/pwa-install.js?v=102" defer></script>
+    <script src="js/pwa-install.js?v=106" defer></script>
 </body>
 </html>

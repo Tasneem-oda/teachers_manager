@@ -5,9 +5,9 @@
  *  - تعديل الاختبار (العنوان والأسئلة والاختيارات والإجابة الصح) أو مسحه
  *  - تصحيح الإجابة المكتوبة (درجة + ملاحظة بتوصل للطالب)
  */
-import { api } from './api.js?v=102';
-import { Formatters, ErrorHandler, tmConfirm, cleanMsg } from './utils.js?v=102';
-import { icon } from './icons.js?v=102';
+import { api } from './api.js?v=106';
+import { Formatters, ErrorHandler, tmConfirm, cleanMsg } from './utils.js?v=106';
+import { icon } from './icons.js?v=106';
 
 const esc = Formatters.escapeHtml;
 const LET = ['أ', 'ب', 'ج', 'د', 'هـ', 'و'];
