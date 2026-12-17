@@ -290,8 +290,8 @@
     <div class="modal" id="bulk-modal">
         <div class="modal-content">
             <button type="button" class="close-modal" data-close="bulk-modal" aria-label="قفل">&times;</button>
-            <h2>إضافة أكثر من طالب</h2>
-            <p class="muted" style="margin:-0.4rem 0 1rem; font-size:0.88rem;">اكتب كل طالب في سطر: الاسم، وبعده الرقم لو حابب.</p>
+            <h2 id="bulk-title">إضافة أكثر من طالب</h2>
+            <p class="muted" id="bulk-sub" style="margin:-0.4rem 0 1rem; font-size:0.88rem;">اكتب كل طالب في سطر: الاسم، وبعده الرقم لو حابب.</p>
             <form id="bulk-form" novalidate>
                 <!-- v92: من جهات الاتصال مرة واحدة -->
                 <div class="bulk-contacts" id="bulk-contacts">
@@ -362,6 +362,8 @@
         const urlParams = new URLSearchParams(window.location.search);
         const onboardingFlow = urlParams.get('onboarding') === '1';
         const bulkModal = document.getElementById('bulk-modal');
+        let resolveStudentsReady;
+        const studentsReady = new Promise((r) => { resolveStudentsReady = r; });
 
         function teacherSubject() {
             try {
@@ -424,7 +426,13 @@
             setTimeout(() => document.getElementById('student-name').focus(), 60);
         }
         document.querySelectorAll('.add-mode-btn').forEach((b) => b.addEventListener('click', () => setAddMode(b.dataset.mode)));
-        function openBulk() {
+        // v106: mode «contacts» = جاي من «من جهات الاتصال» (العنوان والشرح على قد اللي بيعمله)
+        function openBulk(mode) {
+            const fromContacts = mode === 'contacts';
+            document.getElementById('bulk-title').textContent = fromContacts ? 'إضافة من جهات الاتصال' : 'إضافة أكثر من طالب';
+            document.getElementById('bulk-sub').textContent = fromContacts
+                ? 'راجع الأسامي اللي اخترتها، وتقدر تعدّل أو تمسح أي سطر قبل الإضافة.'
+                : 'اكتب كل طالب في سطر: الاسم، وبعده الرقم لو حابب.';
             modal.classList.remove('active');
             document.getElementById('bulk-form').reset();
             document.getElementById('bulk-preview').textContent = '';
@@ -465,6 +473,17 @@
                 try { window.tmTrack && window.tmTrack('contacts_import', { picked: picked.length, added: r.lines.length, dup: r.dup }); } catch (e) { /* تجاهل */ }
                 setTimeout(() => ta.focus(), 60);
             };
+            // v106: جاي من الرئيسية بعد ما اختار من جهات الاتصال ← الأسامي تتحط على طول
+            if (urlParams.get('action') === 'contacts') {
+                const { takePickedContacts } = await import('./js/onboarding.js?v=105');
+                const picked = takePickedContacts();
+                if (picked.length) {
+                    openBulk('contacts');
+                    // نستنى قايمة الطلاب (لحد 5 ثواني) عشان اللي موجود قبل كده مايتكررش
+                    await Promise.race([studentsReady, new Promise((r) => setTimeout(r, 5000))]);
+                    addPicked(picked);
+                }
+            }
             btnPick.addEventListener('click', async () => {
                 try { addPicked(await ct.pickFromDevice()); }
                 catch (e) { if (e && e.name !== 'AbortError') ErrorHandler.showError('مقدرناش نفتح جهات الاتصال. اسمح للمتصفح بالوصول ليها أو الصق الأسامي تحت.'); }
@@ -477,11 +496,12 @@
         (async () => {
             const authInfo = await Auth.requireAuth();
             if (!authInfo) return;
-            if (urlParams.get('action') === 'contacts') { openBulk(); const box = document.getElementById('bulk-contacts'); if (box) box.classList.add('pulse'); }
+            if (urlParams.get('action') === 'contacts' && !bulkModal.classList.contains('active')) { openBulk('contacts'); const box = document.getElementById('bulk-contacts'); if (box) box.classList.add('pulse'); }
             if (urlParams.get('action') === 'add') openAdd();
             if (urlParams.get('action') === 'trial') openAdd('trial');
             if (urlParams.get('action') === 'bulk') openBulk();
             await loadStudents();
+            resolveStudentsReady();
             // v29.8: لو اتضاف/اتعدّل طالب من جهاز تاني القايمة تتحدّث لوحدها (والبحث والفلتر بيفضلوا زي ما هما)
             import('./js/auto-refresh.js?v=105').then((m) => m.onAppResume(() => loadStudents())).catch(() => { /* تجاهل */ });
             const searchTerm = urlParams.get('search');

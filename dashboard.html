@@ -213,7 +213,7 @@
         import { ErrorHandler, Formatters, TimeUtils } from './js/utils.js?v=105';
         import { renderSidebar, renderTopHeader, renderTrialBanner } from './js/sidebar.js?v=105';
         import { icon } from './js/icons.js?v=105';
-        import { renderOnboarding } from './js/onboarding.js?v=105';
+        import { renderOnboarding, onboardingCollapsed } from './js/onboarding.js?v=105';
         import { openAttendanceModal } from './js/attendance.js?v=105';
         import { ATTENDANCE } from './js/lesson-utils.js?v=105';
         import { computeBilling, openReminder, lessonsText, buildReminder, parentPhone, openBulkReminders } from './js/billing.js?v=105';
@@ -693,6 +693,7 @@
             const res = await renderOnboarding({
                 root,
                 dashboardData,
+                onLayoutChange: () => { refreshOnboarding().catch(() => { /* تجاهل */ }); },
                 teacherName: ((dashboardData && dashboardData.teacher && dashboardData.teacher.name) || '').split(' ')[0]
             });
             // أثناء الدليل: كارت مجموعة واتساب بيستخبى مؤقتًا عشان التركيز يبقى على الخطوات
@@ -717,8 +718,10 @@
         function setDashStage(studentsN, lessonsN) {
             let lessonsKnown = lessonsN;
             if (lessonsKnown == null) { try { lessonsKnown = localStorage.getItem('tm_has_lesson') === '1' ? 1 : 0; } catch (e) { lessonsKnown = 0; } }
-            document.body.classList.toggle('tm-dash-new', studentsN === 0);
-            document.body.classList.toggle('tm-dash-nolesson', studentsN > 0 && lessonsKnown === 0);
+            // v106: المدرس صغّر خطوات البداية («مش دلوقتي») ← الرئيسية كاملة بدل صفحة فاضية
+            const calm = !onboardingCollapsed();
+            document.body.classList.toggle('tm-dash-new', calm && studentsN === 0);
+            document.body.classList.toggle('tm-dash-nolesson', calm && studentsN > 0 && lessonsKnown === 0);
         }
 
         const WA_LINK = 'https://chat.whatsapp.com/LRWtf3mTrmBK6CA0FBwg3I?s=cl&p=a&mlu=4&ilr=4';

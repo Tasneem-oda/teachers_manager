@@ -1377,7 +1377,8 @@
             renderFirstReminder(isFirst);
             if (onboardingParam && !absenceValue) {
                 $('done-home').className = 'btn';
-                $('done-home').textContent = 'كمّل خطوات البداية';
+                // v106: أول حصة = آخر خطوة أساسية ← الرئيسية فيها رسالة الإنجاز مش خطوات تانية
+                $('done-home').textContent = isFirst ? 'يلا على الرئيسية' : 'كمّل خطوات البداية';
                 $('done-student').className = 'btn btn-ghost';
             }
             const parts = [];

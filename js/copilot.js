@@ -79,6 +79,7 @@ function css() {
 .cp-head .cp-owl{width:34px;height:34px;box-shadow:0 0 0 2px #E4D8FA}
 .cp-hello{display:flex;gap:.6rem;align-items:flex-end;align-self:flex-end;max-width:94%}.cp-hello img{width:64px;height:64px;object-fit:contain;flex:none}
 @media (max-width:768px){.cp-fab{bottom:calc(122px + env(safe-area-inset-bottom));height:44px;font-size:.84rem}.cp-owl{width:36px;height:36px}}
+@media (max-width:400px){.cp-fab{padding:0 .3rem;gap:0}.cp-fab>span{display:none}}
 .cp-panel{position:fixed;z-index:1150;left:16px;bottom:16px;width:min(410px,calc(100vw - 24px));height:min(640px,calc(100vh - 32px));background:var(--card-bg,#fff);color:var(--text-color,#2B2A28);border:1px solid var(--border,#E6E1EC);border-radius:20px;box-shadow:0 24px 60px rgba(30,20,45,.28);display:flex;flex-direction:column;overflow:hidden;direction:rtl}
 @media (max-width:768px){.cp-panel{left:0;right:0;bottom:0;width:100vw;height:calc(100dvh - 40px);border-radius:20px 20px 0 0}}
 .cp-head{display:flex;align-items:center;gap:.5rem;padding:.8rem 1rem;border-bottom:1px solid var(--border,#E6E1EC);background:linear-gradient(135deg,#F5F0FF,#FFF)}
