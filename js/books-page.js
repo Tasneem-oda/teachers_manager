@@ -625,6 +625,8 @@ export function initBooksPage() {
         if (book.storage_path && st !== 'uploading' && !active.has(book.id)) items.push(['open', 'bookOpen', 'افتح']);
         if (st === 'ready' && !needsAnalysis(book)) items.push(['ask', 'messageSquare', 'اسأل الكتاب']);
         else if (st === 'ready' && !active.has(book.id)) items.push(['reprocess', 'sparkles', 'حلّل الكتاب (عشان تسأله)']);
+        // v104: لعبة من الكتاب بضغطة واحدة (لو لسه ماتحللش النافذة بتعرض التحليل الأول)
+        if (st === 'ready' && !active.has(book.id)) items.push(['game', 'gamepad', 'اعمل لعبة من الكتاب']);
         if (hubOk) {
             items.push(['move', 'folder', 'نقل لفولدر']);
             items.push(['rename', 'edit', 'تغيير الاسم']);
@@ -659,6 +661,7 @@ export function initBooksPage() {
         if (action === 'manage') openAccessModal(book);
         else if (action === 'open') openBook(book);
         else if (action === 'ask') openBook(book, { chat: true });
+        else if (action === 'game') openBookGameFor(book);
         else if (action === 'reprocess') startProcessing(book, null);
         else if (action === 'cancel') {
             const live = active.get(book.id);
@@ -1021,6 +1024,15 @@ export function initBooksPage() {
     });
 
     // ------------------------------------------------------------------ فتح الكتاب
+    // v104: «اعمل لعبة من الكتاب» (الموديول بيتحمّل بس لما المدرس يضغط)
+    async function openBookGameFor(book) {
+        try {
+            const { openBookGame } = await import('./book-game.js?v=104');
+            openBookGame(book, { api, needsAnalysis: needsAnalysis(book), onAnalyze: (b) => startProcessing(b, null) });
+            track('book_game_open', { from: 'library' }, { gtm: false });
+        } catch (err) { ErrorHandler.showError('مقدرناش نفتح الألعاب. اتأكد من النت وجرّب تاني.'); }
+    }
+
     function openBook(book, { chat = false, source = null, opener = null } = {}) {
         if (viewer) return viewer;
         if (!book.storage_path) { ErrorHandler.showError('ملف الكتاب غير متاح.'); return null; }
