@@ -5,12 +5,15 @@
  * • صفحة واحدة على الموبايل، وصفحتين جنب بعض على الشاشات الكبيرة (الفردية يمين زي المصحف الورق).
  * • تقليب بالسحب أو الأسهم أو الكيبورد، فهرس السور والأجزاء، علامات، آخر صفحة وقفت عندها، ووضع ليلي.
  * • لو خطوط المصحف ماتحمّلتش (نت ضعيف): بيعرض نفس الصفحة بالنص العثماني تلقائيًا.
+ * v104: روايات تانية غير حفص (ورش عن نافع، قالون، شعبة، الدوري، السوسي، البزي، قنبل) — js/qiraat.js
+ *       من الإعدادات ⚙ أو ?riwaya=warsh، والاختيار بيتفتكر لكل طالب/مجموعة لوحده
  * v40: أدوات الشرح كلها (نفس أدوات الكتب): قلم/هايلايتر/أشكال/كتابة/علامات/ليزر/كشاف/مسطرة/زوم على جزء/قص آيات للسبورة/
  *      ملء الشاشة/إخفاء مؤقت/السبورة + تكبير الصفحات (أزرار، Ctrl+عجلة، قرص بصباعين، ضغطتين) + بحث في الآيات والذهاب لآية.
  */
-import { PresentTools } from './present-tools.js?v=103';
-import { isWhiteboardOpen } from './whiteboard.js?v=103';
-import { TAFSIRS, tafsirById, currentTafsir, setTafsir, pageTafsir, prefetchPages } from './tafsir.js?v=103';
+import { PresentTools } from './present-tools.js?v=104';
+import { isWhiteboardOpen } from './whiteboard.js?v=104';
+import { TAFSIRS, tafsirById, currentTafsir, setTafsir, pageTafsir, prefetchPages } from './tafsir.js?v=104';
+import { RIWAYAT, DEFAULT_RIWAYA, isRiwaya, riwayaById, riwayaFont, loadRiwaya } from './qiraat.js?v=104';
 
 const QCF_BASES = ['https://cdn.jsdelivr.net/npm/quran-qcf4@1.1.0', 'https://cdn.jsdelivr.net/gh/MohamadHajjRabee/quran-qcf4@main'];
 const TEXT_API = 'https://api.alquran.cloud/v1/page';
@@ -31,6 +34,9 @@ export const juzOfPage = (p) => { let j = 0; for (let i = 0; i < 30; i++) if (JU
 
 const state = (() => { try { return Object.assign({ page: 1, marks: [], mode: 'qcf', night: false }, JSON.parse(localStorage.getItem(LS) || '{}')); } catch (e) { return { page: 1, marks: [], mode: 'qcf', night: false }; } })();
 const save = () => { try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) { /* تجاهل */ } };
+// v104: الرواية المعروضة دلوقتي (بتتحدد أول ما المصحف يتفتح في mountMushaf)
+let riwaya = DEFAULT_RIWAYA;
+const isHafs = () => riwaya === DEFAULT_RIWAYA;
 
 // ------------------------------------------------------------------ البيانات
 const pageCache = new Map();
@@ -75,11 +81,18 @@ async function textPage(n) {
 }
 
 /** بيجيب الصفحة جاهزة للرسم: {kind:'qcf', lines} أو {kind:'text', ayahs} */
+const pageKey = (n, mode = state.mode) => (isHafs() ? `${mode}:${n}` : `rw:${riwaya}:${n}`);
 async function loadPage(n, mode = state.mode) {
-    const key = `${mode}:${n}`;
+    const key = pageKey(n, mode);
     if (pageCache.has(key)) return pageCache.get(key);
     try { window.tmQuranOffline && window.tmQuranOffline.yield(1500); } catch (e) { /* تجاهل */ }   // v53: التحميل في الخلفية يستنى
+    const rwId = riwaya;
     const p = (async () => {
+        if (rwId !== DEFAULT_RIWAYA) {
+            // v104: باقي الروايات: الرواية كلها بتتحمّل مرة واحدة، وبعدها كل صفحة جاهزة على طول
+            const idx = await loadRiwaya(rwId);
+            return { kind: 'rw', data: idx.pages.get(n) || [], idx };
+        }
         if (mode === 'qcf') {
             try {
                 const j = await qcfPage(n);
@@ -139,6 +152,43 @@ function renderText(ayahs) {
     });
     flush();
     return out;
+}
+
+/** v104: صفحة من رواية تانية (ورش وغيرها) بخط المجمّع الخاص بالرواية.
+ *  كل كلمة في span لوحدها (عشان «قص الآيات للسبورة» يشتغل زي مصحف المدينة)، ورقم الآية لازق في آخر كلمة */
+function renderRiwaya(ayahs, idx) {
+    let out = '';
+    let cur = '';
+    const flush = () => { if (cur) { out += `<p class="ms-tx">${cur}</p>`; cur = ''; } };
+    const words = (t) => {
+        const ws = t.split(/ +/).filter(Boolean);
+        return ws.map((w, i) => {
+            const m = i === ws.length - 1 ? /^(.*?)\u00a0([\u0660-\u0669]+)$/.exec(w) : null;
+            if (!m) return `<span class="ms-w">${esc(w)}</span>`;
+            return `<span class="ms-nb"><span class="ms-w">${esc(m[1])}</span>\u00a0<span class="ms-w ms-end">${esc(m[2])}</span></span>`;
+        }).join(' ');
+    };
+    ayahs.forEach((a) => {
+        if (a.a === 1) {
+            flush();
+            out += `<div class="ms-line ms-head ms-head-tx"><span class="ms-hname">سورة ${esc(SURAHS[a.s - 1] || '')}</span></div>`;
+            if (a.s !== 9 && !(a.s === 1 && idx.fatihaBasmala)) out += `<div class="ms-basm-tx">${words(idx.basmala)}</div>`;
+        }
+        cur += `<span class="ms-ay" data-vk="${a.s}:${a.a}">${words(a.t)}</span> `;
+    });
+    flush();
+    return out;
+}
+
+/** v104: نص الرواية بيتصغّر لحد ما الصفحة كلها تبان من غير سكرول (زي الورق) */
+function fitFlow(body) {
+    body.style.fontSize = '';
+    const base = parseFloat(getComputedStyle(body).fontSize) || 16;
+    let fs = base;
+    for (let i = 0; i < 8 && body.scrollHeight > body.clientHeight + 1 && fs > base * 0.45; i++) {
+        fs *= Math.max(0.82, Math.min(0.97, Math.sqrt(body.clientHeight / body.scrollHeight)));
+        body.style.fontSize = `${fs}px`;
+    }
 }
 
 /** لو أي سطر أعرض من الصفحة (شاشة ضيقة/خط بديل): نصغّر خط الصفحة كلها بنفس النسبة عشان السطور تفضل زي المصحف */
@@ -223,6 +273,7 @@ async function loadQuranIndex() {
     return quranP;
 }
 async function pageOfAyah(s, a) {
+    if (!isHafs()) { try { const idx = await loadRiwaya(riwaya); const p = idx.pageOf.get(`${s}:${a}`); if (p) return p; } catch (e) { /* نكمّل بترقيم حفص */ } }
     if (quranIdx) { const x = quranIdx.find((y) => y.s === s && y.a === a); if (x && x.p) return x.p; }
     try { const j = await fetchJson(`${AYAH_API}/${s}:${a}/quran-simple-clean`); if (j && j.data && j.data.page) return j.data.page; } catch (e) { /* نستخدم بداية السورة */ }
     return SURAH_PAGE[s - 1];
@@ -241,16 +292,24 @@ function markText(item, words) {
 // ------------------------------------------------------------------ الواجهة
 const MS_TOOLS = ['hand', 'pen', 'hl', 'temp', 'eraser', 'line', 'arrow', 'rect', 'ellipse', 'text', 'stamp', 'move', 'laser', 'zoomarea', 'spotlight', 'ruler', 'snip'];
 const ZMIN = 1, ZMAX = 4;
+// v104: رسم حفص محفوظ زي ما هو تحت 'mushaf' (مابيضيعش)، وكل رواية تانية ليها مفتاح لوحدها
+const bookIdFor = (id) => (id === DEFAULT_RIWAYA ? 'mushaf' : `mushaf-${id}`);
 
 export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerNameIn } = {}) {
     const qsp = new URLSearchParams(location.search);
     const owner = ownerIn || (qsp.get('student_id') ? { student_id: qsp.get('student_id') } : qsp.get('group_id') ? { group_id: qsp.get('group_id') } : {});
     const ownerName = ownerNameIn || qsp.get('name') || '';
+    // v104: الرواية: من اللينك (?riwaya=warsh) ← اللي اتختارت للطالب/المجموعة دي ← آخر رواية اتختارت ← حفص
+    const ownerKey = owner.student_id ? `s:${owner.student_id}` : owner.group_id ? `g:${owner.group_id}` : '';
+    const rwBy = (state.rwBy && typeof state.rwBy === 'object') ? state.rwBy : {};
+    const qRw = qsp.get('riwaya');
+    riwaya = [qRw, ownerKey && rwBy[ownerKey], state.riwaya].find((x) => x && isRiwaya(x)) || DEFAULT_RIWAYA;
+    if (qRw && isRiwaya(qRw)) { state.riwaya = qRw; if (ownerKey) { rwBy[ownerKey] = qRw; state.rwBy = rwBy; } save(); }   // لينك فيه رواية: بتتفتكر للمرة الجاية
     root.classList.add('ms-root');
     root.innerHTML = `
         <header class="ms-bar">
             <button type="button" class="ms-ib" data-a="back" aria-label="${document.documentElement.classList.contains('ms-as-tab') ? 'اقفل تاب المصحف وارجع للحصة' : 'رجوع'}" title="${document.documentElement.classList.contains('ms-as-tab') ? 'اقفل التاب وارجع للحصة' : 'رجوع'}">${document.documentElement.classList.contains('ms-as-tab') ? '✕' : '‹'}</button>
-            <button type="button" class="ms-title" data-a="index" aria-label="فهرس السور"><b data-t="surah">الفاتحة</b><small data-t="juz">الجزء ١</small></button>
+            <button type="button" class="ms-title" data-a="index" aria-label="فهرس السور"><b data-t="surah">الفاتحة</b><small data-t="juz">الجزء ١</small><small class="ms-rwtag" data-t="rw" hidden></small></button>
             <span class="ms-sp"></span>
             <div class="bv-tools ms-tools"></div>
             <button type="button" class="ms-ib ms-tfb" data-a="tafsir" aria-label="تفسير الصفحة دي" title="التفسير (U)"><span aria-hidden="true">📖</span><span class="ms-tfl">تفسير</span></button>
@@ -293,9 +352,12 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
         </aside>
         <button type="button" class="ms-tchip" data-a="tafsir-ayah" hidden>📖 تفسير الآية</button>
         <div class="ms-pop" data-pop hidden>
+            <label class="ms-rwl" for="ms-rw-sel"><b>الرواية</b></label>
+            <select id="ms-rw-sel" class="ms-rwsel" data-rwsel>${RIWAYAT.map((r) => `<option value="${r.id}">${esc(r.name)}</option>`).join('')}</select>
+            <small class="ms-rwnote" data-rwnote hidden></small>
             <b>عرض المصحف</b>
-            <label><input type="radio" name="ms-mode" value="qcf"> مصحف المدينة (زي المطبوع بالظبط)</label>
-            <label><input type="radio" name="ms-mode" value="text"> نص عثماني (أخف على النت الضعيف)</label>
+            <label class="ms-modeopt"><input type="radio" name="ms-mode" value="qcf"> مصحف المدينة (زي المطبوع بالظبط)</label>
+            <label class="ms-modeopt"><input type="radio" name="ms-mode" value="text"> نص عثماني (أخف على النت الضعيف)</label>
             <label><input type="checkbox" data-night> الوضع الليلي</label>
             <label><input type="checkbox" data-flipset> تقليب الصفحات زي الورق</label>
             <div class="ms-off" data-off hidden></div>
@@ -327,7 +389,7 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
         root.style.setProperty('--ph', `${Math.floor(ph * zoom)}px`);
         root.classList.toggle('ms-zoomed', zoom > 1.01);
     }
-    const refitAll = () => spread.querySelectorAll('.ms-body.qcf').forEach(fit);
+    const refitAll = () => { spread.querySelectorAll('.ms-body.qcf').forEach(fit); spread.querySelectorAll('.ms-body.rw').forEach(fitFlow); };
 
     function setZoom(z, silent) {
         zoom = Math.max(ZMIN, Math.min(ZMAX, Math.round((Number(z) || 1) * 100) / 100));
@@ -346,8 +408,11 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
     function header(p) {
         const s = surahOfPage(p);
         $('[data-t="surah"]').textContent = `سورة ${SURAHS[s - 1]}`;
-        $('[data-t="juz"]').textContent = `الجزء ${ar(juzOfPage(p))} · صفحة ${ar(p)}`;
+        $('[data-t="juz"]').textContent = `الجزء ${ar(juzOfPage(p))} · صفحة ${ar(p)}${isHafs() ? '' : ` · ${riwayaById(riwaya).short}`}`;
         $('[data-go]').value = p;
+        const tag = $('[data-t="rw"]');
+        tag.hidden = isHafs();
+        tag.textContent = isHafs() ? '' : `رواية ${riwayaById(riwaya).short}`;
         $('[data-a="mark"]').classList.toggle('on', state.marks.includes(p));
     }
 
@@ -565,11 +630,15 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
                 if (my !== token || !body) return;
                 body.classList.toggle('qcf', pg.kind === 'qcf');
                 body.classList.toggle('tx', pg.kind === 'text');
-                body.innerHTML = pg.kind === 'qcf' ? renderQcf(pg.data, n) : renderText(pg.data);
+                body.classList.toggle('rw', pg.kind === 'rw');
+                body.classList.toggle('ms-first', pg.kind === 'rw' && n <= 2);
+                body.style.fontFamily = pg.kind === 'rw' ? `'${riwayaFont(pg.idx.id)}', 'Amiri Quran', serif` : '';
+                body.innerHTML = pg.kind === 'qcf' ? renderQcf(pg.data, n) : pg.kind === 'rw' ? renderRiwaya(pg.data, pg.idx) : renderText(pg.data);
                 if (pg.kind === 'qcf') fit(body);
+                if (pg.kind === 'rw') fitFlow(body);
                 if (pg.fallback) body.insertAdjacentHTML('beforeend', '<p class="ms-note">بنعرض النص العثماني لأن خطوط المصحف ماتحمّلتش</p>');
             } catch (e) {
-                if (my === token && body) body.innerHTML = `<div class="ms-err"><p>الصفحة ماتحمّلتش 📶</p><button type="button" class="ms-btn" data-retry="${n}">جرّب تاني</button></div>`;
+                if (my === token && body) body.innerHTML = `<div class="ms-err"><p>${isHafs() ? 'الصفحة ماتحمّلتش 📶' : `رواية ${esc(riwayaById(riwaya).short)} ماتحمّلتش 📶`}</p><button type="button" class="ms-btn" data-retry="${n}">جرّب تاني</button></div>`;
             }
         }));
         if (f && !manual) {
@@ -683,7 +752,7 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
     // ------------------------------------------------------------------ أدوات الشرح (نفس أدوات الكتب)
     const V = {
         root, stage, owner, ownerName, mode: 'original', closed: false, zoom: 1,
-        book: { id: 'mushaf', title: 'المصحف الشريف', file_type: 'mushaf' },
+        book: { id: bookIdFor(riwaya), title: 'المصحف الشريف', file_type: 'mushaf' },
         get page() { return state.page; },
         // الرسم على المصحف بيتحفظ على الجهاز ده (لكل طالب/مجموعة لوحده)
         api: { boardList: async () => { throw { error: { code: 'LOCAL' } }; }, boardSave: async () => ({ ok: true }) },
@@ -699,7 +768,7 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
     /** قص آيات للسبورة: بنرسم الكلمات اللي جوه المستطيل بنفس خط المصحف على صورة */
     async function snipRegion(box) {
         const inBox = (r) => { const cx = r.left + r.width / 2, cy = r.top + r.height / 2; return cx >= box.left && cx <= box.left + box.width && cy >= box.top && cy <= box.top + box.height; };
-        const els = Array.from(spread.querySelectorAll('.ms-body.qcf .ms-w, .ms-body.qcf .ms-hframe > span')).filter((el) => inBox(el.getBoundingClientRect()));
+        const els = Array.from(spread.querySelectorAll('.ms-body.qcf .ms-w, .ms-body.qcf .ms-hframe > span, .ms-body.rw .ms-w')).filter((el) => inBox(el.getBoundingClientRect()));
         if (!els.length) return null;
         const rs = els.map((el) => el.getBoundingClientRect());
         const u = { l: Math.min(...rs.map((r) => r.left)), t: Math.min(...rs.map((r) => r.top)), r: Math.max(...rs.map((r) => r.right)), b: Math.max(...rs.map((r) => r.bottom)) };
@@ -820,7 +889,7 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
         const ay = e.target.closest('[data-ayah]');
         const r = e.target.closest('[data-retry]');
         if (e.target.closest('[data-research]')) { renderDrawer(); return; }
-        if (r) { pageCache.delete(`${state.mode}:${r.dataset.retry}`); show(state.page); return; }
+        if (r) { pageCache.delete(pageKey(Number(r.dataset.retry))); show(state.page); return; }
         if (ay) {
             const [s, n] = ay.dataset.ayah.split(':').map(Number);
             closeDrawer();
@@ -857,7 +926,7 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
         } else if (act === 'settings') {
             const pop = $('.ms-pop');
             pop.hidden = !pop.hidden;
-            pop.querySelectorAll('[name="ms-mode"]').forEach((x) => { x.checked = x.value === state.mode; });
+            syncRiwayaUi();
             pop.querySelector('[data-night]').checked = !!state.night;
             pop.querySelector('[data-flipset]').checked = state.flip !== false;
             renderOff();
@@ -889,7 +958,33 @@ export function mountMushaf(root, { onBack, owner: ownerIn, ownerName: ownerName
         if (b.dataset.offact === 'start') window.tmQuranOffline.startNow(); else window.tmQuranOffline.stop();
         renderOff();
     });
+    // v104: الرواية (حفص بيتعرض بمصحف المدينة أو النص العثماني؛ باقي الروايات بخط المجمّع الخاص بكل رواية)
+    function syncRiwayaUi() {
+        const pop = $('.ms-pop');
+        const hafs = isHafs();
+        pop.querySelector('[data-rwsel]').value = riwaya;
+        pop.querySelectorAll('[name="ms-mode"]').forEach((x) => { x.checked = hafs && x.value === state.mode; x.disabled = !hafs; });
+        pop.querySelectorAll('.ms-modeopt').forEach((l) => l.classList.toggle('ms-dis', !hafs));
+        const note = pop.querySelector('[data-rwnote]');
+        note.hidden = hafs;
+        note.textContent = hafs ? '' : 'بخط مجمّع الملك فهد الخاص بالرواية، وبنفس أرقام صفحات مصحف المدينة. البحث والتفسير بترقيم آيات حفص.';
+    }
+    function setRiwaya(id) {
+        if (!isRiwaya(id) || id === riwaya) return;
+        if (tools) { try { tools.ctrl.flush(); } catch (e) { /* تجاهل */ } }
+        riwaya = id;
+        state.riwaya = id;
+        if (ownerKey) { rwBy[ownerKey] = id; state.rwBy = rwBy; }
+        save();
+        // الرسم على صفحة حفص مايظهرش فوق صفحة ورش (الكلام مش في نفس المكان): كل رواية ليها رسمها
+        V.book.id = bookIdFor(id);
+        if (tools && typeof tools.reloadInk === 'function') tools.reloadInk();
+        syncRiwayaUi();
+        show(state.page);
+        try { window.tmTrack && window.tmTrack('mushaf_riwaya', { riwaya: id }); } catch (e) { /* تجاهل */ }
+    }
     $('.ms-pop').addEventListener('change', (e) => {
+        if (e.target.matches('[data-rwsel]')) { setRiwaya(e.target.value); return; }
         if (e.target.name === 'ms-mode') { state.mode = e.target.value; save(); show(state.page); }
         if (e.target.matches('[data-flipset]')) { state.flip = e.target.checked; save(); }
         if (e.target.matches('[data-night]')) { V.onNight(e.target.checked); if (tools) { tools.night = state.night; tools.dock.refresh(); } }
