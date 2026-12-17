@@ -18,6 +18,7 @@ import { loadPdfJs, pdfDocumentParams, loadDocxPreview, loadPptxPreview, loadJsZ
 import { detectDir } from './book-chunker.js?v=103';
 import { BookChat } from './book-chat.js?v=103';
 import { PresentTools } from './present-tools.js?v=103';
+import { needsAnalysis } from './lib-meta.js?v=103';
 
 const ZOOM_STEPS = [0.5, 0.67, 0.8, 1, 1.25, 1.5, 2, 2.5, 3];
 const TYPE_LABEL = { pdf: 'PDF', docx: 'Word', pptx: 'PowerPoint', txt: 'نص', image: 'صورة' };
@@ -25,12 +26,8 @@ const MAX_RENDERED_PAGES = 8;
 
 const reduceMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** v43: الكتاب اترفع للعرض بس (التحليل اختياري): مفيش "اسأل الكتاب" ولا "النص" لحد ما يتحلّل */
-export function needsAnalysis(b) {
-    if (!b) return false;
-    if (b.status === 'failed') return true;
-    return b.status === 'ready' && b.progress != null && Number(b.progress) < 100;
-}
+// v104: needsAnalysis اتنقلت لـ lib-meta.js (عشان صفحة الألعاب تستخدمها من غير ما تحمّل عارض الكتاب كله)
+export { needsAnalysis };
 
 function errText(err) {
     // v42: رسايل نضيفة بس (أخطاء المتصفح/PDF.js/الخادم مابتوصلش للمدرس زي ما هي)
@@ -194,6 +191,26 @@ export class BookViewer {
         }
     }
 
+    /** v104: «اعمل لعبة من الكتاب» — من الصفحة المفتوحة لو ينفع، والموديول بيتحمّل وقت الضغط بس */
+    async openGameMaker() {
+        if (this._gameLoading) return;
+        this._gameLoading = true;
+        try {
+            const { openBookGame } = await import('./book-game.js?v=104');
+            if (this.closed) return;
+            const canAnalyze = typeof window.__tmAnalyzeBook === 'function';
+            openBookGame(this.book, {
+                api: this.api,
+                page: this._supportsPageContext() && this.pageCount > 1 ? this.page : 0,
+                needsAnalysis: needsAnalysis(this.book),
+                onAnalyze: canAnalyze ? (b) => window.__tmAnalyzeBook(b) : null
+            });
+            try { window.tmTrack && window.tmTrack('book_game_open', { from: 'viewer' }); } catch (e) { /* تجاهل */ }
+        } catch (e) {
+            ErrorHandler.showError('مقدرناش نفتح الألعاب. اتأكد من النت وجرّب تاني.');
+        } finally { this._gameLoading = false; }
+    }
+
     /** v43: الكتاب لسه ماتحللش: نعرض اختيار التحليل بدل الشات */
     _askAnalyze() {
         const old = this.root.querySelector('.bv-ana'); if (old) { old.remove(); return; }
@@ -243,6 +260,7 @@ export class BookViewer {
                         <button type="button" class="bv-btn" data-act="download" aria-label="تحميل الملف الأصلي" title="تحميل الملف الأصلي">${icon('download', { size: 16 })}</button>
                     </div>
                     <button type="button" class="bv-btn bv-chat-btn" data-act="chat" aria-label="اسأل الكتاب" title="اسأل الكتاب">${icon('messageSquare', { size: 16 })}<span>اسأل الكتاب</span></button>
+                    <button type="button" class="bv-btn bv-game-btn" data-act="game" aria-label="اعمل لعبة من الكتاب" title="اعمل لعبة للطلاب من الكتاب (أو من الصفحة دي) بضغطة واحدة">${icon('gamepad', { size: 16 })}<span>لعبة</span></button>
                     <div class="bv-group bv-multi">
                         <button type="button" class="bv-btn" data-act="another" aria-label="افتح كتاب كمان" title="افتح كتاب كمان جنبه">${icon('plus', { size: 16 })}<span class="bv-multi-t">كتاب كمان</span></button>
                         <button type="button" class="bv-btn" data-act="split" aria-label="الكتابين جنب بعض" title="الكتابين جنب بعض" hidden>${icon('grid', { size: 16 })}</button>
@@ -293,6 +311,7 @@ export class BookViewer {
             else if (act === 'mode') this.toggleMode();
             else if (act === 'download') this.download();
             else if (act === 'chat') { if (needsAnalysis(this.book)) this._askAnalyze(); else this.chat.toggle(); }
+            else if (act === 'game') this.openGameMaker();
             else if (act === 'retry') this.load();
             else if (act === 'text-fallback') this.showTextMode();
             else if (act === 'another') Shelf.pick(this);

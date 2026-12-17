@@ -123,6 +123,9 @@
 .bv-btn[data-act="close"] { background: var(--bg-secondary); border: 1px solid var(--border); flex-shrink: 0; }
 .bv-chat-btn { background: var(--primary); color: #fff; padding: 0 0.85rem; height: 38px; border-radius: 10px; }
 .bv-chat-btn:hover, .bv-chat-btn.is-active { background: var(--primary-hover); }
+/* v104: «اعمل لعبة من الكتاب» */
+.bv-game-btn { border: 1.5px solid var(--primary); color: var(--primary); height: 38px; border-radius: 10px; padding: 0 0.75rem; }
+.bv-game-btn:hover { background: rgba(75, 58, 90, 0.09); }
 .bv-zoom-label { min-width: 48px; height: 34px; border: none; background: transparent; font: inherit; font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); cursor: pointer; border-radius: 8px; }
 .bv-zoom-label:hover { background: rgba(75, 58, 90, 0.09); }
 .bv-pageinput { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.8rem; color: var(--text-secondary); direction: ltr; }
@@ -324,6 +327,8 @@ mark.bv-mark { background: rgba(197, 154, 74, 0.45); color: inherit; border-radi
     .bv-btn { min-width: 32px; height: 32px; padding: 0 0.4rem; }
     .bv-pageinput input { width: 40px; }
     .bv-chat-btn { display: none; }   /* زر الشات العائم (أسفل الشاشة) بيغني عنه على الموبايل */
+    .bv-game-btn { height: 32px; padding: 0 0.45rem; }
+    .bv-game-btn span { display: none; }
     .bv-content { padding: 10px 6px 100px; }
     .bv-txt, .bv-text { padding: 1.1rem 1rem; }
     .bc-fab span { display: none; }
