@@ -189,6 +189,15 @@ export class PresentTools {
         this.onRender();
     }
 
+    /** v104: الكتاب نفسه اتغيّر من غير ما النافذة تتقفل (زي تغيير رواية المصحف): نجيب رسم الكتاب الجديد */
+    reloadInk() {
+        clearTimeout(this._retry);
+        this.saved.clear();
+        this.layers.forEach((l) => { this.ctrl.detach(l); l.destroy(); });
+        this.layers.clear();
+        return this._loadInk();
+    }
+
     /** بعد أي عرض للكتاب (أول مرة / إعادة المحاولة / الرجوع من النص المستخرج) */
     onRender() {
         this.layers.forEach((l) => { this.ctrl.detach(l); l.destroy(); });

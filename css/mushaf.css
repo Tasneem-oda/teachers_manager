@@ -36,6 +36,24 @@ html, body { margin: 0; height: 100%; background: var(--ms-bg); font-family: 'IB
 .ms-tx { margin: 0; text-align: justify; text-align-last: center; }
 .ms-num { color: #8A6A1E; font-size: .85em; white-space: nowrap; }
 .ms-basm-tx { text-align: center; margin: .1em 0; }
+/* v104: روايات تانية غير حفص (ورش وغيرها) — نفس شكل الصفحة، بخط المجمّع الخاص بالرواية، والصفحة كلها بتبان من غير سكرول */
+.ms-body.rw { font-size: calc(var(--pw) * .052); line-height: 1.95; justify-content: flex-start; overflow: auto; overflow-wrap: normal; word-break: normal; }
+.ms-body.rw.ms-first { justify-content: center; }
+.ms-body.rw .ms-tx { text-align: justify; text-align-last: auto; }
+.ms-body.rw .ms-w { display: inline; }
+.ms-body.rw .ms-nb { white-space: nowrap; }
+.ms-body.rw .ms-head-tx { flex: 0 0 auto; margin: .25em 0 .1em; font-size: .8em; }
+.ms-body.rw .ms-basm-tx { flex: 0 0 auto; }
+.ms-pop .ms-rwl { margin-bottom: -4px; }
+.ms-rwsel { font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1px solid #D9CBA6; background: #fff; color: inherit; min-height: 44px; width: 100%; cursor: pointer; }
+.ms-rwsel:focus-visible { outline: 2px solid var(--ms-green); outline-offset: 2px; }
+.ms-rwnote { color: #7A6A4A; font-size: .78rem; line-height: 1.6; max-width: 270px; }
+.ms-pop label.ms-dis { opacity: .45; cursor: not-allowed; }
+.ms-night .ms-rwsel { background: #2A2620; border-color: #4A4234; color: #EDE3C8; }
+.ms-night .ms-rwnote { color: #B8A88A; }
+/* الرواية بتبان في سطر الجزء على الشاشات الكبيرة؛ على الموبايل الصغير (سطر الجزء مستخبي) بتبان لوحدها */
+.ms-title small.ms-rwtag { display: none; }
+@media (max-width: 420px) { .ms-title small.ms-rwtag:not([hidden]) { display: block; opacity: .85; } }
 .ms-pno { text-align: center; font-size: calc(var(--pw) * .032); color: #6B5420; font-weight: 700; padding-top: 2px; }
 .ms-load, .ms-err { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #6B5420; font-family: 'IBM Plex Sans Arabic', sans-serif; font-size: .95rem; }
 .ms-spin { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #E8D9B0; border-top-color: var(--ms-green); animation: msSpin 1s linear infinite; }
@@ -62,6 +80,8 @@ html, body { margin: 0; height: 100%; background: var(--ms-bg); font-family: 'IB
 .ms-empty { text-align: center; color: #7A6A4A; padding: 24px; line-height: 1.8; }
 .ms-pop { position: absolute; top: calc(56px + env(safe-area-inset-top)); inset-inline-end: 10px; z-index: 11; background: #FFFDF6; border-radius: 14px; padding: 12px 14px; box-shadow: 0 10px 30px rgba(0,0,0,.2); display: flex; flex-direction: column; gap: 10px; font-size: .9rem; min-width: 250px; }
 .ms-pop[hidden] { display: none; }
+/* v104: الإعدادات زادت (الرواية): لو الشاشة قصيرة (موبايل بالعرض) القائمة بتتسكرول بدل ما تتقص */
+.ms-pop { max-height: calc(100vh - 130px); max-height: calc(100dvh - 130px - env(safe-area-inset-top)); overflow-y: auto; overscroll-behavior: contain; }
 .ms-pop label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
 .ms-night { --ms-paper: #1C1A16; --ms-ink: #EDE3C8; --ms-bg: #0F0E0C; --ms-frame: #7A6330; }
 .ms-night .ms-pno, .ms-night .ms-num, .ms-night .ms-w.ms-end { color: #C9A55A; }

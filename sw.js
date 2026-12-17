@@ -101,7 +101,8 @@ self.addEventListener('activate', (event) => {
 
 // v53: صفحات وخطوط المصحف + النص العثماني + التفسير: محتوى مابيتغيّرش، فبيترجع من الجهاز على طول
 function isQuran(url) {
-    if (url.hostname === 'cdn.jsdelivr.net') return /\/quran-qcf4@|\/spa5k\/tafsir_api@/.test(url.pathname);
+    // v104: روايات المصحف (ورش وغيرها) — نسخة ثابتة بالـ commit فمابتتغيّرش
+    if (url.hostname === 'cdn.jsdelivr.net') return /\/quran-qcf4@|\/spa5k\/tafsir_api@|\/gh\/thetruetruth\/quran-data-kfgqpc@[0-9a-f]{40}\//.test(url.pathname);
     if (url.hostname === 'api.alquran.cloud') return /^\/v1\/(page|surah)\/\d+\//.test(url.pathname);
     return false;
 }
