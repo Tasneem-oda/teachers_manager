@@ -538,8 +538,8 @@ async function uploadTus(bucket, objectName, blob, contentType, { onProgress, si
 }
 
 /** الرفع لتخزين البرنامج: بيقرا الملف الأول، وبيرفع حتت مع إعادة المحاولة، وبيقول سبب الفشل الحقيقي */
-export async function uploadResilient(storagePath, file, { onProgress, signal } = {}) {
-    const bucket = CONFIG.BOOKS_SETTINGS.BUCKET;
+export async function uploadResilient(storagePath, file, { onProgress, signal, bucket: toBucket } = {}) {
+    const bucket = toBucket || CONFIG.BOOKS_SETTINGS.BUCKET;
     const contentType = file.type || 'application/octet-stream';
     const blob = await readWholeFile(file);
     const url = `${CONFIG.SUPABASE_URL}/storage/v1/object/${bucket}/${String(storagePath).split('/').map(encodeURIComponent).join('/')}`;
@@ -593,7 +593,7 @@ async function getSessionOrRedirect({ force = false, rejected = null } = {}) {
 
 // الطلبات اللي مسموحة حتى في وضع القراءة فقط (الاشتراك، الاقتراحات، الإشعارات)
 // (get-book-content و ask مش "حفظ": قراءة الكتب مسموحة زي ما وعدنا المدرس في شريط القراءة فقط) + أحداث التتبع
-const READ_ONLY_ALLOWED = ['/check-subscription', '/submit-suggestion', '/mark-notifications-read', '/bootstrap-session', '/initialize-teacher', '/monthly-income', '/get-book-content', '/track-events', '/update-profile', '/export-data', '/teacher-tz'];
+const READ_ONLY_ALLOWED = ['/check-subscription', '/submit-suggestion', '/mark-notifications-read', '/bootstrap-session', '/initialize-teacher', '/monthly-income', '/get-book-content', '/track-events', '/update-profile', '/export-data', '/teacher-tz', '/payment-request'];
 // v27: طلبات المجموعات كلها POST، فبنسمح بالقراءة بس (عرض المجموعات/الحصة/كشف الاشتراك) في وضع القراءة فقط
 const READ_ONLY_ACTIONS = { '/app-hub': ['videos', 'video_seen', 'hello', 'ann_seen', 'ann_click', 'ann_dismiss', 'journey_mark', 'library', 'public_list', 'games_list', 'public_download', 'game_played', 'book_meta', 'billing_money', 'billing_money_all', 'track', 'profile_save', 'games_public_list', 'game_public_played'], '/groups': ['list', 'get'], '/group-session': ['prepare'], '/group-billing': ['month'], '/teacher-settings': ['get', 'save', 'test', 'push_status'], '/delete-account': ['request', 'cancel', 'status'], '/lesson-tools': ['board_list'], '/teacher-prefs': ['get', 'save'], '/student-portal': ['status', 'msg_list', 'settings_get'] };
 function isBlockedByReadOnly(endpoint, method, body = null) {
@@ -1114,6 +1114,11 @@ export const api = {
     /** v101: اختبارات الطالب (list / get / update / delete / grade) */
     async studentTests(action, payload = {}) {
         return await apiCall(CONFIG.API_ENDPOINTS.STUDENT_TESTS, 'POST', { ...payload, action, ...(['list', 'get'].includes(action) ? { __acadRead: true } : {}) });
+    },
+
+    /** v109: طلبات الدفع اليدوي — mine / submit / cancel (شغالة كمان في وضع القراءة فقط عشان المدرس يقدر يشترك) */
+    async paymentRequest(action, payload = {}) {
+        return await apiCall(CONFIG.API_ENDPOINTS.PAYMENT_REQUEST, 'POST', { ...payload, action }, { fresh: true });
     },
 
     /** v99: الأكاديميات — action واحد لكل طلب (me / overview / students / invite_accept ...) */

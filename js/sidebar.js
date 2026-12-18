@@ -462,8 +462,10 @@ export function openSubscribePrompt(reason) {
     if (annualAvailable()) { const pro = CONFIG.PRICING.PLANS.find((p) => p.id === 'pro'); if (pro) options.push({ planId: 'pro', period: 'annual', name: pro.name, desc: 'بتدفع مرة واحدة للسنة' }); }
     const plans = options.map((o) => {
         const pr = priceFor(o.planId, o.period);
-        return `<a href="${waUrl(subscribeMessage({ planId: o.planId, period: o.period }))}" data-sub-plan="${o.planId}" data-sub-period="${o.period}" target="_blank" rel="noopener" class="btn sub-lock-whatsapp">
-            <span>${icon('messageCircle', { size: 16 })} ${o.name}${o.period === 'annual' ? ' سنوي' : ''} · ${pr.price} جنيه ${o.period === 'annual' ? 'للسنة' : 'في الشهر'}${pr.offer ? ' 🎁' : ''}</span><small>${pr.offer && pr.note ? pr.note : o.desc}</small></a>`;
+        // v109: الدفع من جوه البرنامج (صفحة الاشتراك بتفتح نافذة الدفع على الباقة دي على طول)، وواتساب لو أرقام الدفع مش متسجلة
+        const inApp = !!(CONFIG.PRICING.PAY && (CONFIG.PRICING.PAY.VODAFONE_CASH || CONFIG.PRICING.PAY.INSTAPAY_ADDRESS || CONFIG.PRICING.PAY.INSTAPAY_PHONE));
+        return `<a href="${inApp ? `subscription.html?pay=${o.planId}&period=${o.period}` : waUrl(subscribeMessage({ planId: o.planId, period: o.period }))}" ${inApp ? '' : `data-sub-plan="${o.planId}" data-sub-period="${o.period}" target="_blank" rel="noopener"`} class="btn sub-lock-whatsapp${inApp ? ' sub-lock-pay' : ''}">
+            <span>${icon(inApp ? 'creditCard' : 'messageCircle', { size: 16 })} ${o.name}${o.period === 'annual' ? ' سنوي' : ''} · ${pr.price} جنيه ${o.period === 'annual' ? 'للسنة' : 'في الشهر'}${pr.offer ? ' 🎁' : ''}</span><small>${pr.offer && pr.note ? pr.note : o.desc}</small></a>`;
     }).join('');
     const overlay = document.createElement('div');
     overlay.id = 'sub-lock-overlay';
@@ -472,8 +474,9 @@ export function openSubscribePrompt(reason) {
             <div class="sub-lock-icon">${icon('lock', { size: 26 })}</div>
             <h2>${heading}</h2>
             <p class="sub-lock-reassure">${icon('checkCircle', { size: 15 })} كل طلابك وحصصك محفوظة، ومفيش حاجة اتمسحت.</p>
-            <p class="sub-lock-desc">اختار باقتك عشان تكمّل تسجيل الحصص ومتابعة الفلوس. بتدفع بإنستاباي أو فودافون كاش وحسابك بيتفعّل على طول.</p>
+            <p class="sub-lock-desc">اختار باقتك عشان تكمّل تسجيل الحصص ومتابعة الفلوس.</p>
             <div class="sub-lock-plans">${plans}</div>
+            ${CONFIG.PRICING.PAY && (CONFIG.PRICING.PAY.VODAFONE_CASH || CONFIG.PRICING.PAY.INSTAPAY_ADDRESS) ? `<p class="sub-lock-desc" style="margin:.6rem 0 0;font-size:.85rem">بتدفع بفودافون كاش أو إنستاباي من جوه البرنامج<br><a href="${waUrl('أهلًا، عايز أشترك في Teachers Manager')}" target="_blank" rel="noopener" style="display:inline-block;padding:.4rem;min-height:36px">أو كلّمنا على واتساب</a></p>` : ''}
             <button type="button" class="sub-lock-link" id="sub-lock-view">أتفرج على بياناتي الأول</button>
         </div>`;
     document.body.appendChild(overlay);
