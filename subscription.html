@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=108">
+    <link rel="stylesheet" href="css/style.css?v=109">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -102,9 +102,9 @@
             .pricing-card { padding: 1.5rem; }
         }
     </style>
-    <link rel="stylesheet" href="css/v29.css?v=108">
-    <link rel="stylesheet" href="css/ui.css?v=108">
-    <link rel="stylesheet" href="css/pay.css?v=108">
+    <link rel="stylesheet" href="css/v29.css?v=109">
+    <link rel="stylesheet" href="css/ui.css?v=109">
+    <link rel="stylesheet" href="css/pay.css?v=109">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -173,21 +173,21 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=108"></script>
+    <script type="module" src="js/config.js?v=109"></script>
     <script type="module">
-        import { Auth } from './js/auth.js?v=108';
-        import { renderSidebar, renderTopHeader, computeSubscriptionState, daysLabel, getSubscriptionCached, trialEndLabel, freePeriodText } from './js/sidebar.js?v=108';
+        import { Auth } from './js/auth.js?v=109';
+        import { renderSidebar, renderTopHeader, computeSubscriptionState, daysLabel, getSubscriptionCached, trialEndLabel, freePeriodText } from './js/sidebar.js?v=109';
         const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-        import { icon } from './js/icons.js?v=108';
-        import { CONFIG } from './js/config.js?v=108';
-        import { offerActive, offerDaysLeft, offerUntilLabel, annualAvailable, priceFor, planById, money, subscribeMessage, waUrl, currentUserInfo } from './js/pricing.js?v=108';
-        import { payInAppReady, openPaySheet, loadMyRequests, renderPayStatus, hasPending } from './js/pay-manual.js?v=108';
+        import { icon } from './js/icons.js?v=109';
+        import { CONFIG } from './js/config.js?v=109';
+        import { offerActive, offerDaysLeft, offerUntilLabel, annualAvailable, priceFor, planById, money, subscribeMessage, waUrl, currentUserInfo } from './js/pricing.js?v=109';
+        import { payInAppReady, openPaySheet, loadMyRequests, renderPayStatus, hasPending } from './js/pay-manual.js?v=109';
         const payReady = payInAppReady();
 
         renderSidebar('settings');
         renderTopHeader({ title: 'الاشتراك', subtitle: 'باقات تطبيق Teachers Manager', showSearch: false });
         // v100: مدرس في أكاديمية: الأكاديمية هي اللي بتدفع اشتراكه
-        import('./js/academy-nav.js?v=108').then(({ readAcademy }) => {
+        import('./js/academy-nav.js?v=109').then(({ readAcademy }) => {
             const c = readAcademy(); const m = c && c.m;
             if (!m || !m.academy) return;
             const a = m.academy; const on = a.status === 'active' && a.paid_until && new Date(a.paid_until) > new Date();
@@ -409,6 +409,6 @@
             }
         });
     </script>
-    <script src="js/pwa-install.js?v=108" defer></script>
+    <script src="js/pwa-install.js?v=109" defer></script>
 </body>
 </html>
