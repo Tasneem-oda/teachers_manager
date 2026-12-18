@@ -3,9 +3,9 @@
  * (أسماء المواد، التقييمات بالعربي، التواريخ النسبية، أقرب موعد قادم، مسودة الحصة)
  */
 
-import { Formatters } from './utils.js?v=106';
-import { appParts, clockOffset } from './server-time.js?v=106';
-import { subjectRatingLabels } from './lesson-subject.js?v=106';
+import { Formatters } from './utils.js?v=110';
+import { appParts, clockOffset } from './server-time.js?v=110';
+import { subjectRatingLabels } from './lesson-subject.js?v=110';
 
 export const SUBJECTS = {
     quran: 'القرآن الكريم',
@@ -246,6 +246,26 @@ export const LessonDraft = {
     },
     clear(studentId) {
         try { localStorage.removeItem(DRAFT_PREFIX + studentId); } catch (e) { /* تجاهل */ }
+    }
+};
+
+/**
+ * v107: علامة «الحصة دي اتسجلت» مشتركة بين التابات (localStorage).
+ * لو نفس الحصة مفتوحة في تابين واتحفظت من واحد، التاني بيعرف قبل ما يحفظ ويحدّث نفس الحصة
+ * (بنفس client_request_id ← الخادم بيحدّث نفس الصف) بدل ما يعمل حصة مكررة.
+ */
+const SAVED_PREFIX = 'tm_lesson_saved_';
+export const LessonSaveMark = {
+    KEY_PREFIX: SAVED_PREFIX,
+    set(studentId, { requestId, lessonId, date }) {
+        try { localStorage.setItem(SAVED_PREFIX + studentId, JSON.stringify({ requestId, lessonId: lessonId || null, date, at: Date.now() })); } catch (e) { /* تجاهل */ }
+    },
+    /** آخر حفظ للطالب ده في آخر 12 ساعة (أو null) */
+    get(studentId) {
+        try {
+            const m = JSON.parse(localStorage.getItem(SAVED_PREFIX + studentId) || 'null');
+            return m && m.at && Date.now() - m.at < 12 * 3600000 ? m : null;
+        } catch (e) { return null; }
     }
 };
 

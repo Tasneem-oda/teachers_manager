@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=106">
+    <link rel="stylesheet" href="css/style.css?v=110">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -63,9 +63,12 @@
         .period-toggle button.on { background: var(--primary); color: #fff; }
         .period-toggle .save { background: #E8F5E9; color: var(--success-text); font-size: 0.78rem; padding: 0.1rem 0.45rem; border-radius: 999px; margin-inline-start: 0.3rem; }
         .period-toggle button.on .save { background: rgba(255,255,255,0.2); color: #fff; }
-        .price s { font-size: 1.1rem; color: #A39BA6; font-weight: 600; margin-inline-end: 0.4rem; }
+        /* v106: السعر الحالي رقم واحد كبير، والقديم مشطوب خفيف جنبه، والخصم بادج في سطر لوحده */
+        .price { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: 0.25rem 0.6rem; }
+        .price-now { white-space: nowrap; }
+        .price s.price-was { font-size: 1.05rem; color: #A39BA6; font-weight: 500; text-decoration-thickness: 1px; }
         .price-note { color: var(--success-text); font-weight: 700; font-size: 0.86rem; margin: -0.4rem 0 0.4rem; }
-        .price-off { display: inline-block; background: #1F6B4F; color: #fff; font-size: 0.8rem; font-weight: 700; padding: 0.15rem 0.55rem; border-radius: 999px; margin-inline-start: 0.35rem; vertical-align: middle; }
+        .price-off { display: inline-block; align-self: center; width: fit-content; background: #E8F5E9; color: #1F6B4F; font-size: 0.8rem; font-weight: 700; padding: 0.2rem 0.65rem; border-radius: 999px; margin: -0.6rem 0 0.6rem; }
         .pricing-card.muted { opacity: 0.75; }
         .price-table { max-width: 640px; margin: 2rem auto 0; background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
         .price-table h3 { margin: 0; padding: 0.9rem 1rem; color: var(--primary); font-size: 1rem; border-bottom: 1px solid var(--border); }
@@ -99,8 +102,9 @@
             .pricing-card { padding: 1.5rem; }
         }
     </style>
-    <link rel="stylesheet" href="css/v29.css?v=106">
-    <link rel="stylesheet" href="css/ui.css?v=106">
+    <link rel="stylesheet" href="css/v29.css?v=110">
+    <link rel="stylesheet" href="css/ui.css?v=110">
+    <link rel="stylesheet" href="css/pay.css?v=110">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -118,6 +122,8 @@
         <p style="text-align: center; color: #716A74; margin-bottom: 1.5rem;" id="free-lead">شهر مجاني كامل لكل مدرس جديد بكل مزايا الاحترافية، من غير أي بيانات دفع</p>
 
         <div class="status-banner" id="status-banner" style="display: none;"></div>
+        <!-- v109: حالة طلب الدفع (بيتراجع / اتفعّل / محتاج يتبعت تاني) -->
+        <div class="pay-status" id="pay-status" hidden></div>
 
         <!-- v29.3: عرض نوفمبر وديسمبر (بيختفي لوحده بعد آخر يوم في العرض) -->
         <div class="offer-card" id="offer-card" hidden></div>
@@ -125,7 +131,7 @@
         <h2 style="color: var(--primary); text-align: center; font-size: 1.2rem; margin: 1.5rem 0 1rem;" id="plans-title">الباقات بعد الفترة المجانية</h2>
         <div class="period-toggle" id="period-toggle" role="tablist" aria-label="طريقة الدفع"></div>
         <div class="pricing-grid" id="plans-grid"></div>
-        <p class="wa-email-note" id="wa-email-note">لما تضغط "اشترك"، واتساب بيتفتح برسالة جاهزة فيها الباقة والسعر وإيميل حسابك، عشان نفعّل لك على طول.</p>
+        <p class="wa-email-note" id="wa-email-note">بتدفع بفودافون كاش أو إنستاباي من غير ما تخرج من البرنامج، وبترفع صورة التحويل، وإحنا بنفعّل لك. ولو حابب، تقدر تشترك عبر واتساب كمان.</p>
 
         <div class="price-table" id="price-table"></div>
 
@@ -149,7 +155,7 @@
                 </div>
                 <div style="margin-bottom: 1.5rem;">
                     <h4 style="color: var(--primary);">إزاي أشترك؟</h4>
-                    <p style="color: #716A74;">اختار شهري أو سنوي، واضغط "اشترك" على الباقة اللي تناسبك. هيتفتح واتساب برسالة جاهزة فيها الباقة والسعر وإيميل حسابك، ابعتها زي ما هي. تقدر تدفع بإنستاباي أو فودافون كاش، وحسابك بيتفعّل على طول.</p>
+                    <p style="color: #716A74;" id="faq-how">اختار شهري أو سنوي، واضغط "ادفع واشترك" على الباقة اللي تناسبك. هتلاقي المبلغ ورقم فودافون كاش وإنستاباي وزرار نسخ. حوّل من تطبيقك، وارفع صورة التحويل، وإحنا بنراجعه ونفعّل اشتراكك ويوصلك إشعار. ولو تحب، تقدر تشترك عبر واتساب برسالة جاهزة فيها الباقة والسعر وإيميل حسابك.</p>
                 </div>
                 <div style="margin-bottom: 1.5rem;" id="faq-offer-wrap">
                     <h4 style="color: var(--primary);">العرض ده إيه بالظبط؟</h4>
@@ -167,19 +173,21 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=106"></script>
+    <script type="module" src="js/config.js?v=110"></script>
     <script type="module">
-        import { Auth } from './js/auth.js?v=106';
-        import { renderSidebar, renderTopHeader, computeSubscriptionState, daysLabel, getSubscriptionCached, trialEndLabel, freePeriodText } from './js/sidebar.js?v=106';
+        import { Auth } from './js/auth.js?v=110';
+        import { renderSidebar, renderTopHeader, computeSubscriptionState, daysLabel, getSubscriptionCached, trialEndLabel, freePeriodText } from './js/sidebar.js?v=110';
         const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-        import { icon } from './js/icons.js?v=106';
-        import { CONFIG } from './js/config.js?v=106';
-        import { offerActive, offerDaysLeft, annualAvailable, priceFor, planById, money, subscribeMessage, waUrl, currentUserInfo } from './js/pricing.js?v=106';
+        import { icon } from './js/icons.js?v=110';
+        import { CONFIG } from './js/config.js?v=110';
+        import { offerActive, offerDaysLeft, offerUntilLabel, annualAvailable, priceFor, planById, money, subscribeMessage, waUrl, currentUserInfo } from './js/pricing.js?v=110';
+        import { payInAppReady, openPaySheet, loadMyRequests, renderPayStatus, hasPending } from './js/pay-manual.js?v=110';
+        const payReady = payInAppReady();
 
         renderSidebar('settings');
         renderTopHeader({ title: 'الاشتراك', subtitle: 'باقات تطبيق Teachers Manager', showSearch: false });
         // v100: مدرس في أكاديمية: الأكاديمية هي اللي بتدفع اشتراكه
-        import('./js/academy-nav.js?v=106').then(({ readAcademy }) => {
+        import('./js/academy-nav.js?v=110').then(({ readAcademy }) => {
             const c = readAcademy(); const m = c && c.m;
             if (!m || !m.academy) return;
             const a = m.academy; const on = a.status === 'active' && a.paid_until && new Date(a.paid_until) > new Date();
@@ -204,16 +212,16 @@
             box.hidden = false;
             box.innerHTML = `
                 <div class="offer-head"><h2>🎁 ${OFFER.TITLE}: الاحترافية بسعر البداية سنة كاملة</h2>
-                    <span class="offer-days">لحد ${OFFER.UNTIL_LABEL} · ${left === 1 ? 'آخر يوم!' : `فاضل ${left} يوم`}</span></div>
+                    <span class="offer-days">لحد ${offerUntilLabel()} · ${left === 1 ? 'آخر يوم!' : `فاضل ${left} يوم`}</span></div>
                 <ul>
                     <li data-emo="📅"><b>شهري:</b> الاحترافية بـ <b>${money(OFFER.PRO_MONTHLY)}</b> في الشهر بدل ${money(pro.price)}، والسعر ده <b>ثابت لك ${OFFER.PRO_MONTHLY_MONTHS} شهر</b>.</li>
                     <li data-emo="⭐"><b>سنوي:</b> الاحترافية سنة كاملة بـ <b>${money(OFFER.PRO_ANNUAL)}</b> بس بدل ${money(CONFIG.PRICING.PRO_ANNUAL_REGULAR)}، يعني حوالي ${Math.round(OFFER.PRO_ANNUAL / 12)} جنيه في الشهر.</li>
-                    <li data-emo="⏳">العرض للي يشترك لحد <b>${OFFER.UNTIL_LABEL}</b> بس. بعدها الاحترافية بترجع ${money(pro.price)} في الشهر.</li>
+                    <li data-emo="⏳">العرض للي يشترك لحد <b>${offerUntilLabel()}</b> بس. بعدها الاحترافية بترجع ${money(pro.price)} في الشهر.</li>
                     <li data-emo="🚀">اشتراكك في العرض <b>بيبدأ من يوم ما تشترك</b>، والفترة المجانية بتخلص ساعتها عشان سنة العرض تبدأ.</li>
                     <li data-emo="🕊️">مش عايز العرض دلوقتي؟ <b>فترتك المجانية بتكمّل عادي</b> لحد آخرها.</li>
                 </ul>
                 <div class="offer-foot">باقة البداية زي ما هي: ${money(starter.price)} في الشهر لحد ${starter.students} طلاب.</div>`;
-            document.getElementById('faq-offer').textContent = `لو اشتركت لحد ${OFFER.UNTIL_LABEL}: الباقة الاحترافية بـ ${OFFER.PRO_MONTHLY} جنيه في الشهر بدل ${pro.price} لمدة ${OFFER.PRO_MONTHLY_MONTHS} شهر، أو ${OFFER.PRO_ANNUAL} جنيه للسنة كلها لو دفعت مرة واحدة. اشتراك العرض بيبدأ من يوم ما تشترك (والفترة المجانية بتخلص ساعتها). أي اشتراك تاني بيبدأ بعد ما فترتك المجانية تخلص، فمش بتخسر ولا يوم مجاني. بعد العرض الاحترافية بترجع ${pro.price} جنيه في الشهر.`;
+            document.getElementById('faq-offer').textContent = `لو اشتركت لحد ${offerUntilLabel()}: الباقة الاحترافية بـ ${OFFER.PRO_MONTHLY} جنيه في الشهر بدل ${pro.price} لمدة ${OFFER.PRO_MONTHLY_MONTHS} شهر، أو ${OFFER.PRO_ANNUAL} جنيه للسنة كلها لو دفعت مرة واحدة. اشتراك العرض بيبدأ من يوم ما تشترك (والفترة المجانية بتخلص ساعتها). أي اشتراك تاني بيبدأ بعد ما فترتك المجانية تخلص، فمش بتخسر ولا يوم مجاني. بعد العرض الاحترافية بترجع ${pro.price} جنيه في الشهر.`;
         } else {
             document.getElementById('faq-offer-wrap').hidden = true;
         }
@@ -221,8 +229,9 @@
         // ---------------------------------------------------------------- شهري / سنوي
         // v44: نفس التقسيم المطبّق في البرنامج (js/plan.js + بوابة الباقات على الخادم)
         const FEATURES = {
-            starter: ['لحد 10 طلاب', 'الحصص والجدول والحضور والتذكيرات', 'متابعة الدفع ورسائل التذكير', 'تقرير الحصة والشهر لولي الأمر (نص)', 'المصحف: قراءة وبحث وتكبير', 'الألعاب الجاهزة', 'المساعد الذكي (10 طلبات في اليوم)'],
-            pro: ['طلاب بلا حد', 'كل مزايا البداية', 'المجموعات (حصص جماعية وحسابها)', 'المساعد الذكي (40 طلب في اليوم) و«حضّرلي الحصة»', '«مكتبتي»: كتبك والمكتبة العامة و«اسأل كتبك»', 'أدوات الشرح والسبورة على الكتب والمصحف', 'ألعاب تعليمية من تصميمك', 'التقرير كصورة بلوجو البرنامج', 'ملخص فلوس الشهر', 'دعم أولوي على واتساب']
+            // v107: عدد الطلاب مكتوب تحت السعر (p.desc) — مايتكررش في القايمة
+            starter: ['الحصص والجدول والحضور والتذكيرات', 'متابعة الدفع ورسائل التذكير', 'تقرير الحصة والشهر لولي الأمر (نص)', 'المصحف: قراءة وبحث وتكبير', 'الألعاب الجاهزة', 'المساعد الذكي (10 طلبات في اليوم)'],
+            pro: ['كل مزايا البداية', 'المجموعات (حصص جماعية وحسابها)', 'المساعد الذكي (40 طلب في اليوم) و«حضّرلي الحصة»', '«مكتبتي»: كتبك والمكتبة العامة و«اسأل كتبك»', 'أدوات الشرح والسبورة على الكتب والمصحف', 'ألعاب تعليمية من تصميمك', 'التقرير كصورة بلوجو البرنامج', 'ملخص فلوس الشهر', 'دعم أولوي على واتساب']
         };
         const COMPARE = [
             ['الأساسيات'],
@@ -278,13 +287,17 @@
                 return `<div class="pricing-card ${isMine ? 'active' : ''} ${pr.available ? '' : 'muted'}">
                     ${badge ? `<span class="plan-badge">${badge}</span>` : ''}
                     <h3>${p.name}</h3>
-                    <div class="price">${pr.regular ? `<s>${pr.regular.toLocaleString('en-US')}</s>` : ''}${pr.price.toLocaleString('en-US')} <small>جنيه ${pr.unit === 'للسنة' ? 'للسنة' : '/ شهريًا'}</small>${off ? `<span class="price-off">-${off}%</span>` : ''}</div>
+                    <div class="price"><span class="price-now">${pr.price.toLocaleString('en-US')} <small>جنيه ${pr.unit === 'للسنة' ? 'للسنة' : '/ شهريًا'}</small></span>${pr.regular ? ` <s class="price-was" aria-label="بدل ${pr.regular} جنيه">${pr.regular.toLocaleString('en-US')}</s>` : ''}</div>
+                    ${off ? `<span class="price-off">وفّر ${off}٪</span>` : ''}
                     ${pr.note ? `<p class="price-note">${pr.note}</p>` : ''}
                     <p class="price-period">${p.desc}</p>
                     <ul class="features-list">${(FEATURES[p.id] || []).map((f) => `<li>${f}</li>`).join('')}</ul>
-                    <a class="btn whatsapp-btn" data-plan="${p.id}" href="#" target="_blank" rel="noopener">
+                    ${payReady ? `<button type="button" class="btn btn-primary pay-btn" data-pay="${p.id}" data-pay-period="${pr.available ? period : 'monthly'}">
+                        ${icon('creditCard', { size: 18 })} ${!pr.available ? 'ادفع شهري واشترك' : (freeOver ? 'ادفع واشترك' : 'ادفع واحجز الباقة دي')}
+                    </button>
+                    <a class="pay-alt" data-plan="${p.id}" href="#" target="_blank" rel="noopener">${icon('messageCircle', { size: 15 })} أو اشترك عبر واتساب</a>` : `<a class="btn whatsapp-btn" data-plan="${p.id}" href="#" target="_blank" rel="noopener">
                         <span class="wa-ic">${icon('messageCircle', { size: 18 })}</span> ${!pr.available ? 'اشترك شهري عبر واتساب' : (freeOver ? 'اشترك عبر واتساب' : 'احجز الباقة دي عبر واتساب')}
-                    </a>
+                    </a>`}
                 </div>`;
             }).join('');
             document.querySelectorAll('[data-plan]').forEach((a) => {
@@ -296,6 +309,20 @@
                     try { (window.dataLayer = window.dataLayer || []).push({ event: 'plan_click', plan: planId, period }); } catch (e) { /* تجاهل */ }
                 });
             });
+            document.querySelectorAll('[data-pay]').forEach((b) => b.addEventListener('click', () => startPay(b.dataset.pay, b.dataset.payPeriod)));
+        }
+
+        // ---------------------------------------------------------------- v109: الدفع من جوه البرنامج
+        const payStatusEl = document.getElementById('pay-status');
+        const refreshPayStatus = () => renderPayStatus(payStatusEl, { onChange: () => {} });
+        function startPay(planId, per) {
+            try { (window.dataLayer = window.dataLayer || []).push({ event: 'plan_click', plan: planId, period: per, via: 'in_app' }); } catch (e) { /* تجاهل */ }
+            if (hasPending()) {   // عنده طلب بيتراجع: نوريه حالته بدل طلب تاني
+                payStatusEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                payStatusEl.classList.add('pay-pulse'); setTimeout(() => payStatusEl.classList.remove('pay-pulse'), 1200);
+                return;
+            }
+            openPaySheet({ planId, period: per, onDone: refreshPayStatus });
         }
 
         // ---------------------------------------------------------------- ملخص الأسعار
@@ -306,7 +333,7 @@
                 rows.push([`${pro.name} · شهري`, `<span class="pt-offer">${money(OFFER.PRO_MONTHLY)} في الشهر</span><small>ثابت ${OFFER.PRO_MONTHLY_MONTHS} شهر</small>`, money(pro.price) + ' في الشهر']);
                 rows.push([`${pro.name} · سنوي`, `<span class="pt-offer">${money(OFFER.PRO_ANNUAL)} للسنة</span><small>حوالي ${Math.round(OFFER.PRO_ANNUAL / 12)} جنيه في الشهر</small>`, CONFIG.PRICING.PRO_ANNUAL_AFTER_OFFER ? money(CONFIG.PRICING.PRO_ANNUAL_AFTER_OFFER) + ' للسنة' : 'مش متاح']);
                 document.getElementById('price-table').innerHTML = `<h3>💡 كل الأسعار في مكان واحد</h3><table>
-                    <thead><tr><th>الباقة</th><th>لو اشتركت لحد ${OFFER.UNTIL_LABEL}</th><th>بعد العرض</th></tr></thead>
+                    <thead><tr><th>الباقة</th><th>لو اشتركت لحد ${offerUntilLabel()}</th><th>بعد العرض</th></tr></thead>
                     <tbody>${rows.map((r) => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table>`;
             } else {
                 rows.push([`${pro.name} · شهري`, money(pro.price) + ' في الشهر']);
@@ -316,12 +343,24 @@
             }
         }
         renderPlans(); renderTable(); renderCompare();
+        refreshPayStatus();   // «كمّل طلبك» من الجهاز على طول، قبل رد السيرفر
         currentUserInfo().then((u) => { user = u; renderPlans(); });
 
         // Check auth
         window.addEventListener('load', async () => {
             const authInfo = await Auth.requireAuth();
             if (!authInfo) return;
+            // v109: حالة طلب الدفع + فتح الدفع على طول لو جاي من نافذة «اشتراكك خلص» (?pay=pro&period=monthly)
+            const qs = new URLSearchParams(location.search);
+            const payPlan = qs.get('pay'); const payPeriod = qs.get('period') === 'annual' ? 'annual' : 'monthly';
+            if (payReady) {
+                loadMyRequests().then(refreshPayStatus).catch(() => { /* الصفحة شغالة عادي من غيرها */ }).finally(() => {
+                    if (payPlan && planById(payPlan)) {
+                        try { history.replaceState(null, '', location.pathname); } catch (e) { /* تجاهل */ }
+                        startPay(payPlan, payPeriod);
+                    }
+                });
+            }
             // إيميل الحساب في رسالة واتساب الجاهزة
             const sessEmail = authInfo.session && authInfo.session.user && authInfo.session.user.email;
             const profName = authInfo.profile && authInfo.profile.name;
@@ -370,6 +409,6 @@
             }
         });
     </script>
-    <script src="js/pwa-install.js?v=106" defer></script>
+    <script src="js/pwa-install.js?v=110" defer></script>
 </body>
 </html>

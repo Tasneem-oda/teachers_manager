@@ -1,0 +1,87 @@
+/* v109: الدفع من جوه البرنامج (js/pay-manual.js) */
+.pay-modal .pay-box { width: min(520px, 100%); max-height: 92vh; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; padding: 1.15rem 1.25rem 1.35rem; box-sizing: border-box; outline: none; -webkit-overflow-scrolling: touch; }
+.pay-head { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; margin-bottom: .6rem; }
+.pay-head h2 { margin: 0; text-align: center; font-size: 1.1rem; color: var(--primary); }
+.pay-x { width: 44px; height: 44px; border: 0; border-radius: 12px; background: transparent; color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.pay-x:hover, .pay-x:focus-visible { background: rgba(75, 58, 90, .08); color: var(--primary); }
+.pay-steps { display: flex; gap: .35rem; list-style: none; margin: 0 0 1rem; padding: 0; }
+.pay-steps li { flex: 1; display: flex; flex-direction: column; align-items: center; gap: .25rem; font-size: .74rem; color: #A39BA6; text-align: center; line-height: 1.3; }
+.pay-steps li span { width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #EFEAF2; font-weight: 800; font-size: .8rem; }
+.pay-steps li.on { color: var(--primary); font-weight: 700; }
+.pay-steps li.on span { background: var(--primary); color: #fff; }
+.pay-sum { display: flex; align-items: center; justify-content: space-between; gap: .75rem; background: #F7F3FA; border: 1px solid #E6DDEE; border-radius: 14px; padding: .8rem 1rem; margin-bottom: 1rem; flex-wrap: wrap; }
+.pay-amount { font-size: 1.05rem; color: var(--primary); font-weight: 700; }
+.pay-amount b { font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pay-offer { display: inline-block; background: #FCEFD2; color: #7A5413; font-size: .75rem; font-weight: 700; padding: .1rem .55rem; border-radius: 999px; }
+.pay-lbl { display: block; color: var(--text-secondary); font-size: .85rem; font-weight: 600; margin-bottom: .35rem; }
+.pay-lbl small { font-weight: 500; color: #A39BA6; }
+.pay-methods { display: flex; gap: .5rem; margin-bottom: .9rem; }
+.pay-m { flex: 1; min-height: 48px; border: 2px solid var(--border); background: var(--card-bg); border-radius: 12px; font: inherit; font-weight: 700; color: var(--text-secondary); cursor: pointer; }
+.pay-m.on { border-color: var(--mc, var(--primary)); color: var(--mc, var(--primary)); background: #F7F3FA; }
+@supports (background: color-mix(in srgb, red 10%, white)) { .pay-m.on { background: color-mix(in srgb, var(--mc, #4B3A5A) 7%, #fff); } }
+.pay-m:focus-visible, .pay-cp:focus-visible, .pay-main:focus-visible, .pay-drop:focus-within { outline: 3px solid rgba(75, 58, 90, .35); outline-offset: 2px; }
+.pay-field { display: block; margin-bottom: .8rem; }
+.pay-copy { display: flex; align-items: center; justify-content: space-between; gap: .5rem; border: 1px dashed #CFC4D8; border-radius: 12px; padding: .45rem .5rem .45rem .8rem; background: #FCFBFD; }
+.pay-copy b { font-size: 1.12rem; letter-spacing: .03em; color: var(--text-primary, #29252D); overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+.pay-cp { flex-shrink: 0; min-height: 40px; min-width: 44px; display: inline-flex; align-items: center; gap: .3rem; padding: 0 .8rem; border: 1px solid #D9CFE2; border-radius: 10px; background: #fff; color: var(--primary); font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.pay-cp.ok { background: #E8F5E9; border-color: #B8DCBF; color: #1F6B4F; }
+.pay-ipn { display: flex; align-items: center; justify-content: center; gap: .45rem; width: 100%; min-height: 48px; margin: 0 0 .8rem; background: #4B2A82; color: #fff; text-decoration: none; border-radius: 12px; font-weight: 700; box-sizing: border-box; }
+.pay-ipn:hover { background: #3C2169; color: #fff; }
+.pay-how { margin: .2rem 0 .9rem; padding-inline-start: 1.2rem; color: var(--text-secondary); font-size: .88rem; line-height: 1.8; }
+.pay-trust { list-style: none; margin: 0 0 1rem; padding: .7rem .85rem; background: #F3F8F1; border: 1px solid #D5E7CF; border-radius: 12px; display: grid; gap: .35rem; font-size: .84rem; color: #2F4A28; line-height: 1.6; }
+.pay-trust li { display: flex; gap: .45rem; align-items: flex-start; }
+.pay-trust li .i { flex-shrink: 0; margin-top: .2rem; }
+.pay-trust a { color: #1E7E46; font-weight: 700; }
+.pay-main { width: 100%; min-height: 50px; font-size: 1rem; font-weight: 800; border-radius: 12px; margin: 0; }
+.pay-main[disabled] { opacity: .7; cursor: progress; }
+.pay-muted { color: var(--text-secondary); font-size: .84rem; line-height: 1.7; }
+.pay-center { text-align: center; display: flex; align-items: center; justify-content: center; gap: .3rem; margin: .7rem 0 0; }
+.pay-link { background: none; border: 0; padding: .35rem .2rem; min-height: 36px; color: var(--primary); font: inherit; font-size: .86rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.pay-drop { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem; min-height: 150px; border: 2px dashed #CFC4D8; border-radius: 14px; background: #FCFBFD; color: var(--primary); text-align: center; padding: 1rem; cursor: pointer; margin-bottom: .4rem; overflow: hidden; box-sizing: border-box; }
+.pay-drop span { color: var(--text-secondary); font-size: .8rem; }
+.pay-drop.has { padding: .4rem; border-style: solid; }
+.pay-drop img { max-width: 100%; max-height: 240px; object-fit: contain; border-radius: 10px; display: block; }
+/* الخانة نفسها مخفية بس لسه بتستقبل الضغط ولوحة المفاتيح (مش display:none عشان iOS القديم) */
+.pay-file-in { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; font-size: 0; }
+.pay-in { width: 100%; min-height: 48px; box-sizing: border-box; border: 1px solid var(--border); border-radius: 12px; padding: .6rem .8rem; font: inherit; font-size: 16px; background: #fff; color: inherit; text-align: start; }
+.pay-in:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(75, 58, 90, .15); }
+.pay-in::placeholder { color: #B3ABB8; }
+.pay-err { background: #FFEBEE; color: #9E3B3B; border-radius: 10px; padding: .6rem .8rem; font-size: .88rem; margin: 0 0 .8rem; line-height: 1.6; }
+.pay-prog { height: 6px; background: #EFEAF2; border-radius: 999px; overflow: hidden; margin-bottom: .7rem; }
+.pay-prog > div { height: 100%; background: var(--primary); transition: width .2s; }
+.pay-done { text-align: center; padding: .5rem 0 0; }
+.pay-done-ic { color: #2E7D52; margin-bottom: .3rem; }
+.pay-done h3 { margin: 0 0 .5rem; color: var(--primary); }
+.pay-done p { line-height: 1.8; margin: 0 0 .6rem; }
+
+/* كارت حالة الطلب في صفحة الاشتراك */
+.pay-status { max-width: 640px; margin: 0 auto 1.25rem; }
+.pay-st { display: flex; gap: .75rem; align-items: flex-start; border-radius: 14px; padding: .9rem 1rem; line-height: 1.7; border: 1px solid; }
+.pay-st-ic { flex-shrink: 0; margin-top: .15rem; }
+.pay-st-b { display: flex; flex-direction: column; gap: .15rem; min-width: 0; font-size: .9rem; }
+.pay-st-b b { font-size: 1rem; }
+.pay-st-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; margin-top: .35rem; }
+.pay-st-btn { width: auto; min-height: 44px; padding: 0 1.1rem; margin: 0; }
+.pay-st-wait { background: #F4EFF8; border-color: #E0D3EC; color: #3E3049; }
+.pay-st-bad { background: #FFF4F2; border-color: #F2CFC8; color: #7A2E22; }
+.pay-st-ok { background: #EEF7EE; border-color: #CFE3C8; color: #24461C; }
+.pay-status .pay-err { margin-top: .5rem; }
+
+/* زرار الواتساب بقى اختيار تاني تحت «ادفع واشترك» */
+.pricing-card .pay-alt { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; margin-top: .6rem; min-height: 40px; color: var(--whatsapp, #1E7E46); font-size: .86rem; font-weight: 700; text-decoration: none; }
+.pricing-card .pay-alt:hover { text-decoration: underline; }
+.pricing-card > .pay-btn { margin-top: auto; display: inline-flex; align-items: center; justify-content: center; gap: .45rem; font-weight: 800; min-height: 48px; }
+
+@media (max-width: 599px) {
+    .pay-modal .pay-box { padding: 1rem 1rem calc(1.2rem + env(safe-area-inset-bottom, 0px)); }
+    .pay-amount b { font-size: 1.75rem; }
+    .pay-sum { padding: .7rem .8rem; }
+}
+@media (max-width: 360px) {
+    .pay-copy { flex-wrap: wrap; }
+    .pay-copy .pay-cp { width: 100%; justify-content: center; }
+    .pay-steps li { font-size: .68rem; }
+}
+@media (prefers-reduced-motion: reduce) { .pay-prog > div { transition: none; } }
+.pay-status.pay-pulse .pay-st { animation: pay-pulse 1.1s ease-out; }
+@keyframes pay-pulse { 0% { box-shadow: 0 0 0 0 rgba(75,58,90,.35); } 100% { box-shadow: 0 0 0 14px rgba(75,58,90,0); } }

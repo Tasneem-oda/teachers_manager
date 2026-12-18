@@ -6,15 +6,15 @@
  * لو فيه حصة جارية (lessonId) بتتحوّل هي نفسها لغياب بدل ما يتعمل صف جديد.
  */
 
-import { api } from './api.js?v=106';
-import { Formatters, ErrorHandler } from './utils.js?v=106';
-import { uuidv4 } from './utils.js?v=106';
-import { icon } from './icons.js?v=106';
-import { localDateISO, addDaysISO as addDaysFromToday } from './lesson-utils.js?v=106';
-import { whatsappUrl, parentPhone, noPhoneHint } from './billing.js?v=106';
-import { saveWithConflictCheck } from './groups-utils.js?v=106';
-import { DAY_NAMES, formatClock12, timeToMinutes } from './calendar-utils.js?v=106';
-import { timeNoteFor, teacherPlace } from './student-tz.js?v=106';
+import { api } from './api.js?v=110';
+import { Formatters, ErrorHandler, firstName } from './utils.js?v=110';
+import { uuidv4 } from './utils.js?v=110';
+import { icon } from './icons.js?v=110';
+import { localDateISO, addDaysISO as addDaysFromToday } from './lesson-utils.js?v=110';
+import { whatsappUrl, parentPhone, noPhoneHint } from './billing.js?v=110';
+import { saveWithConflictCheck } from './groups-utils.js?v=110';
+import { DAY_NAMES, formatClock12, timeToMinutes } from './calendar-utils.js?v=110';
+import { timeNoteFor, teacherPlace } from './student-tz.js?v=110';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 
@@ -215,7 +215,7 @@ export function openAttendanceModal(opts) {
     });
     function showPostponed(res, newDate, newTime, mode) {
         const st = res.student || {};
-        const first = String(st.name || studentName || '').split(' ')[0];
+        const first = firstName(st.name || studentName || '');
         const when = `${dayLabel(newDate)} الساعة ${formatClock12(timeToMinutes(newTime))}`;
         // v54.2: لو الطالب في بلد توقيتها غير توقيت المدرس (من رقم ولي الأمر) نكتب الميعاد بتوقيته كمان
         const tzNote = timeNoteFor(parentPhone(st), newDate, newTime, { weekly: mode === 'always' });

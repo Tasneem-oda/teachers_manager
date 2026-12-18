@@ -6,11 +6,11 @@
  *  - مدرس مادة تانية: لازم يرفع محتوى مادته (كتاب) الأول، وبعدها المساعد الذكي بيعمل الاختبار من الكتاب
  *  - التذكير: المدرس بيختار أيام في الشهر (لحد 4 مرات) ← كارت على الرئيسية + إشعار من الخادم
  */
-import { Formatters, ErrorHandler } from './utils.js?v=106';
-import { toWhatsApp } from './phone.js?v=106';
+import { Formatters, ErrorHandler, firstName } from './utils.js?v=110';
+import { toWhatsApp } from './phone.js?v=110';
 const whatsappUrl = (phone, text) => { const n = toWhatsApp(phone); const q = text ? `?text=${encodeURIComponent(text)}` : ''; return `https://wa.me/${n || ''}${q}`; };
-import { cachedPrefs } from './prefs.js?v=106';
-import { isQuranTeacher, hasSubject, subjectsLine } from './subjects.js?v=106';
+import { cachedPrefs } from './prefs.js?v=110';
+import { isQuranTeacher, hasSubject, subjectsLine } from './subjects.js?v=110';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 
@@ -201,8 +201,8 @@ export function mountTestCard(root) {
  */
 export async function openMonthlyTest(o = {}) {
     css();
-    const ui = await import('./games/ui.js?v=106');
-    const { api } = await import('./api.js?v=106');
+    const ui = await import('./games/ui.js?v=110');
+    const { api } = await import('./api.js?v=110');
     ui.setupGamesUi({ api });
     ui.ensureUiCss();
     // مادة الطالب لو معروفة، غير كده مواد المدرس
@@ -224,7 +224,7 @@ export async function openMonthlyTest(o = {}) {
         <div id="mt-out"></div>
     </div>`, async (m) => {
         const $ = (id) => m.querySelector(`#${id}`);
-        const q = await import('./games/quran.js?v=106');
+        const q = await import('./games/quran.js?v=110');
         let list = [];
         let chosen = [];
         let students = o.students || null;
@@ -292,7 +292,7 @@ export async function openMonthlyTest(o = {}) {
                     <a class="btn" id="mt-wa" target="_blank" rel="noopener" href="#">💬 ابعته واتساب</a>
                     <button type="button" class="btn btn-outline" id="mt-again">🔄 أسئلة تانية</button>
                 </div>
-                ${st ? `<div class="mt-acts"><button type="button" class="btn btn-primary" id="mt-portal">📲 ابعته لصفحة ${esc(String(name).split(/\s+/)[0])} (يحلّه من الموبايل)</button></div>` : ''}`;
+                ${st ? `<div class="mt-acts"><button type="button" class="btn btn-primary" id="mt-portal">📲 ابعته لصفحة ${esc(firstName(name))} (يحلّه من الموبايل)</button></div>` : ''}`;
             const txt = () => testText(questions, { title, name, surahs: names, answers: $('mt-withans').checked });
             const upd = () => { $('mt-wa').href = waLink(txt(), phone); };
             upd();

@@ -10,9 +10,9 @@
  *     🗑️ "مكملش": حذف الطالب ومواعيده.
  *     📅 "غيّر الميعاد": لو التجربة اتأجلت.
  */
-import { api } from './api.js?v=106';
-import { ErrorHandler, Formatters, askChoice } from './utils.js?v=106';
-import { icon } from './icons.js?v=106';
+import { api } from './api.js?v=110';
+import { ErrorHandler, Formatters, askChoice, firstName } from './utils.js?v=110';
+import { icon } from './icons.js?v=110';
 
 const esc = (s) => Formatters.escapeHtml(String(s == null ? '' : s));
 const DAYS = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
@@ -161,7 +161,7 @@ if (typeof document !== 'undefined') { try { ensureCss(); } catch (e) { /* تج�
  */
 export function openConvertTrial(student, o = {}) {
     if (!student || !student.id) return;
-    const first = String(student.name || 'الطالب').trim().split(/\s+/)[0];
+    const first = firstName(student.name || 'الطالب');
     const td = trialDate(student);
     const defDay = td ? td.getDay() : new Date().getDay();
     const defTime = td ? `${pad(td.getHours())}:${pad(td.getMinutes())}` : '17:00';
@@ -299,7 +299,7 @@ export function openConvertTrial(student, o = {}) {
 // ------------------------------------------------------------------ 🗑️ مكملش
 export async function openDeleteTrial(student, o = {}) {
     if (!student || !student.id) return false;
-    const first = String(student.name || 'الطالب').trim().split(/\s+/)[0];
+    const first = firstName(student.name || 'الطالب');
     const pick = await askChoice({
         title: `${first} مش هيكمل؟`,
         message: `هيتمسح ${first} وميعاد الحصة التجريبية وأي حاجة اتسجلت له.\nلو ممكن يرجع بعدين، اختار "سيبه تجريبي" وقرّر وقت ما تحب.`,
@@ -322,7 +322,7 @@ export async function openDeleteTrial(student, o = {}) {
 // ------------------------------------------------------------------ 📅 غيّر ميعاد التجربة
 export function openRescheduleTrial(student, o = {}) {
     if (!student || !student.id) return;
-    const first = String(student.name || 'الطالب').trim().split(/\s+/)[0];
+    const first = firstName(student.name || 'الطالب');
     const td = trialDate(student);
     const def = td && td.getTime() > Date.now() ? { date: `${td.getFullYear()}-${pad(td.getMonth() + 1)}-${pad(td.getDate())}`, time: `${pad(td.getHours())}:${pad(td.getMinutes())}` } : defaultTrialSlot();
     const m = makeModal(`
@@ -370,7 +370,7 @@ export function openRescheduleTrial(student, o = {}) {
 export function trialCardHtml(student, o = {}) {
     ensureCss();
     const st = trialState(student, o);
-    const first = esc(String(student.name || 'الطالب').trim().split(/\s+/)[0]);
+    const first = esc(firstName(student.name || 'الطالب'));
     const decide = st.phase === 'decide';
     return `<div class="tr-card" data-trial-card>
         <div class="tr-card-head">${icon('target', { size: 16 })} ${first} طالب تجريبي</div>

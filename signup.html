@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=106">
+    <link rel="stylesheet" href="css/style.css?v=110">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -35,7 +35,6 @@
         .form-group input, .form-group select { width: 100%; padding: 0.75rem; border: 1px solid var(--field-border); border-radius: 8px; font-family: inherit; font-size: 1rem; margin-bottom: 0; background-color: #fff; }
         .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(75, 58, 90, 0.1); }
         .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-        .error { color: var(--danger); font-size: 0.875rem; margin-top: 0.5rem; display: none; }
         /* نص إرشادي هادئ تحت حقل اسم المستخدم يوضح القواعد المسموحة قبل ما المستخدم يغلط */
         .field-hint { display: block; color: var(--text-secondary, #767676); font-size: 0.8rem; margin-top: 0.4rem; line-height: 1.5; }
         .field-hint.hint-error { color: var(--danger); }
@@ -63,8 +62,8 @@
         .pw-wrap input { padding-left: 4.5rem !important; margin-bottom: 0 !important; }
         .pw-toggle { position: absolute; left: 0.35rem; top: 50%; transform: translateY(-50%); background: none; border: 0; color: var(--primary, #4B3A5A); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; padding: 0 0.6rem; min-height: 40px; }
 </style>
-    <link rel="stylesheet" href="css/v29.css?v=106">
-    <link rel="stylesheet" href="css/ui.css?v=106">
+    <link rel="stylesheet" href="css/v29.css?v=110">
+    <link rel="stylesheet" href="css/ui.css?v=110">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -86,20 +85,17 @@
             <div class="form-group">
                 <label for="name">الاسم الكامل *</label>
                 <input type="text" id="name" name="name" placeholder="مثال: أحمد محمد" required>
-                <div class="error" id="nameError"></div>
             </div>
 
             <div class="form-group">
                 <label for="email">البريد الإلكتروني *</label>
                 <input type="email" id="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" dir="ltr" placeholder="example@email.com" required>
-                <div class="error" id="emailError"></div>
             </div>
 
             <div class="form-group">
                 <label for="phone">رقم واتساب <small style="font-weight:400; color:var(--text-secondary);">(اختياري)</small></label>
                 <!-- الحقل بيقبل أي رقم هاتف دولي (مش مقتصر على الأرقام المصرية) -->
                 <input type="tel" id="phone" inputmode="tel" autocomplete="tel" placeholder="مثال: 01234567890 أو +966501234567">
-                <div class="error" id="phoneError"></div>
             </div>
 
             
@@ -110,7 +106,6 @@
                     <input type="password" id="password" placeholder="8 أحرف على الأقل" autocomplete="new-password" required>
                     <button type="button" class="pw-toggle" id="pw-toggle" aria-label="إظهار كلمة المرور">إظهار</button>
                 </div>
-                <div class="error" id="passwordError"></div>
             </div>
 
             
@@ -131,13 +126,14 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=106"></script>
+    <script type="module" src="js/config.js?v=110"></script>
     <script type="module">
-        import { Auth } from './js/auth.js?v=106';
-        import { Validators, ErrorHandler, Formatters, toLatinDigits } from './js/utils.js?v=106';
-        import { icon } from './js/icons.js?v=106';
-        import { CONFIG } from './js/config.js?v=106';
-        import { mountGoogleButton } from './js/google-auth.js?v=106';
+        import { Auth } from './js/auth.js?v=110';
+        import { Validators, ErrorHandler, Formatters, toLatinDigits } from './js/utils.js?v=110';
+        import { icon } from './js/icons.js?v=110';
+        import { CONFIG } from './js/config.js?v=110';
+        import { mountGoogleButton } from './js/google-auth.js?v=110';
+        import { setFieldError, clearFieldError, focusField } from './js/field-errors.js?v=110';
         mountGoogleButton(document.getElementById('google-root'), { mode: 'signup' });
         // مصدر التسجيل (utm أو كود ترشيح ref) لو المدرس جه على صفحة التسجيل مباشرة
         try {
@@ -185,9 +181,6 @@
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
 
-            // إخفاء الأخطاء السابقة
-            document.querySelectorAll('.error').forEach(el => el.style.display = 'none');
-
             const name = document.getElementById('name').value.trim();
             const email = document.getElementById('email').value.trim();
             const phone = toLatinDigits(document.getElementById('phone').value).trim();
@@ -195,34 +188,18 @@
             const teachingType = 'private';
             const subject = '';   // v36: المادة بتتسأل عند إضافة أول طالب (التسجيل 4 خانات بس)
 
-            // التحقق من البيانات
-            let hasErrors = false;
+            // v106: رسالة تحت كل خانة بتختفي أول ما المدرس يصلّح الخانة دي بس (js/field-errors.js)
+            const errs = [];
+            const fail = (id, msg, after) => { const el = document.getElementById(id); setFieldError(el, msg, after ? { after } : {}); errs.push(el); };
+            ['name', 'email', 'phone', 'password'].forEach((id) => clearFieldError(document.getElementById(id)));
 
-            if (!name || !Validators.name(name)) {
-                document.getElementById('nameError').textContent = 'الاسم يجب أن يكون بين 2 و 100 حرف';
-                document.getElementById('nameError').style.display = 'block';
-                hasErrors = true;
-            }
-
-            if (!email || !Validators.email(email)) {
-                document.getElementById('emailError').textContent = 'البريد الإلكتروني غير صحيح';
-                document.getElementById('emailError').style.display = 'block';
-                hasErrors = true;
-            }
-
-            // رقم الهاتف اختياري، بس لو المستخدم كتب رقم، بيتقبل أي رقم دولي
-            // (مش مقتصر على الأرقام المصرية فقط) - راجع Validators.phone في utils.js
-            if (phone && !Validators.phone(phone)) {
-                document.getElementById('phoneError').textContent = 'رقم الهاتف غير صحيح (تأكد إنه يحتوي على أرقام فقط، بطول معقول، مع إمكانية إضافة + ومفتاح الدولة)';
-                document.getElementById('phoneError').style.display = 'block';
-                hasErrors = true;
-            }
-
-            if (!password || !Validators.password(password)) {
-                document.getElementById('passwordError').textContent = 'كلمة المرور يجب أن تكون 8 أحرف على الأقل';
-                document.getElementById('passwordError').style.display = 'block';
-                hasErrors = true;
-            }
+            if (!name || !Validators.name(name)) fail('name', 'الاسم لازم يكون من 2 لـ 100 حرف');
+            if (!email || !Validators.email(email)) fail('email', 'الإيميل مش مظبوط — مثال: name@gmail.com');
+            // رقم الهاتف اختياري، بس لو اتكتب بيتقبل أي رقم دولي (Validators.phone في utils.js)
+            if (phone && !Validators.phone(phone)) fail('phone', 'الرقم مش مظبوط: أرقام بس، ومعاها + وكود الدولة لو برّه مصر');
+            if (!password || !Validators.password(password)) fail('password', 'كلمة المرور 8 حروف أو أرقام على الأقل', document.querySelector('.pw-wrap'));
+            const hasErrors = errs.length > 0;
+            if (hasErrors) focusField(errs[0]);
 
             if (hasErrors) return;
 
@@ -259,9 +236,10 @@
                     (/duplicate|already|exists|unique|مكرر|مستخدم بالفعل|23505/i.test(errorText));
                 const msgText = isUsernameTaken ? 'حصلت مشكلة بسيطة أثناء إنشاء الحساب، من فضلك حاول مرة أخرى.' : result.error;
                 if (/مسجّل قبل كده|مش صحيح/.test(msgText)) {
-                    const emailErr = document.getElementById('emailError');
-                    emailErr.innerHTML = Formatters.escapeHtml(msgText) + (/مسجّل/.test(msgText) ? ' <a href="login.html">ادخل من هنا</a>' : '');
-                    emailErr.style.display = 'block';
+                    const emailEl = document.getElementById('email');
+                    const p = setFieldError(emailEl, msgText);
+                    if (p && /مسجّل/.test(msgText)) { p.append(' '); const a = document.createElement('a'); a.href = 'login.html'; a.textContent = 'ادخل من هنا'; p.append(a); }
+                    focusField(emailEl);
                 } else {
                     ErrorHandler.showError(msgText);
                 }
@@ -271,6 +249,6 @@
             }
         });
     </script>
-    <script src="js/pwa-install.js?v=106" defer></script>
+    <script src="js/pwa-install.js?v=110" defer></script>
 </body>
 </html>

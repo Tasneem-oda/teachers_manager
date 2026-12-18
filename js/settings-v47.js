@@ -4,9 +4,9 @@
  *  - مواعيد شغلي ← اقتراح ميعاد فاضي
  *  - اختبار الشهر ← أيام التذكير (لحد 4 في الشهر) والساعة
  */
-import { Formatters, ErrorHandler, Storage } from './utils.js?v=106';
-import { cachedPrefs, getPrefs, savePrefs } from './prefs.js?v=106';
-import { SUBJECT_LIST, subjectName, teacherSubjects, applySubjectClasses } from './subjects.js?v=106';
+import { Formatters, ErrorHandler, Storage } from './utils.js?v=110';
+import { cachedPrefs, getPrefs, savePrefs } from './prefs.js?v=110';
+import { SUBJECT_LIST, subjectName, teacherSubjects, applySubjectClasses } from './subjects.js?v=110';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 const PROFILE_SUBJECTS = ['quran', 'arabic', 'english', 'math', 'science', 'programming', 'other'];   // المسموح في البروفايل
@@ -114,13 +114,13 @@ function mountWork(box) {
     const draw = () => {
         const p = cachedPrefs();
         const sum = workSummary(p.work_hours);
-        box.innerHTML = `${sum ? `<p class="s47-sum">${sum}<br>مدة الحصة: <b>${p.slot_minutes || 60} دقيقة</b></p>` : '<p class="s47-sum">لسه ماحددتش مواعيد شغلك. حددها مرة واحدة، وبعدها زرار <b>«✨ ميعاد فاضي»</b> في الجدول هيطلعلك المواعيد الفاضية على طول.</p>'}
+        box.innerHTML = `${sum ? `<p class="s47-sum">${sum}<br>مدة الحصة المقترحة للمواعيد الجديدة: <b>${p.slot_minutes || 60} دقيقة</b><br><small class="s47-note">ده بس لاقتراح المواعيد الفاضية — كل طالب بتتحسب حصته بالمدة اللي في ميعاده.</small></p>` : '<p class="s47-sum">لسه ماحددتش مواعيد شغلك. حددها مرة واحدة، وبعدها زرار <b>«✨ ميعاد فاضي»</b> في الجدول هيطلعلك المواعيد الفاضية على طول.</p>'}
             <div class="s47-acts"><button type="button" class="btn" data-s47="hours">${sum ? 'عدّل مواعيد شغلي' : 'حدد مواعيد شغلي'}</button>${sum ? '<a class="btn btn-outline" href="schedule.html?free=1">✨ اقترح ميعاد فاضي</a>' : ''}</div>`;
     };
     draw();
     box.addEventListener('click', async (e) => {
         if (!e.target.closest('[data-s47="hours"]')) return;
-        const m = await import('./free-slots.js?v=106');
+        const m = await import('./free-slots.js?v=110');
         m.openWorkHours({ onSaved: draw });
     });
     window.addEventListener('tm:prefs', draw);
@@ -129,7 +129,7 @@ function mountWork(box) {
 // ------------------------------------------------------------------ اختبار الشهر
 function mountTest(box) {
     const draw = async () => {
-        const mt = await import('./monthly-test.js?v=106');
+        const mt = await import('./monthly-test.js?v=110');
         const tr = cachedPrefs().test_reminders || {};
         const days = new Set((tr.days && tr.days.length ? tr.days : [25]).map(Number));
         box.innerHTML = `<p class="s47-sum">كل شهر هيوصلك تذكير تعمل اختبار للطلاب، والاختبار بيتعمل <b>${esc(mt.testKindLabel())}</b>.</p>
@@ -151,7 +151,7 @@ function mountTest(box) {
             if (!on && count >= 4) { setMsg(msg, 'بحد أقصى 4 مرات في الشهر', 'bad'); return; }
             d.setAttribute('aria-pressed', String(!on)); setMsg(msg, ''); return;
         }
-        if (e.target.closest('[data-s47="try"]')) { const mt = await import('./monthly-test.js?v=106'); mt.openMonthlyTest(); return; }
+        if (e.target.closest('[data-s47="try"]')) { const mt = await import('./monthly-test.js?v=110'); mt.openMonthlyTest(); return; }
         const b = e.target.closest('[data-s47="save-test"]');
         if (!b || b.disabled) return;
         const days = [...box.querySelectorAll('[data-td][aria-pressed="true"]')].map((x) => Number(x.dataset.td)).sort((a, c) => a - c);

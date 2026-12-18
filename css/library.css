@@ -170,7 +170,7 @@ html[dir="rtl"] select.fx-sort { padding: 0 .75rem 0 2rem !important; }
 
 /* ---------- نافذة النقل (شجرة) */
 .fx-pick { display: flex; flex-direction: column; gap: 2px; max-height: 50vh; overflow: auto; border: 1px solid var(--border); border-radius: 12px; padding: .3rem; }
-.fx-pick button { display: flex; align-items: center; gap: .5rem; min-height: 40px; border: 0; background: transparent; border-radius: 9px; font: inherit; font-size: .88rem; cursor: pointer; text-align: start; padding-inline-end: .5rem; }
+.fx-pick button { display: flex; align-items: center; gap: .5rem; min-height: 44px; border: 0; background: transparent; border-radius: 9px; font: inherit; font-size: .88rem; cursor: pointer; text-align: start; padding-inline-end: .5rem; }
 .fx-pick button:hover { background: var(--bg-secondary); }
 .fx-pick button.is-on { background: #EFE9F5; color: var(--primary); font-weight: 700; }
 .fx-pick button[disabled] { opacity: .4; cursor: not-allowed; }

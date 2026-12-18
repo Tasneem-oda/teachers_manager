@@ -2,14 +2,28 @@
  * utils.js - دوال مساعدة موحدة للتطبيق
  */
 
-import { CONFIG } from './config.js?v=106';
-import { APP_TZ } from './server-time.js?v=106';
+import { CONFIG } from './config.js?v=110';
+import { APP_TZ } from './server-time.js?v=110';
+import './num-input.js?v=110';   // v106: خانات الأرقام بتقبل ٠-٩ (بيتشغّل لوحده)
 
 /** أرقام عربية/فارسية (٠١٢ / ۰۱۲) ← أرقام إنجليزية. كيبوردات كتير في مصر بتكتب الأرقام العربي افتراضيًا */
 export function toLatinDigits(value) {
     return String(value == null ? '' : value)
         .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
         .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06F0));
+}
+
+/**
+ * v106: الاسم الأول للعرض في الجمل («إجمالي حصص عبد الرحمن») — الأسماء المركّبة بتفضل كاملة:
+ * عبد/أبو/أم/أبو بكر… + الكلمة اللي بعدها، والألقاب زي «أ.» و«د.» بتتشال.
+ */
+const NAME_PREFIX = /^(عبد|عبد ال|ابو|أبو|أبو|ام|أم|بنت|ابن|بن|ابن|ست|سيد|سيدي)$/;
+export function firstName(full, fallback = '') {
+    const parts = String(full == null ? '' : full).replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+    while (parts.length > 1 && /^[^\s]{1,3}\.$/.test(parts[0])) parts.shift();   // أ. / د. / م.
+    if (!parts.length) return fallback;
+    if (parts.length > 1 && NAME_PREFIX.test(parts[0])) return `${parts[0]} ${parts[1]}`;
+    return parts[0];
 }
 
 /**

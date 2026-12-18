@@ -1,0 +1,358 @@
+/**
+ * pay-manual.js — v109: الدفع من جوه البرنامج (فودافون كاش / إنستاباي)
+ *
+ * الخطوات: (1) المدرس يشوف المبلغ ورقم التحويل وينسخهم ← (2) يحوّل من تطبيقه ← (3) يرفع صورة التحويل
+ * والطلب بيوصل لوحة المتابعة، وصاحبة البرنامج بتأكّد بضغطة واحدة فالاشتراك يتفعّل (billing_activate).
+ *
+ * الحماية من الغش (في قاعدة البيانات، مش هنا بس): السعر بيتحسب في السيرفر، نفس الصورة أو نفس رقم العملية
+ * مايتقبلوش مرتين، طلب واحد بيتراجع في نفس الوقت، 5 طلبات في اليوم بالكتير، والصور في مكان خاص مايشوفهوش غير صاحبها والإدارة.
+ */
+import { CONFIG } from './config.js?v=110';
+import { api, uploadResilient } from './api.js?v=110';
+import { icon } from './icons.js?v=110';
+import { toLatinDigits } from './utils.js?v=110';
+import { priceFor, planById, money, waUrl, currentUserInfo } from './pricing.js?v=110';
+
+const PAY = CONFIG.PRICING.PAY || {};
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const DRAFT_KEY = 'tm_pay_draft_v1';
+const SUB_CACHE_KEY = 'tm_sub_cache_v1';   // نفس مفتاح js/sidebar.js
+
+// ------------------------------------------------------------------ طرق الدفع المتاحة
+export const METHODS = {
+    vodafone_cash: { id: 'vodafone_cash', name: 'فودافون كاش', short: 'فودافون كاش', color: '#E60000',
+        steps: ['افتح تطبيق «أنا فودافون» أو اطلب <b dir="ltr">*9#</b>', 'اختار «تحويل فلوس» وحط الرقم والمبلغ اللي فوق', 'خد سكرين شوت من رسالة أو شاشة نجاح التحويل'],
+        senderLabel: 'رقم المحفظة اللي حوّلت منها', senderPh: '01xxxxxxxxx', senderMode: 'tel' },
+    instapay: { id: 'instapay', name: 'إنستاباي', short: 'إنستاباي', color: '#4B2A82',
+        steps: ['اضغط «افتح إنستاباي» أو انسخ العنوان أو الرقم', 'حوّل المبلغ اللي فوق بالظبط', 'خد سكرين شوت من شاشة نجاح التحويل'],
+        // رسالة البنك بتوصل باسم صاحب حساب إنستاباي (بالإنجليزي) ورقم مرجعي، فده اللي بنطابق بيه
+        senderLabel: 'اسمك زي ما هو مكتوب في إنستاباي (بالإنجليزي)', senderPh: 'Ahmed Mohamed Ali', senderMode: 'text' }
+};
+export function availableMethods() {
+    const out = [];
+    if (PAY.VODAFONE_CASH) out.push(METHODS.vodafone_cash);
+    if (PAY.INSTAPAY_ADDRESS || PAY.INSTAPAY_PHONE) out.push(METHODS.instapay);
+    return out;
+}
+export const payInAppReady = () => availableMethods().length > 0;
+
+// ------------------------------------------------------------------ أدوات صغيرة
+async function copyText(text) {
+    try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; } } catch (e) { /* نجرب الطريقة القديمة */ }
+    try {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+        document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+        const ok = document.execCommand('copy'); ta.remove(); return ok;
+    } catch (e) { return false; }
+}
+function flashCopied(btn, ok) {
+    const old = btn.dataset.label || btn.innerHTML;
+    btn.dataset.label = old;
+    btn.classList.toggle('ok', ok);
+    btn.innerHTML = ok ? `${icon('check', { size: 15 })} اتنسخ` : 'انسخه بإيدك';
+    clearTimeout(btn._t); btn._t = setTimeout(() => { btn.innerHTML = old; btn.classList.remove('ok'); }, 1800);
+}
+function readDraft() { try { const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); return d && Date.now() - d.at < 3 * 864e5 ? d : null; } catch (e) { return null; } }
+function writeDraft(d) { try { if (d) localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...d, at: Date.now() })); else localStorage.removeItem(DRAFT_KEY); } catch (e) { /* تجاهل */ } }
+function relTime(t) {
+    const m = Math.max(0, Math.round((Date.now() - new Date(t).getTime()) / 60000));
+    if (m < 1) return 'دلوقتي'; if (m < 60) return `من ${m} دقيقة`;
+    const h = Math.round(m / 60); if (h < 24) return h === 1 ? 'من ساعة' : h === 2 ? 'من ساعتين' : `من ${h} ساعات`;
+    const d = Math.round(h / 24); return d === 1 ? 'من يوم' : d === 2 ? 'من يومين' : `من ${d} أيام`;
+}
+const errMsg = (e, fallback) => (e && e.error && e.error.message) || (e && e.message && !/^[A-Z_]+$/.test(e.message) ? e.message : '') || fallback;
+
+async function sha256Hex(blob) {
+    try {
+        if (!(window.crypto && crypto.subtle)) return '';
+        const buf = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+        return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    } catch (e) { return ''; }
+}
+/** الصورة بتتصغّر لـ 1600px JPEG (أسرع في الرفع على نت ضعيف). لو المتصفح مش عارف يفتحها (HEIC مثلًا) بنرفعها زي ما هي */
+async function prepareImage(file) {
+    const LIMIT = 6 * 1024 * 1024;
+    const okTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
+    try {
+        let bmp = null;
+        if (window.createImageBitmap) { try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) { bmp = await createImageBitmap(file).catch(() => null); } }
+        if (!bmp) {
+            bmp = await new Promise((resolve, reject) => { const img = new Image(); const u = URL.createObjectURL(file); img.onload = () => { URL.revokeObjectURL(u); resolve(img); }; img.onerror = () => { URL.revokeObjectURL(u); reject(new Error('decode')); }; img.src = u; });
+        }
+        const w0 = bmp.width || bmp.naturalWidth; const h0 = bmp.height || bmp.naturalHeight;
+        const k = Math.min(1, 1600 / Math.max(w0, h0));
+        const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w0 * k)); c.height = Math.max(1, Math.round(h0 * k));
+        const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(bmp, 0, 0, c.width, c.height);
+        if (bmp.close) bmp.close();
+        const out = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.82));
+        if (out && out.size > 0) return { blob: out, ext: 'jpg' };
+    } catch (e) { /* نكمّل بالأصلية */ }
+    const type = String(file.type || '').toLowerCase();
+    if (!okTypes.includes(type)) throw new Error('الصورة دي مش مدعومة. خد سكرين شوت من شاشة التحويل وارفعها.');
+    if (file.size > LIMIT) throw new Error('الصورة كبيرة أوي. خد سكرين شوت بدلها.');
+    return { blob: file, ext: type.split('/')[1].replace('jpeg', 'jpg') };
+}
+
+// ------------------------------------------------------------------ حالة الطلبات (صفحة الاشتراك)
+let state = { requests: null };
+export async function loadMyRequests() {
+    const r = await api.paymentRequest('mine');
+    state.requests = (r && r.requests) || [];
+    // اتفعّل من شوية: نحدّث حالة الاشتراك المحفوظة عشان البرنامج يتفتح على طول
+    const ok = state.requests.find((x) => x.status === 'approved' && x.reviewed_at && Date.now() - new Date(x.reviewed_at).getTime() < 3 * 864e5);
+    if (ok) { try { sessionStorage.removeItem(SUB_CACHE_KEY); } catch (e) { /* تجاهل */ } }
+    if (state.requests.some((x) => x.status === 'pending' || x.status === 'approved')) writeDraft(null);
+    return state.requests;
+}
+const pending = () => (state.requests || []).find((x) => x.status === 'pending') || null;
+
+/** كارت حالة آخر طلب (بيتراجع / اتفعّل / محتاج يتبعت تاني) + «كمّل طلبك» لو حوّل ومارفعش الصورة */
+export function renderPayStatus(el, { onChange } = {}) {
+    if (!el) return;
+    const list = state.requests || [];
+    const last = list[0];
+    const p = pending();
+    const draft = readDraft();
+    let html = '';
+    if (p) {
+        const plan = planById(p.plan);
+        html = `<div class="pay-st pay-st-wait" role="status">
+            <div class="pay-st-ic">${icon('clock', { size: 20 })}</div>
+            <div class="pay-st-b"><b>طلبك وصلنا وبيتراجع</b>
+                <span>${esc(plan ? plan.name : p.plan)} · ${p.period === 'annual' ? 'سنوي' : 'شهري'} · ${money(p.price)} بـ${esc(METHODS[p.method] ? METHODS[p.method].short : '')} · ${relTime(p.created_at)}</span>
+                <span>بنراجع التحويل بنفسنا وبنفعّل لك في أسرع وقت، وبيوصلك إشعار أول ما يتفعّل. مش محتاج تعمل حاجة تانية.</span>
+                <div class="pay-st-row"><button type="button" class="pay-link" data-pay-cancel="${esc(p.id)}">إلغاء الطلب</button>
+                <a class="pay-link" href="${waUrl(`أهلًا، بعت طلب دفع من البرنامج (${money(p.price)}) ومستني التفعيل`)}" target="_blank" rel="noopener">اسأل على واتساب</a></div></div></div>`;
+    } else if (last && last.status === 'rejected' && Date.now() - new Date(last.reviewed_at || last.created_at).getTime() < 7 * 864e5) {
+        html = `<div class="pay-st pay-st-bad" role="status">
+            <div class="pay-st-ic">${icon('warning', { size: 20 })}</div>
+            <div class="pay-st-b"><b>محتاجين نراجع تحويلك تاني</b>
+                <span>${esc(last.reject_reason || 'مالقيناش التحويل ده عندنا.')}</span>
+                <div class="pay-st-row"><button type="button" class="btn btn-primary pay-st-btn" data-pay-retry="${esc(last.plan)}|${esc(last.period)}">ابعت إثبات تاني</button>
+                <a class="pay-link" href="${waUrl('أهلًا، طلب الدفع بتاعي اترفض ومحتاج مساعدة')}" target="_blank" rel="noopener">كلّمنا على واتساب</a></div></div></div>`;
+    } else if (last && last.status === 'approved' && Date.now() - new Date(last.reviewed_at || last.created_at).getTime() < 3 * 864e5) {
+        html = `<div class="pay-st pay-st-ok" role="status"><div class="pay-st-ic">${icon('checkCircle', { size: 20 })}</div>
+            <div class="pay-st-b"><b>اشتراكك اتفعّل ✓</b><span>وصلنا تحويلك، شكرًا لثقتك 🌷</span></div></div>`;
+    } else if (draft) {
+        const plan = planById(draft.plan);
+        html = `<div class="pay-st pay-st-wait" role="status"><div class="pay-st-ic">${icon('upload', { size: 20 })}</div>
+            <div class="pay-st-b"><b>حوّلت خلاص؟ فاضل خطوة واحدة</b>
+                <span>ابعت صورة التحويل (${esc(plan ? plan.name : '')} · ${money(priceFor(draft.plan, draft.period).price)}) عشان نفعّل لك.</span>
+                <div class="pay-st-row"><button type="button" class="btn btn-primary pay-st-btn" data-pay-resume>كمّل وابعت الصورة</button>
+                <button type="button" class="pay-link" data-pay-forget>مش دلوقتي</button></div></div></div>`;
+    }
+    el.innerHTML = html;
+    el.hidden = !html;
+    const c = el.querySelector('[data-pay-cancel]');
+    if (c) c.addEventListener('click', async () => {
+        if (c.disabled) return;
+        c.disabled = true; c.textContent = 'جاري الإلغاء…';
+        try { await api.paymentRequest('cancel', { id: c.dataset.payCancel }); await loadMyRequests(); }
+        catch (e) { c.disabled = false; c.textContent = 'إلغاء الطلب'; alertIn(el, errMsg(e, 'ماقدرناش نلغي الطلب دلوقتي. جرّب تاني.')); return; }
+        renderPayStatus(el, { onChange }); if (onChange) onChange();
+    });
+    const rt = el.querySelector('[data-pay-retry]');
+    if (rt) rt.addEventListener('click', () => { const [planId, period] = rt.dataset.payRetry.split('|'); openPaySheet({ planId, period, step: 2, onDone: () => { renderPayStatus(el, { onChange }); if (onChange) onChange(); } }); });
+    const rs = el.querySelector('[data-pay-resume]');
+    if (rs) rs.addEventListener('click', () => openPaySheet({ planId: draft.plan, period: draft.period, method: draft.method, step: 2, onDone: () => { renderPayStatus(el, { onChange }); if (onChange) onChange(); } }));
+    const fg = el.querySelector('[data-pay-forget]');
+    if (fg) fg.addEventListener('click', () => { writeDraft(null); renderPayStatus(el, { onChange }); });
+}
+function alertIn(el, msg) {
+    let n = el.querySelector('.pay-err'); if (!n) { n = document.createElement('p'); n.className = 'pay-err'; n.setAttribute('role', 'alert'); el.appendChild(n); }
+    n.textContent = msg;
+}
+export const hasPending = () => !!pending();
+
+// ------------------------------------------------------------------ نافذة الدفع
+let sheet = null;
+/**
+ * @param {{planId:string, period?:string, method?:string, step?:1|2, onDone?:Function}} o
+ */
+export function openPaySheet(o) {
+    const methods = availableMethods();
+    if (!methods.length) { window.open(waUrl(`أهلًا، عايز أشترك في باقة ${(planById(o.planId) || {}).name || ''}`), '_blank', 'noopener'); return; }
+    if (sheet) sheet.close(true);
+    const s = {
+        planId: o.planId, period: o.period === 'annual' ? 'annual' : 'monthly',
+        method: methods.some((m) => m.id === o.method) ? o.method : methods[0].id,
+        step: o.step === 2 ? 2 : 1, file: null, preview: '', sender: '', reference: '', busy: false, err: '', done: null, progress: 0
+    };
+    const pr0 = priceFor(s.planId, s.period);
+    if (!pr0.available) s.period = 'monthly';
+    try { const prof = JSON.parse(localStorage.getItem('user_profile') || 'null'); if (prof && prof.phone) s.defaultPhone = toLatinDigits(String(prof.phone)).replace(/[^\d+]/g, ''); } catch (e) { /* تجاهل */ }
+
+    const wrap = document.createElement('div');
+    wrap.className = 'modal active pay-modal';
+    wrap.innerHTML = '<div class="modal-content pay-box" role="dialog" aria-modal="true" aria-labelledby="pay-title" tabindex="-1"></div>';
+    document.body.appendChild(wrap);
+    const box = wrap.firstElementChild;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const opener = document.activeElement;
+
+    // زرار الرجوع في الموبايل بيقفل النافذة بدل ما يسيب الصفحة
+    let pushed = false;
+    try { history.pushState({ tmPaySheet: 1 }, ''); pushed = true; } catch (e) { /* تجاهل */ }
+    const onPop = () => { pushed = false; close(true); };
+    window.addEventListener('popstate', onPop);
+
+    function close(silent) {
+        if (!sheet) return;
+        if (!silent && s.busy) return;   // مانقفلش وسط الرفع
+        window.removeEventListener('popstate', onPop);
+        document.removeEventListener('keydown', onKey);
+        if (s.preview) URL.revokeObjectURL(s.preview);
+        wrap.remove(); document.body.style.overflow = prevOverflow; sheet = null;
+        if (pushed) { pushed = false; try { history.back(); } catch (e) { /* تجاهل */ } }
+        try { if (opener && opener.focus) opener.focus(); } catch (e) { /* تجاهل */ }
+        // اتفعّل على طول: نحمّل الصفحة من جديد عشان حالة الاشتراك (والقفل لو كان خلصان) تتحدّث في كل حتة
+        if (s.done && s.done.status === 'approved') { setTimeout(() => location.replace(location.pathname), 200); return; }
+        if (s.done && o.onDone) o.onDone(s.done);
+    }
+    const onKey = (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+        if (e.key === 'Tab') {   // التركيز يفضل جوه النافذة
+            const f = Array.from(box.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), [tabindex="0"]')).filter((x) => x.offsetParent !== null);
+            if (!f.length) return;
+            const first = f[0], last = f[f.length - 1];
+            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        }
+    };
+    document.addEventListener('keydown', onKey);
+    wrap.addEventListener('mousedown', (e) => { if (e.target === wrap) close(); });
+    sheet = { close };
+
+    const head = (title) => `<div class="pay-head">
+        ${s.step === 2 && !s.done ? `<button type="button" class="pay-x" data-back aria-label="رجوع">${icon('chevronRight', { size: 20 })}</button>` : '<span></span>'}
+        <h2 id="pay-title">${title}</h2>
+        <button type="button" class="pay-x" data-close aria-label="قفل">${icon('x', { size: 20 })}</button></div>`;
+    const stepper = () => `<ol class="pay-steps" aria-label="الخطوات"><li class="${s.step >= 1 ? 'on' : ''}"><span>1</span>حوّل المبلغ</li><li class="${s.step >= 2 ? 'on' : ''}"><span>2</span>ابعت صورة التحويل</li><li><span>3</span>نفعّل لك</li></ol>`;
+
+    function render() {
+        const plan = planById(s.planId); const pr = priceFor(s.planId, s.period); const m = METHODS[s.method];
+        if (s.done && s.done.status === 'approved') {   // الفلوس كانت وصلت فعلًا ← اتفعّل على طول
+            box.innerHTML = `${head('اشتراكك اتفعّل')}
+                <div class="pay-done"><div class="pay-done-ic">${icon('checkCircle', { size: 44 })}</div>
+                    <h3>اشتراكك اتفعّل على طول 🎉</h3>
+                    <p>لقينا تحويلك وفعّلنا لك <b>${esc(plan ? plan.name : '')}</b>. شكرًا لثقتك 🌷</p>
+                    <button type="button" class="btn btn-primary pay-main" data-close>يلا نكمّل</button></div>`;
+        } else if (s.done) {
+            box.innerHTML = `${head('استلمنا طلبك')}
+                <div class="pay-done"><div class="pay-done-ic">${icon('checkCircle', { size: 44 })}</div>
+                    <h3>تمام! طلبك وصلنا ✓</h3>
+                    <p>بنراجع التحويل بنفسنا ونفعّل اشتراكك في <b>${esc(plan ? plan.name : '')}</b> في أسرع وقت، وبيوصلك إشعار أول ما يتفعّل.</p>
+                    <p class="pay-muted">لو عندك أي سؤال إحنا موجودين على واتساب.</p>
+                    <button type="button" class="btn btn-primary pay-main" data-close>تمام</button></div>`;
+        } else if (s.step === 1) {
+            const vNum = PAY.VODAFONE_CASH; const iAddr = PAY.INSTAPAY_ADDRESS; const iPhone = PAY.INSTAPAY_PHONE;
+            const target = s.method === 'vodafone_cash'
+                ? `<div class="pay-field"><span class="pay-lbl">حوّل على رقم فودافون كاش</span><div class="pay-copy"><b dir="ltr">${esc(vNum)}</b><button type="button" class="pay-cp" data-copy="${esc(vNum)}">${icon('copy', { size: 15 })} انسخ</button></div></div>`
+                : `${PAY.INSTAPAY_LINK ? `<a class="btn pay-ipn" href="${esc(PAY.INSTAPAY_LINK)}" target="_blank" rel="noopener">${icon('externalLink', { size: 16 })} افتح إنستاباي وادفع على طول</a>` : ''}
+                   ${iAddr ? `<div class="pay-field"><span class="pay-lbl">أو حوّل على العنوان</span><div class="pay-copy"><b dir="ltr">${esc(iAddr)}</b><button type="button" class="pay-cp" data-copy="${esc(iAddr)}">${icon('copy', { size: 15 })} انسخ</button></div></div>` : ''}
+                   ${iPhone ? `<div class="pay-field"><span class="pay-lbl">أو على الرقم</span><div class="pay-copy"><b dir="ltr">${esc(iPhone)}</b><button type="button" class="pay-cp" data-copy="${esc(iPhone)}">${icon('copy', { size: 15 })} انسخ</button></div></div>` : ''}`;
+            box.innerHTML = `${head('ادفع واشترك')}${stepper()}
+                <div class="pay-sum"><div><span class="pay-lbl">${esc(plan ? plan.name : '')} · ${s.period === 'annual' ? 'سنة كاملة' : 'شهر'}</span>
+                    <div class="pay-amount"><b>${pr.price.toLocaleString('en-US')}</b> جنيه</div>${pr.offer ? `<span class="pay-offer">🎁 ${esc(CONFIG.PRICING.OFFER.TITLE)}</span>` : ''}</div>
+                    <button type="button" class="pay-cp" data-copy="${pr.price}">${icon('copy', { size: 15 })} انسخ المبلغ</button></div>
+                ${methods.length > 1 ? `<div class="pay-lbl">ادفع بـ</div><div class="pay-methods" role="radiogroup" aria-label="طريقة الدفع">${methods.map((x) => `<button type="button" role="radio" aria-checked="${x.id === s.method}" class="pay-m ${x.id === s.method ? 'on' : ''}" data-method="${x.id}" style="--mc:${x.color}">${esc(x.name)}</button>`).join('')}</div>` : `<div class="pay-lbl">الدفع بـ${esc(m.name)}</div>`}
+                ${target}
+                <ol class="pay-how">${m.steps.map((t) => `<li>${t}</li>`).join('')}</ol>
+                <ul class="pay-trust">
+                    <li>${icon('checkCircle', { size: 15 })} مفيش خصم تلقائي ولا بيانات كارت. بتدفع مرة بنفسك وبس.</li>
+                    <li>${icon('lock', { size: 15 })} صورة التحويل بتوصل لإدارة البرنامج بس.</li>
+                    <li>${icon('headset', { size: 15 })} أي مشكلة؟ <a href="${waUrl('أهلًا، محتاج مساعدة في الدفع')}" target="_blank" rel="noopener">كلّمنا على واتساب</a> وهنرد عليك.</li>
+                </ul>
+                <button type="button" class="btn btn-primary pay-main" data-next>حوّلت ✓ — ابعت صورة التحويل</button>`;
+        } else {
+            const sender = s.sender || (s.method === 'vodafone_cash' ? (s.defaultPhone || '') : '');
+            box.innerHTML = `${head('ابعت صورة التحويل')}${stepper()}
+                <p class="pay-muted" style="margin-top:0">${esc(plan ? plan.name : '')} · ${money(pr.price)} بـ${esc(m.name)}${methods.length > 1 ? ` · <button type="button" class="pay-link" data-back>غيّر</button>` : ''}</p>
+                <label class="pay-drop ${s.file ? 'has' : ''}" for="pay-file">
+                    ${s.preview ? `<img src="${s.preview}" alt="صورة التحويل">` : `${icon('image', { size: 30 })}<b>اختار صورة التحويل</b><span>سكرين شوت من رسالة أو شاشة نجاح التحويل</span>`}
+                    <input id="pay-file" type="file" accept="image/*" class="pay-file-in">
+                </label>
+                ${s.file ? `<button type="button" class="pay-link" data-pick>غيّر الصورة</button>` : ''}
+                <label class="pay-field"><span class="pay-lbl">${esc(m.senderLabel)}</span>
+                    <input class="pay-in" id="pay-sender" type="${m.senderMode === 'tel' ? 'tel' : 'text'}" inputmode="${m.senderMode === 'tel' ? 'tel' : 'text'}" autocomplete="${m.senderMode === 'tel' ? 'tel' : 'off'}" dir="ltr" maxlength="60" placeholder="${esc(m.senderPh)}" value="${esc(sender)}"></label>
+                <label class="pay-field"><span class="pay-lbl">رقم العملية <small>(اختياري، بيسرّع التفعيل)</small></span>
+                    <input class="pay-in" id="pay-ref" type="text" inputmode="text" autocomplete="off" dir="ltr" maxlength="40" placeholder="موجود في رسالة التحويل" value="${esc(s.reference)}"></label>
+                ${s.err ? `<p class="pay-err" role="alert">${esc(s.err)}</p>` : ''}
+                ${s.busy ? `<div class="pay-prog" aria-live="polite"><div style="width:${Math.round(s.progress * 100)}%"></div></div>` : ''}
+                <button type="button" class="btn btn-primary pay-main" data-send ${s.busy ? 'disabled' : ''}>${s.busy ? 'جاري الإرسال…' : 'ابعت للتفعيل'}</button>
+                <p class="pay-muted pay-center">${icon('lock', { size: 13 })} بنراجع كل تحويل بنفسنا قبل التفعيل</p>`;
+        }
+        bind();
+    }
+
+    function bind() {
+        box.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => close()));
+        box.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => { saveInputs(); s.step = 1; s.err = ''; render(); }));
+        box.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => flashCopied(b, await copyText(b.dataset.copy))));
+        box.querySelectorAll('[data-method]').forEach((b) => b.addEventListener('click', () => { s.method = b.dataset.method; s.sender = ''; render(); const n = box.querySelector(`[data-method="${s.method}"]`); if (n) n.focus(); }));
+        const nx = box.querySelector('[data-next]');
+        if (nx) nx.addEventListener('click', () => { writeDraft({ plan: s.planId, period: s.period, method: s.method }); s.step = 2; render(); box.scrollTop = 0; });
+        const fi = box.querySelector('#pay-file');
+        if (fi) fi.addEventListener('change', () => {
+            const f = fi.files && fi.files[0]; if (!f) return;
+            if (!/^image\//i.test(f.type || '') && !/\.(heic|heif|jpe?g|png|webp)$/i.test(f.name || '')) { s.err = 'اختار صورة (سكرين شوت) مش ملف تاني.'; saveInputs(); render(); return; }
+            if (f.size > (PAY.MAX_IMAGE_MB || 15) * 1024 * 1024) { s.err = 'الصورة كبيرة أوي. خد سكرين شوت بدلها.'; saveInputs(); render(); return; }
+            saveInputs();
+            if (s.preview) URL.revokeObjectURL(s.preview);
+            s.file = f; s.err = '';
+            try { s.preview = URL.createObjectURL(f); } catch (e) { s.preview = ''; }
+            render();
+        });
+        const pk = box.querySelector('[data-pick]'); if (pk) pk.addEventListener('click', () => { const n = box.querySelector('#pay-file'); if (n) n.click(); });
+        const sd = box.querySelector('[data-send]'); if (sd) sd.addEventListener('click', submit);
+        // Enter في الخانات = إرسال
+        box.querySelectorAll('.pay-in').forEach((i) => {
+            i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+            // أول ما يبدأ يصلّح، رسالة الخطأ القديمة تختفي
+            i.addEventListener('input', () => { if (!s.err) return; s.err = ''; const n = box.querySelector('.pay-err'); if (n) n.remove(); });
+        });
+    }
+    function saveInputs() {
+        const a = box.querySelector('#pay-sender'); if (a) s.sender = a.value;
+        const b = box.querySelector('#pay-ref'); if (b) s.reference = b.value;
+    }
+
+    async function submit() {
+        if (s.busy) return;
+        saveInputs();
+        const sender = toLatinDigits(String(s.sender || '')).trim();
+        const reference = toLatinDigits(String(s.reference || '')).replace(/\s+/g, '');
+        if (!s.file) { s.err = 'ارفع صورة التحويل الأول.'; render(); return; }
+        if (s.method === 'vodafone_cash' && !/^(\+?20|0)?1[0125]\d{8}$/.test(sender.replace(/[\s-]/g, ''))) { s.err = 'اكتب رقم المحفظة اللي حوّلت منها صح (11 رقم بيبدأ بـ 01).'; render(); const n = box.querySelector('#pay-sender'); if (n) n.focus(); return; }
+        if (sender.length < 3) { s.err = 'اكتب اسمك زي ما هو في إنستاباي عشان نلاقي التحويل.'; render(); const n = box.querySelector('#pay-sender'); if (n) n.focus(); return; }
+        if (navigator.onLine === false) { s.err = 'مفيش نت دلوقتي. اتأكد من النت وجرّب تاني.'; render(); return; }
+        s.busy = true; s.err = ''; s.progress = 0.05; render();
+        try {
+            const { data } = await window.supabaseClient.auth.getSession();
+            const uid = data && data.session && data.session.user && data.session.user.id;
+            if (!uid) throw new Error('الجلسة انتهت. ادخل تاني وكمّل.');
+            const hash = await sha256Hex(s.file);
+            const img = await prepareImage(s.file);
+            const path = `${uid}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${img.ext}`;
+            const upFile = img.blob instanceof File ? img.blob : new File([img.blob], `proof.${img.ext}`, { type: img.blob.type || 'image/jpeg' });
+            await uploadResilient(path, upFile, { bucket: PAY.PROOF_BUCKET || 'payment-proofs', onProgress: (l, t) => { s.progress = 0.1 + 0.8 * (t ? l / t : 0); const bar = box.querySelector('.pay-prog > div'); if (bar) bar.style.width = `${Math.round(s.progress * 100)}%`; } });
+            const r = await api.paymentRequest('submit', { plan: s.planId, period: s.period, method: s.method, sender, reference, proof_path: path, proof_hash: hash });
+            if (!r || !r.ok) throw { error: { message: (r && r.message) || 'ماقدرناش نبعت الطلب. جرّب تاني.' } };
+            writeDraft(null);
+            try { (window.dataLayer = window.dataLayer || []).push({ event: 'payment_request_sent', plan: s.planId, period: s.period, method: s.method }); } catch (e) { /* تجاهل */ }
+            await loadMyRequests().catch(() => { state.requests = [r.request, ...(state.requests || [])]; });
+            if (r.request && r.request.status === 'approved') { try { sessionStorage.removeItem(SUB_CACHE_KEY); } catch (e) { /* تجاهل */ } }
+            s.busy = false; s.done = r.request; render();
+        } catch (e) {
+            s.busy = false;
+            s.err = errMsg(e, 'حصلت مشكلة وإحنا بنبعت الطلب. جرّب تاني، ولو اتكررت كلّمنا على واتساب.');
+            render();
+        }
+    }
+
+    render();
+    setTimeout(() => { try { box.focus({ preventScroll: true }); } catch (e) { /* تجاهل */ } }, 30);
+    currentUserInfo().catch(() => null);
+    return sheet;
+}

@@ -12,7 +12,7 @@
  *  4) بنبلّغ السيرفر بالحالة (مرة كل يوم أو لما تتغير) ← تقدري تشوفي مين الإشعارات مش واصلاله
  *     من teachers_manager.push_problems قبل ما يشتكي.
  */
-import { api } from './api.js?v=106';
+import { api } from './api.js?v=110';
 
 const REPORT_KEY = 'tm_push_report_v1';
 const BANNER_KEY = 'tm_push_fix_off';
@@ -256,6 +256,8 @@ function showFixBanner(h, requestPermission) {
     // v92: الشريط بيظهر لكل المدرسين (مش بعد أول حصة بس) عشان اللي إشعاراتهم واقفة يرجعوا يفعّلوها،
     // بس مش فوق كارت خطوات البداية (الكارت نفسه فيه خطوة الإشعارات)
     if (document.querySelector('.ob-card')) return;
+    // v106: مش مع بانر التفعيل أو كارت التذكير في نفس الوقت (رسالة واحدة في المرة)
+    if (document.querySelector('#tm-notif-banner, .rm-card, .gd-card')) return;
     // المقفول من المتصفح والآيفون من غير تثبيت: مرة كل 3 أيام بس لو قفله (مانضايقش)، والباقي مرة في اليوم
     const off = Number(lsGet(BANNER_KEY) || 0);
     const wait = ['denied', 'ios-browser', 'unsupported', 'in-app'].includes(h.state) ? 3 * 86400000 : 86400000;
@@ -352,7 +354,7 @@ export async function confirmTestNotification() {
             <button type="button" class="btn btn-secondary" data-no style="flex:1;min-height:46px">ماظهرش</button></div>` : ''}</div>`;
         document.body.appendChild(m);
         const close = () => m.remove();
-        const report = (shown) => { import('./track.js?v=106').then((t) => t.track('push_test_result', { shown, platform: p.label })).catch(() => { /* تجاهل */ }); };
+        const report = (shown) => { import('./track.js?v=110').then((t) => t.track('push_test_result', { shown, platform: p.label })).catch(() => { /* تجاهل */ }); };
         m.querySelector('.ph-close').addEventListener('click', close);
         const yes = m.querySelector('[data-yes]');
         if (yes) yes.addEventListener('click', () => { report(true); try { localStorage.setItem('tm_push_test_ok', String(Date.now())); } catch (e) { /* تجاهل */ } close(); });

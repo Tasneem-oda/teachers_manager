@@ -7,12 +7,12 @@
  * بعد الثلاثة: رسالة احتفال مرة واحدة + اقتراحات اختيارية.
  */
 
-import { api } from './api.js?v=106';
-import { Formatters } from './utils.js?v=106';
-import { openStudentAppointments } from './student-appointments.js?v=106';
-import { setLessonsCount } from './guide.js?v=106';
-import { requestPermission } from './notifications.js?v=106';
-import { pickerSupported, pickFromDevice } from './contacts-import.js?v=106';
+import { api } from './api.js?v=110';
+import { Formatters } from './utils.js?v=110';
+import { openStudentAppointments } from './student-appointments.js?v=110';
+import { setLessonsCount } from './guide.js?v=110';
+import { requestPermission } from './notifications.js?v=110';
+import { pickerSupported, pickFromDevice } from './contacts-import.js?v=110';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 const SS = {
@@ -64,21 +64,27 @@ function installStep(e) {
         cta: e.inApp ? (e.ios ? 'إزاي أفتحه من Safari' : 'افتح في Chrome') : 'ثبّت البرنامج', action: 'install', later: 'بعدين'
     };
 }
-/** خطوة الإشعارات: خلصت لو الإذن «مسموح»، أو المدرس اختار «بعدين» (يومين)، أو الجهاز مايدعمهاش خالص */
+/**
+ * خطوة الإشعارات: خلصت لو الإذن «مسموح»، أو المدرس اختار يكمّل من غيرها (بتتحفظ على الجهاز)، أو الجهاز مايدعمهاش خالص.
+ * v106: «بعدين» كانت بتأجّل يومين والخطوة ترجع تقفل الطريق — دلوقتي «كمّل من غير تنبيهات» بتعدّي الخطوة،
+ * والتنبيهات تقدر تتفعّل بعدين من الجرس أو الإعدادات.
+ */
+const PUSH_SKIP = 'tm_ob_push_skip';
+function notifPerm() {
+    try { return 'Notification' in window ? Notification.permission : 'unsupported'; } catch (x) { return 'unsupported'; }
+}
 function pushStep(e) {
-    let perm = 'unsupported';
-    try { perm = 'Notification' in window ? Notification.permission : 'unsupported'; } catch (x) { perm = 'unsupported'; }
-    const later = Number(LS.get('tm_ob_push_later') || 0);
-    const skippedNow = later && Date.now() - later < 2 * 86400000;
+    const perm = notifPerm();
     const waitingInstall = !e.direct && !installed();   // آيفون: لسه مش متثبّت ← الخطوة دي بتيجي بعد التثبيت
+    const skipped = LS.get(PUSH_SKIP) === '1' || Boolean(LS.get('tm_ob_push_later'));
     return {
-        key: 'push', done: perm === 'granted' || skippedNow || (perm === 'unsupported' && e.direct === false && installed()),
-        title: perm === 'denied' ? 'التنبيهات مقفولة — افتحها' : 'فعّل تنبيهات الحصص',
+        key: 'push', done: perm === 'granted' || skipped || (perm === 'unsupported' && e.direct === false && installed()),
+        title: perm === 'denied' ? 'التنبيهات مقفولة من المتصفح' : 'فعّل تنبيهات الحصص',
         sub: waitingInstall ? 'افتح البرنامج من الأيقونة اللي على الشاشة الرئيسية، ومن هناك فعّل التنبيهات.'
-            : perm === 'denied' ? 'التنبيهات اتقفلت قبل كده من المتصفح. هنوريك تفتحها إزاي في خطوتين.'
+            : perm === 'denied' ? 'تقدر تفتحها من إعدادات المتصفح (علامة القفل جنب العنوان)، وتقدر تكمل من غيرها.'
             : 'هنفكرك قبل كل حصة، ونبعتلك تنبيه الصبح بحصص اليوم — حتى والبرنامج مقفول.',
-        cta: waitingInstall ? (e.inApp ? 'افتح في المتصفح' : 'إزاي أثبّته') : perm === 'denied' ? 'إزاي أفتحها' : 'فعّل التنبيهات',
-        action: waitingInstall ? 'install' : 'push', later: 'بعدين'
+        cta: waitingInstall ? (e.inApp ? 'افتح في المتصفح' : 'إزاي أثبّته') : perm === 'denied' ? 'جرّب تاني' : 'فعّل التنبيهات',
+        action: waitingInstall ? 'install' : 'push', later: 'كمّل من غير تنبيهات'
     };
 }
 
@@ -138,6 +144,20 @@ function checklistHtml(steps) {
     </div>`;
 }
 
+/** v106: رسالة جوه الكارت نفسه (بدل نافذة) لو الإذن ماتاخدش */
+function showPushNote(root, text) {
+    const card = root.querySelector('.ob-one');
+    if (!card) return;
+    let note = card.querySelector('.ob-note');
+    if (!note) {
+        note = document.createElement('p');
+        note.className = 'ob-note';
+        note.setAttribute('role', 'status');
+        card.querySelector('.ob-actions').before(note);
+    }
+    note.textContent = text;
+}
+
 // v106: «مش دلوقتي» بيصغّر الكارت لشريط صغير (مش بيخفي كل حاجة) والرئيسية بتظهر عادي
 function miniHtml(steps) {
     const doneCount = steps.filter((s) => s.done).length;
@@ -170,8 +190,44 @@ function celebrationHtml(status) {
             ${st ? `<a href="student.html?id=${encodeURIComponent(st.id)}#billing">💳 تابع حصص ودفع ${esc(st.name || 'طالب')}</a>` : ''}
             <a href="settings.html">🔔 فعّل تنبيهات الحصص</a>
         </div>
+        ${teacherPhoneMissing() ? `<form class="ob-phone" data-ob-phone novalidate>
+            <label for="ob-phone-in">رقم واتسابك <small>(اختياري)</small></label>
+            <p class="ob-phone-why">عشان لو حصلت أي مشكلة في حسابك نوصلك بسرعة. مش هيظهر لحد.</p>
+            <div class="ob-phone-row"><input type="tel" id="ob-phone-in" dir="ltr" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx"><button type="submit" class="btn btn-sm btn-outline">احفظ الرقم</button></div>
+        </form>` : ''}
         <button type="button" class="btn btn-sm" data-ob-close>تمام، يلا بينا</button>
     </div>`;
+}
+
+/** v107: رقم واتساب المدرس (اختياري في التسجيل) — بيتسأل مرة واحدة في رسالة الإنجاز بعد أول حصة */
+function teacherProfile() { try { return JSON.parse(localStorage.getItem('user_profile') || 'null') || {}; } catch (e) { return {}; } }
+function teacherPhoneMissing() { return !String(teacherProfile().phone || '').trim() && !LS.get('tm_ob_phone_asked'); }
+async function wirePhoneForm(root) {
+    const form = root.querySelector('[data-ob-phone]');
+    if (!form) return;
+    LS.set('tm_ob_phone_asked', '1');   // بيتسأل مرة واحدة بس، حتى لو سابه فاضي
+    const input = form.querySelector('input');
+    const ph = await import('./phone.js?v=110');
+    const fe = await import('./field-errors.js?v=110');
+    const field = ph.mountPhoneField(input);
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        fe.clearFieldError(input);
+        const r = field ? field.check() : ph.phoneForSave(input.value);
+        if (!input.value.trim() || !r.ok || !r.value) { fe.setFieldError(input, 'اكتب رقم واتساب صحيح', { after: input.closest('.ph-row') || input }); input.focus(); return; }
+        const btn = form.querySelector('button[type="submit"]');
+        btn.disabled = true; btn.textContent = 'جاري الحفظ...';
+        const prof = teacherProfile();
+        try {
+            await api.updateProfile({ name: prof.name || '', phone: r.value, teaching_type: prof.teaching_type || 'private', subject: prof.subject || LS.get('tm_teacher_subject') || '' });
+            try { localStorage.setItem('user_profile', JSON.stringify({ ...prof, phone: r.value })); sessionStorage.removeItem('tm_profile_cache_v1'); } catch (x) { /* تجاهل */ }
+            form.innerHTML = '<p class="ob-phone-ok" role="status">✓ اتحفظ رقمك</p>';
+            track('teacher_phone');
+        } catch (err) {
+            btn.disabled = false; btn.textContent = 'احفظ الرقم';
+            fe.setFieldError(input, 'مقدرناش نحفظه دلوقتي. جرّب تاني بعد شوية.', { after: input.closest('.ph-row') || input });
+        }
+    });
 }
 
 /**
@@ -198,6 +254,7 @@ export async function renderOnboarding({ root, dashboardData = null, teacherName
         if (!LS.get('tm_ob_seen')) LS.set('tm_ob_celebrated', '1');
         if (LS.get('tm_ob_celebrated')) { root.innerHTML = ''; return { active: false, status }; }
         root.innerHTML = celebrationHtml(status);
+        wirePhoneForm(root).catch(() => { /* الخانة اختيارية */ });
         track('all_done');
         root.querySelector('[data-ob-close]').addEventListener('click', () => { LS.set('tm_ob_celebrated', '1'); root.innerHTML = ''; try { window.dispatchEvent(new CustomEvent('tm:guide-free')); } catch (e) { /* تجاهل */ } });
         return { active: false, celebrating: true, status };
@@ -236,7 +293,8 @@ export async function renderOnboarding({ root, dashboardData = null, teacherName
         window.location.href = 'students.html?action=contacts&onboarding=1';
     });
     root.querySelectorAll('[data-ob-skip]').forEach((btn) => btn.addEventListener('click', () => {
-        LS.set(btn.dataset.obSkip === 'push' ? 'tm_ob_push_later' : 'tm_ob_install_later', String(Date.now()));
+        if (btn.dataset.obSkip === 'push') LS.set(PUSH_SKIP, '1');
+        else LS.set('tm_ob_install_later', String(Date.now()));
         track(`${btn.dataset.obSkip}_later`);
         rerender();
     }));
@@ -244,37 +302,41 @@ export async function renderOnboarding({ root, dashboardData = null, teacherName
         const step = steps[Number(btn.dataset.obStep)];
         if (!step) return;
         if (step.action === 'push') {
-            btn.disabled = true; btn.textContent = 'لحظة...';
-            try {
-                // طلب الإذن لازم يحصل جوه الضغطة نفسها من غير أي انتظار قبله (الآيفون وبعض أندرويد بيرفضوه لو اتأخر)
-                let perm = 'default';
-                try { perm = Notification.permission; } catch (x) { perm = 'unsupported'; }
-                if (perm === 'default') {
-                    // requestPermission بيستنى مكتبة OneSignal لحد 10 ثواني بعد الإذن — إحنا نكمّل أول ما الإذن يتحدد
-                    const rp = requestPermission();
-                    await Promise.race([rp, new Promise((res) => {
-                        const t0 = Date.now();
-                        const iv = setInterval(() => {
-                            let q = 'default';
-                            try { q = Notification.permission; } catch (x) { q = 'unsupported'; }
-                            if (q !== 'default' || Date.now() - t0 > 20000) { clearInterval(iv); res(); }
-                        }, 200);
-                    })]);
-                }
-                try { perm = Notification.permission; } catch (x) { /* تجاهل */ }
-                // الإذن اتاخد ← الخطوة اللي بعدها تظهر فورًا، وفحص الاشتراك الحقيقي يكمّل في الخلفية
-                if (perm === 'granted') rerender();
-                const ph = await import('./push-health.js?v=106');
-                let h = await ph.checkPushHealth({ waitSdkMs: 8000 });
-                if (h.state !== 'subscribed' && h.state !== 'default') h = await ph.fixNow(h, requestPermission);
-                if (h.state === 'subscribed') { track('push'); ph.confirmTestNotification(); }
-                if (perm !== 'granted') rerender();
-            } catch (e) { rerender(); }
+            // v106: الإذن بيتطلب من المتصفح على طول جوه الضغطة (من غير أي انتظار ولا نوافذ قبله)
+            let perm = notifPerm();
+            if (perm === 'default') {
+                btn.disabled = true; btn.textContent = 'لحظة...';
+                try {
+                    perm = await new Promise((resolve) => {
+                        let fin = false;
+                        const done = (v) => { if (!fin) { fin = true; resolve(v || notifPerm()); } };
+                        try {
+                            const r = Notification.requestPermission(done);
+                            if (r && typeof r.then === 'function') r.then(done, () => done(notifPerm()));
+                        } catch (x) { done(notifPerm()); }
+                    });
+                } catch (x) { perm = notifPerm(); }
+            }
+            if (perm === 'granted') {
+                track('push');
+                rerender();
+                // ربط الجهاز بحساب المدرس (OneSignal) في الخلفية — الإذن موجود فمفيش أي نافذة هتظهر
+                requestPermission().catch(() => { /* هيتكمّل لوحده في الفتحة الجاية */ });
+                return;
+            }
+            // v107: الإذن لسه default بعد الطلب = المتصفح ماعرضش السؤال أصلًا (مش إن المدرس رفض)
+            const asked = notifPerm() !== 'default';
+            showPushNote(root, perm === 'denied' && asked
+                ? 'المتصفح رفض الإشعارات. تقدر تفتحها من إعدادات المتصفح (علامة القفل 🔒 جنب العنوان)، وتقدر تكمل من غيرها.'
+                : perm === 'denied'
+                    ? 'المتصفح ماعرضش طلب الإذن. جرّب «فعّل التنبيهات» تاني، أو فعّلها من إعدادات الموقع (علامة القفل 🔒 جنب العنوان)، وتقدر تكمل من غيرها.'
+                    : 'مااخترتش «سماح». دوس «فعّل التنبيهات» تاني واختار «سماح»، أو كمّل من غيرها.');
+            btn.disabled = false; btn.textContent = perm === 'denied' ? 'جرّب تاني' : 'فعّل التنبيهات';
             return;
         }
         if (step.action === 'install') {
             try {
-                const ph = await import('./push-health.js?v=106');
+                const ph = await import('./push-health.js?v=110');
                 if (ph.devicePlatform().inApp) { ph.openInBrowser(); return; }
             } catch (e) { /* تجاهل */ }
             try {
