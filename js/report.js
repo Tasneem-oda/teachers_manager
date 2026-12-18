@@ -5,14 +5,14 @@
  * الحضور والغياب، مستوى الحفظ/التلاوة/المراجعة، الواجبات، اللي خلصناه، والخطة الجاية.
  */
 
-import { ErrorHandler, firstName } from './utils.js?v=110';
-import { icon } from './icons.js?v=110';
-import { lessonDay, ratingFieldLabels, ratingLabel, normalizeLesson } from './lesson-utils.js?v=110';
-import { openReportImage } from './report-image.js?v=110';
-import { whatsappUrl, recipientChooser, lessonsText, hoursText, money, noPhoneHint, phoneNeedsFix } from './billing.js?v=110';
-import { CONFIG } from './config.js?v=110';
-import { lessonSubject } from './lesson-subject.js?v=110';
-import { isAcademyStudentCached, academySettingsCached, academyStudent, openPortalOnlyNotice } from './academy-student.js?v=110';
+import { ErrorHandler, firstName } from './utils.js?v=115';
+import { icon } from './icons.js?v=115';
+import { lessonDay, ratingFieldLabels, ratingLabel, normalizeLesson } from './lesson-utils.js?v=115';
+import { openReportImage } from './report-image.js?v=115';
+import { whatsappUrl, recipientChooser, lessonsText, hoursText, money, noPhoneHint, phoneNeedsFix } from './billing.js?v=115';
+import { CONFIG } from './config.js?v=115';
+import { lessonSubject } from './lesson-subject.js?v=115';
+import { isAcademyStudentCached, academySettingsCached, academyStudent, openPortalOnlyNotice } from './academy-student.js?v=115';
 
 /** v100: طالب أكاديمية بتبعت التقارير من صفحة المتابعة بس → نافذة توضيح بدل الواتساب */
 function portalOnly(student) {
@@ -46,7 +46,7 @@ export async function studentPortalUrl(studentId) {
     const ssKey = `tm_slink_${id}`;
     try { const c = sessionStorage.getItem(ssKey); if (c) { linkMem.set(id, c); return c; } } catch (e) { /* تجاهل */ }
     const p = (async () => {
-        const [{ api }, { linkUrl }] = await Promise.all([import('./api.js?v=110'), import('./student-link.js?v=110')]);
+        const [{ api }, { linkUrl }] = await Promise.all([import('./api.js?v=115'), import('./student-link.js?v=115')]);
         const d = await api.studentPortal({ action: 'link', student_id: id });
         const tok = d && d.link;
         if (!tok || !/^[0-9a-z]{16,64}$/i.test(String(tok))) throw new Error('no link');
@@ -301,7 +301,7 @@ export function openMonthlyReport({ student, loadLessons, completedTotal = 0 }) 
 }
 
 // ============================================================ v28: تقرير الحصة الواحدة لولي الأمر
-const HW_TEXT = { done: 'عمله ✅', partial: 'عمل جزء منه', not_done: 'ماعملهوش ❌' };
+const HW_TEXT = { done: 'عمله ✅', partial: 'عمل جزء منه', not_done: 'ماعملهوش ❌', unknown: 'مش متابع' };
 
 /** v54.1: اختيار «رابط متابعة الطالب» في نافذة التقرير (مفعّل افتراضيًا) */
 function linkToggle(student, p) {

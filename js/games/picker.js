@@ -2,9 +2,9 @@
  * games/picker.js — v33: زرار "🎮 لعبة" جوه الحصة (حصة الطالب وحصة المجموعة)
  * بيتحمّل بس لما المدرس يدوس الزرار (مايأثرش على سرعة الحصة).
  */
-import { setupGamesUi, ensureUiCss, modal, mountQuranBuilder, packsHtml, packGame, openGame, templateOf } from './ui.js?v=110';
-import { gi } from './gicons.js?v=110';
-import { catVisible, isQuranTeacher } from '../subjects.js?v=110';
+import { setupGamesUi, ensureUiCss, modal, mountQuranBuilder, packsHtml, packGame, openGame, templateOf } from './ui.js?v=115';
+import { gi } from './gicons.js?v=115';
+import { catVisible, isQuranTeacher } from '../subjects.js?v=115';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

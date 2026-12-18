@@ -6,10 +6,10 @@
  *  - mountStudentReminderSettings(el): في الإعدادات — المدرس يحدد قبل الحصة بقد إيه يوصل التذكير للطالب
  * الرسايل اتجاه واحد (المدرس → الطالب) عشان أمان الأطفال: الطالب بيقرا بس ومابيردش من البرنامج.
  */
-import { api } from './api.js?v=110';
-import { ErrorHandler, tmConfirm, firstName } from './utils.js?v=110';
-import { CONFIG } from './config.js?v=110';
-import { whatsappUrl } from './billing.js?v=110';
+import { api } from './api.js?v=115';
+import { ErrorHandler, tmConfirm, firstName } from './utils.js?v=115';
+import { CONFIG } from './config.js?v=115';
+import { whatsappUrl } from './billing.js?v=115';
 
 // v106: الرابط من نفس الموقع المفتوح (نسخة الاختبار بتدي رابط الاختبار)، والموقع الأساسي لو مش على http(s)
 const SITE = (typeof location !== 'undefined' && /^https?:$/.test(location.protocol)) ? location.origin : CONFIG.SITE_URL;
@@ -196,7 +196,7 @@ export function mountStudentLinkCard(el, student) {
                 render();
             } else if (act === 'test') {
                 // v53.4: «اختبار الشهر» للطالب ده — وفيه زرار «ابعته لصفحة الطالب»
-                const m = await import('./monthly-test.js?v=110');
+                const m = await import('./monthly-test.js?v=115');
                 m.openMonthlyTest({ student: { id: student.id, name: student.name, phone: studentPhone(student) }, subject: student.subject });
             } else if (act === 'new') {
                 st.menu = false;

@@ -1,7 +1,7 @@
 /**
  * pricing.js — v29.3: الأسعار والعرض ورسالة الاشتراك على واتساب (مكان واحد لكل الصفحات)
  */
-import { CONFIG } from './config.js?v=110';
+import { CONFIG } from './config.js?v=115';
 
 const P = CONFIG.PRICING;
 const fmt = (n) => Number(n).toLocaleString('en-US');
@@ -25,6 +25,14 @@ export function offerUntilLabel() {
         return new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Cairo' })
             .format(new Date(`${o.UNTIL}T12:00:00+02:00`));
     } catch (e) { return o.UNTIL_LABEL || o.UNTIL; }
+}
+/** v115 (P2-3): عنوان العرض من شهر UNTIL نفسه («عرض ديسمبر») — مفيش اسم شهر ثابت يتنسي */
+export function offerTitle() {
+    const o = P.OFFER;
+    if (!o || !o.UNTIL) return 'العرض';
+    try {
+        return 'عرض ' + new Intl.DateTimeFormat('ar-EG', { month: 'long', timeZone: 'Africa/Cairo' }).format(new Date(`${o.UNTIL}T12:00:00+02:00`));
+    } catch (e) { return 'العرض'; }
 }
 /** هل فيه دفع سنوي دلوقتي؟ (في العرض: 799 للاحترافية) */
 export const annualAvailable = () => offerActive() || !!P.PRO_ANNUAL_AFTER_OFFER;
@@ -61,7 +69,7 @@ export function subscribeMessage({ planId, period = 'monthly', email = '', name 
     const lines = [
         'أهلًا، عايز أشترك في Teachers Manager',
         `• الباقة: ${plan ? plan.name : planId}`,
-        `• الدفع: ${realPeriod === 'annual' ? 'سنوي' : 'شهري'} — ${money(pr.price)}${realPeriod === 'annual' ? ' للسنة' : ' في الشهر'}${pr.offer ? ` (${P.OFFER.TITLE})` : ''}`,
+        `• الدفع: ${realPeriod === 'annual' ? 'سنوي' : 'شهري'} — ${money(pr.price)}${realPeriod === 'annual' ? ' للسنة' : ' في الشهر'}${pr.offer ? ` (${offerTitle()})` : ''}`,
         `• إيميل حسابي: ${email || '(اكتب الإيميل اللي بتدخل بيه البرنامج)'}`
     ];
     if (name) lines.push(`• الاسم: ${name}`);

@@ -1,17 +1,17 @@
 /**
  * pay-manual.js — v109: الدفع من جوه البرنامج (فودافون كاش / إنستاباي)
  *
- * الخطوات: (1) المدرس يشوف المبلغ ورقم التحويل وينسخهم ← (2) يحوّل من تطبيقه ← (3) يرفع صورة التحويل
+ * الخطوات: (1) المدرس يشوف المبلغ ورقم التحويل وينسخهم ← (2) يحوّل من تطبيقه ← (3) يكتب الرقم/الاسم اللي حوّل منه (والصورة اختيارية من v111)
  * والطلب بيوصل لوحة المتابعة، وصاحبة البرنامج بتأكّد بضغطة واحدة فالاشتراك يتفعّل (billing_activate).
  *
  * الحماية من الغش (في قاعدة البيانات، مش هنا بس): السعر بيتحسب في السيرفر، نفس الصورة أو نفس رقم العملية
  * مايتقبلوش مرتين، طلب واحد بيتراجع في نفس الوقت، 5 طلبات في اليوم بالكتير، والصور في مكان خاص مايشوفهوش غير صاحبها والإدارة.
  */
-import { CONFIG } from './config.js?v=110';
-import { api, uploadResilient } from './api.js?v=110';
-import { icon } from './icons.js?v=110';
-import { toLatinDigits } from './utils.js?v=110';
-import { priceFor, planById, money, waUrl, currentUserInfo } from './pricing.js?v=110';
+import { CONFIG } from './config.js?v=115';
+import { api, uploadResilient } from './api.js?v=115';
+import { icon } from './icons.js?v=115';
+import { toLatinDigits } from './utils.js?v=115';
+import { priceFor, planById, money, waUrl, currentUserInfo, offerTitle } from './pricing.js?v=115';
 
 const PAY = CONFIG.PRICING.PAY || {};
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -21,10 +21,10 @@ const SUB_CACHE_KEY = 'tm_sub_cache_v1';   // نفس مفتاح js/sidebar.js
 // ------------------------------------------------------------------ طرق الدفع المتاحة
 export const METHODS = {
     vodafone_cash: { id: 'vodafone_cash', name: 'فودافون كاش', short: 'فودافون كاش', color: '#E60000',
-        steps: ['افتح تطبيق «أنا فودافون» أو اطلب <b dir="ltr">*9#</b>', 'اختار «تحويل فلوس» وحط الرقم والمبلغ اللي فوق', 'خد سكرين شوت من رسالة أو شاشة نجاح التحويل'],
+        steps: ['افتح تطبيق «أنا فودافون» أو اطلب <b dir="ltr">*9#</b>', 'اختار «تحويل فلوس» وحط الرقم والمبلغ اللي فوق', 'ارجع هنا واكتب الرقم اللي حوّلت منه، وخلاص'],
         senderLabel: 'رقم المحفظة اللي حوّلت منها', senderPh: '01xxxxxxxxx', senderMode: 'tel' },
     instapay: { id: 'instapay', name: 'إنستاباي', short: 'إنستاباي', color: '#4B2A82',
-        steps: ['اضغط «افتح إنستاباي» أو انسخ العنوان أو الرقم', 'حوّل المبلغ اللي فوق بالظبط', 'خد سكرين شوت من شاشة نجاح التحويل'],
+        steps: ['اضغط «افتح إنستاباي» أو انسخ العنوان أو الرقم', 'حوّل المبلغ اللي فوق بالظبط', 'ارجع هنا واكتب اسمك زي ما هو في إنستاباي، وخلاص'],
         // رسالة البنك بتوصل باسم صاحب حساب إنستاباي (بالإنجليزي) ورقم مرجعي، فده اللي بنطابق بيه
         senderLabel: 'اسمك زي ما هو مكتوب في إنستاباي (بالإنجليزي)', senderPh: 'Ahmed Mohamed Ali', senderMode: 'text' }
 };
@@ -107,7 +107,7 @@ export async function loadMyRequests() {
 }
 const pending = () => (state.requests || []).find((x) => x.status === 'pending') || null;
 
-/** كارت حالة آخر طلب (بيتراجع / اتفعّل / محتاج يتبعت تاني) + «كمّل طلبك» لو حوّل ومارفعش الصورة */
+/** كارت حالة آخر طلب (بيتراجع / اتفعّل / محتاج يتبعت تاني) + «كمّل طلبك» لو حوّل ومابعتش الطلب */
 export function renderPayStatus(el, { onChange } = {}) {
     if (!el) return;
     const list = state.requests || [];
@@ -129,7 +129,7 @@ export function renderPayStatus(el, { onChange } = {}) {
             <div class="pay-st-ic">${icon('warning', { size: 20 })}</div>
             <div class="pay-st-b"><b>محتاجين نراجع تحويلك تاني</b>
                 <span>${esc(last.reject_reason || 'مالقيناش التحويل ده عندنا.')}</span>
-                <div class="pay-st-row"><button type="button" class="btn btn-primary pay-st-btn" data-pay-retry="${esc(last.plan)}|${esc(last.period)}">ابعت إثبات تاني</button>
+                <div class="pay-st-row"><button type="button" class="btn btn-primary pay-st-btn" data-pay-retry="${esc(last.plan)}|${esc(last.period)}">ابعت تاني</button>
                 <a class="pay-link" href="${waUrl('أهلًا، طلب الدفع بتاعي اترفض ومحتاج مساعدة')}" target="_blank" rel="noopener">كلّمنا على واتساب</a></div></div></div>`;
     } else if (last && last.status === 'approved' && Date.now() - new Date(last.reviewed_at || last.created_at).getTime() < 3 * 864e5) {
         html = `<div class="pay-st pay-st-ok" role="status"><div class="pay-st-ic">${icon('checkCircle', { size: 20 })}</div>
@@ -138,8 +138,8 @@ export function renderPayStatus(el, { onChange } = {}) {
         const plan = planById(draft.plan);
         html = `<div class="pay-st pay-st-wait" role="status"><div class="pay-st-ic">${icon('upload', { size: 20 })}</div>
             <div class="pay-st-b"><b>حوّلت خلاص؟ فاضل خطوة واحدة</b>
-                <span>ابعت صورة التحويل (${esc(plan ? plan.name : '')} · ${money(priceFor(draft.plan, draft.period).price)}) عشان نفعّل لك.</span>
-                <div class="pay-st-row"><button type="button" class="btn btn-primary pay-st-btn" data-pay-resume>كمّل وابعت الصورة</button>
+                <span>أكّد التحويل (${esc(plan ? plan.name : '')} · ${money(priceFor(draft.plan, draft.period).price)}) عشان نفعّل لك.</span>
+                <div class="pay-st-row"><button type="button" class="btn btn-primary pay-st-btn" data-pay-resume>كمّل التأكيد</button>
                 <button type="button" class="pay-link" data-pay-forget>مش دلوقتي</button></div></div></div>`;
     }
     el.innerHTML = html;
@@ -153,7 +153,7 @@ export function renderPayStatus(el, { onChange } = {}) {
         renderPayStatus(el, { onChange }); if (onChange) onChange();
     });
     const rt = el.querySelector('[data-pay-retry]');
-    if (rt) rt.addEventListener('click', () => { const [planId, period] = rt.dataset.payRetry.split('|'); openPaySheet({ planId, period, step: 2, onDone: () => { renderPayStatus(el, { onChange }); if (onChange) onChange(); } }); });
+    if (rt) rt.addEventListener('click', () => { const [planId, period] = rt.dataset.payRetry.split('|'); openPaySheet({ planId, period, step: 2, method: last.method, sender: last.sender, reference: last.reference, hint: last.reject_reason, onDone: () => { renderPayStatus(el, { onChange }); if (onChange) onChange(); } }); });
     const rs = el.querySelector('[data-pay-resume]');
     if (rs) rs.addEventListener('click', () => openPaySheet({ planId: draft.plan, period: draft.period, method: draft.method, step: 2, onDone: () => { renderPayStatus(el, { onChange }); if (onChange) onChange(); } }));
     const fg = el.querySelector('[data-pay-forget]');
@@ -177,7 +177,7 @@ export function openPaySheet(o) {
     const s = {
         planId: o.planId, period: o.period === 'annual' ? 'annual' : 'monthly',
         method: methods.some((m) => m.id === o.method) ? o.method : methods[0].id,
-        step: o.step === 2 ? 2 : 1, file: null, preview: '', sender: '', reference: '', busy: false, err: '', done: null, progress: 0
+        step: o.step === 2 ? 2 : 1, file: null, preview: '', sender: String(o.sender || ''), reference: String(o.reference || ''), hint: String(o.hint || ''), busy: false, err: '', done: null, progress: 0
     };
     const pr0 = priceFor(s.planId, s.period);
     if (!pr0.available) s.period = 'monthly';
@@ -228,7 +228,7 @@ export function openPaySheet(o) {
         ${s.step === 2 && !s.done ? `<button type="button" class="pay-x" data-back aria-label="رجوع">${icon('chevronRight', { size: 20 })}</button>` : '<span></span>'}
         <h2 id="pay-title">${title}</h2>
         <button type="button" class="pay-x" data-close aria-label="قفل">${icon('x', { size: 20 })}</button></div>`;
-    const stepper = () => `<ol class="pay-steps" aria-label="الخطوات"><li class="${s.step >= 1 ? 'on' : ''}"><span>1</span>حوّل المبلغ</li><li class="${s.step >= 2 ? 'on' : ''}"><span>2</span>ابعت صورة التحويل</li><li><span>3</span>نفعّل لك</li></ol>`;
+    const stepper = () => `<ol class="pay-steps" aria-label="الخطوات"><li class="${s.step >= 1 ? 'on' : ''}"><span>1</span>حوّل المبلغ</li><li class="${s.step >= 2 ? 'on' : ''}"><span>2</span>أكّد التحويل</li><li><span>3</span>نفعّل لك</li></ol>`;
 
     function render() {
         const plan = planById(s.planId); const pr = priceFor(s.planId, s.period); const m = METHODS[s.method];
@@ -254,30 +254,32 @@ export function openPaySheet(o) {
                    ${iPhone ? `<div class="pay-field"><span class="pay-lbl">أو على الرقم</span><div class="pay-copy"><b dir="ltr">${esc(iPhone)}</b><button type="button" class="pay-cp" data-copy="${esc(iPhone)}">${icon('copy', { size: 15 })} انسخ</button></div></div>` : ''}`;
             box.innerHTML = `${head('ادفع واشترك')}${stepper()}
                 <div class="pay-sum"><div><span class="pay-lbl">${esc(plan ? plan.name : '')} · ${s.period === 'annual' ? 'سنة كاملة' : 'شهر'}</span>
-                    <div class="pay-amount"><b>${pr.price.toLocaleString('en-US')}</b> جنيه</div>${pr.offer ? `<span class="pay-offer">🎁 ${esc(CONFIG.PRICING.OFFER.TITLE)}</span>` : ''}</div>
+                    <div class="pay-amount"><b>${pr.price.toLocaleString('en-US')}</b> جنيه</div>${pr.offer ? `<span class="pay-offer">🎁 ${esc(offerTitle())}</span>` : ''}</div>
                     <button type="button" class="pay-cp" data-copy="${pr.price}">${icon('copy', { size: 15 })} انسخ المبلغ</button></div>
                 ${methods.length > 1 ? `<div class="pay-lbl">ادفع بـ</div><div class="pay-methods" role="radiogroup" aria-label="طريقة الدفع">${methods.map((x) => `<button type="button" role="radio" aria-checked="${x.id === s.method}" class="pay-m ${x.id === s.method ? 'on' : ''}" data-method="${x.id}" style="--mc:${x.color}">${esc(x.name)}</button>`).join('')}</div>` : `<div class="pay-lbl">الدفع بـ${esc(m.name)}</div>`}
                 ${target}
                 <ol class="pay-how">${m.steps.map((t) => `<li>${t}</li>`).join('')}</ol>
                 <ul class="pay-trust">
                     <li>${icon('checkCircle', { size: 15 })} مفيش خصم تلقائي ولا بيانات كارت. بتدفع مرة بنفسك وبس.</li>
-                    <li>${icon('lock', { size: 15 })} صورة التحويل بتوصل لإدارة البرنامج بس.</li>
+                    <li>${icon('lock', { size: 15 })} بيانات التحويل وصورته بتوصل لإدارة البرنامج بس.</li>
                     <li>${icon('headset', { size: 15 })} أي مشكلة؟ <a href="${waUrl('أهلًا، محتاج مساعدة في الدفع')}" target="_blank" rel="noopener">كلّمنا على واتساب</a> وهنرد عليك.</li>
                 </ul>
-                <button type="button" class="btn btn-primary pay-main" data-next>حوّلت ✓ — ابعت صورة التحويل</button>`;
+                <button type="button" class="btn btn-primary pay-main" data-next>حوّلت ✓ — كمّل</button>`;
         } else {
             const sender = s.sender || (s.method === 'vodafone_cash' ? (s.defaultPhone || '') : '');
-            box.innerHTML = `${head('ابعت صورة التحويل')}${stepper()}
+            box.innerHTML = `${head('أكّد التحويل')}${stepper()}
                 <p class="pay-muted" style="margin-top:0">${esc(plan ? plan.name : '')} · ${money(pr.price)} بـ${esc(m.name)}${methods.length > 1 ? ` · <button type="button" class="pay-link" data-back>غيّر</button>` : ''}</p>
-                <label class="pay-drop ${s.file ? 'has' : ''}" for="pay-file">
-                    ${s.preview ? `<img src="${s.preview}" alt="صورة التحويل">` : `${icon('image', { size: 30 })}<b>اختار صورة التحويل</b><span>سكرين شوت من رسالة أو شاشة نجاح التحويل</span>`}
-                    <input id="pay-file" type="file" accept="image/*" class="pay-file-in">
-                </label>
-                ${s.file ? `<button type="button" class="pay-link" data-pick>غيّر الصورة</button>` : ''}
+                ${s.hint ? `<p class="pay-hint" role="note">${icon('info', { size: 16 })}<span>${esc(s.hint)}</span></p>` : ''}
                 <label class="pay-field"><span class="pay-lbl">${esc(m.senderLabel)}</span>
                     <input class="pay-in" id="pay-sender" type="${m.senderMode === 'tel' ? 'tel' : 'text'}" inputmode="${m.senderMode === 'tel' ? 'tel' : 'text'}" autocomplete="${m.senderMode === 'tel' ? 'tel' : 'off'}" dir="ltr" maxlength="60" placeholder="${esc(m.senderPh)}" value="${esc(sender)}"></label>
                 <label class="pay-field"><span class="pay-lbl">رقم العملية <small>(اختياري، بيسرّع التفعيل)</small></span>
                     <input class="pay-in" id="pay-ref" type="text" inputmode="text" autocomplete="off" dir="ltr" maxlength="40" placeholder="موجود في رسالة التحويل" value="${esc(s.reference)}"></label>
+                <span class="pay-lbl">صورة التحويل <small>(اختياري)</small></span>
+                <label class="pay-drop pay-drop-sm ${s.file ? 'has' : ''}" for="pay-file">
+                    ${s.preview ? `<img src="${s.preview}" alt="صورة التحويل">` : `${icon('image', { size: 24 })}<b>ضيف سكرين شوت التحويل</b><span>مش لازم، بس بتساعدنا لو التحويل ماظهرش على طول</span>`}
+                    <input id="pay-file" type="file" accept="image/*" class="pay-file-in">
+                </label>
+                ${s.file ? `<div class="pay-st-row"><button type="button" class="pay-link" data-pick>غيّر الصورة</button><button type="button" class="pay-link" data-unpick>شيل الصورة</button></div>` : ''}
                 ${s.err ? `<p class="pay-err" role="alert">${esc(s.err)}</p>` : ''}
                 ${s.busy ? `<div class="pay-prog" aria-live="polite"><div style="width:${Math.round(s.progress * 100)}%"></div></div>` : ''}
                 <button type="button" class="btn btn-primary pay-main" data-send ${s.busy ? 'disabled' : ''}>${s.busy ? 'جاري الإرسال…' : 'ابعت للتفعيل'}</button>
@@ -305,6 +307,7 @@ export function openPaySheet(o) {
             render();
         });
         const pk = box.querySelector('[data-pick]'); if (pk) pk.addEventListener('click', () => { const n = box.querySelector('#pay-file'); if (n) n.click(); });
+        const up = box.querySelector('[data-unpick]'); if (up) up.addEventListener('click', () => { saveInputs(); if (s.preview) URL.revokeObjectURL(s.preview); s.file = null; s.preview = ''; render(); });
         const sd = box.querySelector('[data-send]'); if (sd) sd.addEventListener('click', submit);
         // Enter في الخانات = إرسال
         box.querySelectorAll('.pay-in').forEach((i) => {
@@ -323,7 +326,6 @@ export function openPaySheet(o) {
         saveInputs();
         const sender = toLatinDigits(String(s.sender || '')).trim();
         const reference = toLatinDigits(String(s.reference || '')).replace(/\s+/g, '');
-        if (!s.file) { s.err = 'ارفع صورة التحويل الأول.'; render(); return; }
         if (s.method === 'vodafone_cash' && !/^(\+?20|0)?1[0125]\d{8}$/.test(sender.replace(/[\s-]/g, ''))) { s.err = 'اكتب رقم المحفظة اللي حوّلت منها صح (11 رقم بيبدأ بـ 01).'; render(); const n = box.querySelector('#pay-sender'); if (n) n.focus(); return; }
         if (sender.length < 3) { s.err = 'اكتب اسمك زي ما هو في إنستاباي عشان نلاقي التحويل.'; render(); const n = box.querySelector('#pay-sender'); if (n) n.focus(); return; }
         if (navigator.onLine === false) { s.err = 'مفيش نت دلوقتي. اتأكد من النت وجرّب تاني.'; render(); return; }
@@ -332,12 +334,16 @@ export function openPaySheet(o) {
             const { data } = await window.supabaseClient.auth.getSession();
             const uid = data && data.session && data.session.user && data.session.user.id;
             if (!uid) throw new Error('الجلسة انتهت. ادخل تاني وكمّل.');
-            const hash = await sha256Hex(s.file);
-            const img = await prepareImage(s.file);
-            const path = `${uid}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${img.ext}`;
-            const upFile = img.blob instanceof File ? img.blob : new File([img.blob], `proof.${img.ext}`, { type: img.blob.type || 'image/jpeg' });
-            await uploadResilient(path, upFile, { bucket: PAY.PROOF_BUCKET || 'payment-proofs', onProgress: (l, t) => { s.progress = 0.1 + 0.8 * (t ? l / t : 0); const bar = box.querySelector('.pay-prog > div'); if (bar) bar.style.width = `${Math.round(s.progress * 100)}%`; } });
-            const r = await api.paymentRequest('submit', { plan: s.planId, period: s.period, method: s.method, sender, reference, proof_path: path, proof_hash: hash });
+            // v111: الصورة اختيارية — رسالة المحفظة هي الإثبات الأساسي
+            const proof = {};
+            if (s.file) {
+                proof.proof_hash = await sha256Hex(s.file);
+                const img = await prepareImage(s.file);
+                proof.proof_path = `${uid}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${img.ext}`;
+                const upFile = img.blob instanceof File ? img.blob : new File([img.blob], `proof.${img.ext}`, { type: img.blob.type || 'image/jpeg' });
+                await uploadResilient(proof.proof_path, upFile, { bucket: PAY.PROOF_BUCKET || 'payment-proofs', onProgress: (l, t) => { s.progress = 0.1 + 0.8 * (t ? l / t : 0); const bar = box.querySelector('.pay-prog > div'); if (bar) bar.style.width = `${Math.round(s.progress * 100)}%`; } });
+            }
+            const r = await api.paymentRequest('submit', { plan: s.planId, period: s.period, method: s.method, sender, reference, ...proof });
             if (!r || !r.ok) throw { error: { message: (r && r.message) || 'ماقدرناش نبعت الطلب. جرّب تاني.' } };
             writeDraft(null);
             try { (window.dataLayer = window.dataLayer || []).push({ event: 'payment_request_sent', plan: s.planId, period: s.period, method: s.method }); } catch (e) { /* تجاهل */ }

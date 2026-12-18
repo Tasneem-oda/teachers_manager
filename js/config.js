@@ -17,7 +17,9 @@ export const CONFIG = {
     // 3) هتلاقي الـ App ID في Settings > Keys & IDs، حطّه بدل القيمة تحت
     // 4) لازم الموقع يبقى شغال على HTTPS (مش مشكلة هنا لأنه منشور بالفعل على دومين)
     PUSH_NOTIFICATIONS: {
-        ONESIGNAL_APP_ID: '8cba05cf-844b-4e83-a7e7-8dbce1264ae3'
+        ONESIGNAL_APP_ID: '8cba05cf-844b-4e83-a7e7-8dbce1264ae3',
+        // v115 (P0-4): OneSignal بيقبل الدومين الرسمي بس ← على أي دومين تاني (رابط الاختبار) مابنحمّلهوش خالص
+        OFFICIAL_HOSTS: ['teachers-manager.online', 'www.teachers-manager.online']
     },
     
     // ------------------------------------------------------------------
@@ -37,7 +39,6 @@ export const CONFIG = {
         // عرض نوفمبر وديسمبر 2026: بيختفي لوحده بعد UNTIL والأسعار بترجع عادية
         OFFER: {
             UNTIL: '2026-12-31',
-            TITLE: 'عرض ديسمبر',
             PRO_MONTHLY: 99,          // الاحترافية بسعر البداية…
             PRO_MONTHLY_MONTHS: 12,   // …لمدة 12 شهر
             PRO_ANNUAL: 799           // أو سنة كاملة مرة واحدة

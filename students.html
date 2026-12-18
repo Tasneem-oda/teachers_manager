@@ -17,9 +17,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=110">
-    <link rel="stylesheet" href="css/lessons.css?v=110">
-    <link rel="stylesheet" href="css/groups.css?v=110">
+    <link rel="stylesheet" href="css/style.css?v=115">
+    <link rel="stylesheet" href="css/lessons.css?v=115">
+    <link rel="stylesheet" href="css/groups.css?v=115">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -83,6 +83,7 @@
         .add-draft-note button { background: none; border: 0; padding: 0.3rem 0.35rem; min-height: 44px; font: inherit; font-weight: 700; color: var(--primary); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
         .subject-line { margin: -0.3rem 0 1rem; font-size: 0.88rem; color: var(--text-secondary); }
         .subject-line b { color: var(--text-primary); }
+        .ts-ask-note { display: block; margin-top: .2rem; font-size: .8rem; font-weight: 500; color: var(--text-secondary); }
         .subject-change { background: none; border: 0; padding: 0.3rem 0.4rem; min-height: 44px; font: inherit; font-weight: 700; color: var(--primary); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
         .guardian-box > p { margin: 0 0 0.6rem; font-size: 0.82rem; color: var(--text-secondary); line-height: 1.6; }
         .guardian-box .g-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
@@ -134,8 +135,8 @@
         .bulk-contacts.pulse { animation: bulkPulse 1.2s ease 2; }
         @keyframes bulkPulse { 50% { box-shadow: 0 0 0 4px rgba(46,107,90,.25); } }
 </style>
-    <link rel="stylesheet" href="css/v29.css?v=110">
-    <link rel="stylesheet" href="css/ui.css?v=110">
+    <link rel="stylesheet" href="css/v29.css?v=115">
+    <link rel="stylesheet" href="css/ui.css?v=115">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -162,7 +163,7 @@
                     <div class="add-wrap">
                         <button class="btn" id="btn-add-menu" type="button" aria-haspopup="menu" aria-expanded="false"><span id="ic-add-btn" class="icon" style="display:inline-flex; vertical-align:-3px;"></span> إضافة</button>
                         <div class="add-menu" id="add-menu" role="menu" hidden>
-                            <button type="button" role="menuitem" id="btn-add-new"><span class="ic-inl" data-ic="userCheck"></span> طالب جديد<small>الاسم بس يكفي</small></button>
+                            <button type="button" role="menuitem" id="btn-add-new"><span class="ic-inl" data-ic="userCheck"></span> طالب جديد<small>الاسم والمادة بس</small></button>
                             <button type="button" role="menuitem" id="btn-add-bulk"><span class="ic-inl" data-ic="users"></span> أكتر من طالب<small>الصق الأسامي من الورق مرة واحدة</small></button>
                             <button type="button" role="menuitem" id="btn-add-trial"><span class="ic-inl" data-ic="target"></span> حصة تجريبية<small>طالب جديد بيجرّب الأول</small></button>
                         </div>
@@ -212,7 +213,7 @@
                 <button type="button" class="add-mode-btn active" data-mode="normal" role="tab" aria-selected="true">طالب جديد</button>
                 <button type="button" class="add-mode-btn" data-mode="trial" role="tab" aria-selected="false"><span class="ic-inl" data-ic="target"></span> حصة تجريبية الأول</button>
             </div>
-            <p class="muted" id="add-hint" style="margin:0 0 1rem; font-size:0.88rem; line-height:1.7;">الاسم بس يكفي — باقي البيانات تقدر تكمّلها بعدين.</p>
+            <p class="muted" id="add-hint" style="margin:0 0 1rem; font-size:0.88rem; line-height:1.7;">الاسم والمادة بس، والباقي تقدر تكمّله بعدين.</p>
             <!-- v107: مسودة الإضافة (زي فورم الحصة): اللي اتكتب مايضيعش لو النافذة اتقفلت أو الصفحة اتقفلت -->
             <p class="add-draft-note" id="add-draft-note" role="status" hidden>رجّعنالك اللي كنت كاتبه. <button type="button" id="add-draft-clear">ابدأ من الأول</button></p>
             <form id="add-student-form" novalidate>
@@ -227,7 +228,7 @@
                 </div>
                 <!-- v36: المادة بتتسأل هنا مرة واحدة لو مادة المدرس فاضية (اتشالت من التسجيل) -->
                 <div class="form-group ts-ask" id="ts-ask" hidden>
-                    <label id="ts-ask-l">بتدرّس إيه؟ *</label>
+                    <label id="ts-ask-l">بتدرّس إيه؟ <small class="ls-req">مطلوب</small><small class="ts-ask-note">بتتحفظ في حسابك ومش هنسألك تاني</small></label>
                     <div class="ts-opts" role="radiogroup" aria-labelledby="ts-ask-l">
                         <button type="button" role="radio" aria-checked="false" data-ts="quran">القرآن الكريم</button>
                         <button type="button" role="radio" aria-checked="false" data-ts="arabic">اللغة العربية</button>
@@ -235,7 +236,7 @@
                     </div>
                 </div>
                 <div class="form-group">
-                    <label for="student-name">اسم الطالب *</label>
+                    <label for="student-name">اسم الطالب <small class="ls-req">مطلوب</small></label>
                     <input type="text" id="student-name" maxlength="120" autocomplete="off" required>
                 </div>
                 <div class="form-group">
@@ -251,7 +252,7 @@
                     </div>
                 </div>
                 <div class="form-group" id="student-subject-group">
-                    <label for="student-subject">المادة *</label>
+                    <label for="student-subject">المادة <small class="ls-req">مطلوب</small></label>
                     <select id="student-subject" required>
                         <option value="">اختر...</option>
                         <option value="quran">القرآن الكريم</option>
@@ -287,6 +288,12 @@
                         <input type="email" id="student-email" dir="ltr">
                     </div>
                 </details>
+                <!-- v115 (P1-5): رقم واتساب المدرس نفسه، في خطوة أول طالب بس ولو مش متسجل -->
+                <div class="form-group teacher-phone-box" id="teacher-phone-box" hidden>
+                    <label for="teacher-phone">رقم واتسابك إنت <small class="muted">(اختياري)</small></label>
+                    <input type="tel" id="teacher-phone" dir="ltr" maxlength="40" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" aria-describedby="teacher-phone-why">
+                    <small class="g-help" id="teacher-phone-why">التقرير بيطلع من واتسابك، وبنستخدمه في تذكيراتك.</small>
+                </div>
                 <div style="display: flex; gap: 1rem;">
                     <button type="submit" class="btn" id="add-save">حفظ</button>
                     <button type="button" class="btn btn-outline close-modal" data-close="add-student-modal">إلغاء</button>
@@ -315,7 +322,7 @@
                     <div class="bulk-preview" id="bulk-preview"></div>
                 </div>
                 <div class="form-group">
-                    <label for="bulk-subject">المادة *</label>
+                    <label for="bulk-subject">المادة <small class="ls-req">مطلوب</small></label>
                     <select id="bulk-subject" required>
                         <option value="">اختر...</option>
                         <option value="quran">القرآن الكريم</option>
@@ -339,20 +346,21 @@
     <div id="success-toast" style="display:none;"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=110"></script>
+    <script type="module" src="js/config.js?v=115"></script>
     <script type="module">
-        import { Auth } from './js/auth.js?v=110';
-        import { api } from './js/api.js?v=110';
-        import { ErrorHandler, Formatters, toLatinDigits, askChoice, firstName } from './js/utils.js?v=110';
-        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=110';
-        import { icon } from './js/icons.js?v=110';
-        import { openStudentAppointments } from './js/student-appointments.js?v=110';
-        import { subjectLabel } from './js/lesson-utils.js?v=110';
-        import { confirmDeleteStudent } from './js/student-actions.js?v=110';
-        import { normalizePhone, whatsappUrl } from './js/billing.js?v=110';
-        import { mountPhoneField, checkPhoneFields, phoneForSave, phoneSearchKeys } from './js/phone.js?v=110';
-        import { setFieldError, clearFieldError, focusField } from './js/field-errors.js?v=110';
-        import { isTrial, trialState, trialWhen, localSlot, defaultTrialSlot, bookTrialSlot, bindTrialActions } from './js/trial.js?v=110';
+        import { Auth } from './js/auth.js?v=115';
+        import { api } from './js/api.js?v=115';
+        import { ErrorHandler, Formatters, toLatinDigits, askChoice, firstName } from './js/utils.js?v=115';
+        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=115';
+        import { icon } from './js/icons.js?v=115';
+        import { openStudentAppointments } from './js/student-appointments.js?v=115';
+        import { subjectLabel } from './js/lesson-utils.js?v=115';
+        import { confirmDeleteStudent } from './js/student-actions.js?v=115';
+        import { normalizePhone, whatsappUrl } from './js/billing.js?v=115';
+        import { mountPhoneField, checkPhoneFields, phoneForSave, phoneSearchKeys } from './js/phone.js?v=115';
+        import { teacherPhoneMissing, saveTeacherPhone } from './js/teacher-phone.js?v=115';
+        import { setFieldError, clearFieldError, focusField } from './js/field-errors.js?v=115';
+        import { isTrial, trialState, trialWhen, localSlot, defaultTrialSlot, bookTrialSlot, bindTrialActions } from './js/trial.js?v=115';
 
         renderSidebar('students');
         renderTopHeader({ title: 'الطلاب', subtitle: 'كل طلابك في مكان واحد' });
@@ -401,7 +409,7 @@
             document.getElementById('modal-title').textContent = addMode === 'trial' ? 'طالب جديد بحصة تجريبية' : 'إضافة طالب جديد';
             document.getElementById('add-hint').textContent = addMode === 'trial'
                 ? 'الطالب هيتسجل "تجريبي" لحد ما تقرّر بعد الحصة. الاسم والميعاد بس يكفوا.'
-                : 'الاسم بس يكفي — باقي البيانات تقدر تكمّلها بعدين.';
+                : 'الاسم والمادة بس، والباقي تقدر تكمّله بعدين.';
             document.getElementById('add-save').textContent = addMode === 'trial' ? 'احفظ واحجز الحصة التجريبية' : 'حفظ';
             if (addMode === 'trial') {
                 const d = defaultTrialSlot();
@@ -487,7 +495,10 @@
         function openAdd(mode = 'normal') {
             document.getElementById('add-student-form').reset();
             // v53.9: خانة الرقم بقايمة الدولة (كل البلاد) + بيقول هيتبعت على أي رقم
-            ['student-phone', 'guardian-phone'].forEach((id) => { const ph = mountPhoneField(document.getElementById(id)); if (ph) ph.refresh(); });
+            // v115 (P1-5): رقم المدرس بيظهر في خطوة أول طالب بس (دليل البداية) ولو مش متسجل في حسابه
+            const showTeacherPhone = onboardingFlow && !allStudents.length && teacherPhoneMissing();
+            document.getElementById('teacher-phone-box').hidden = !showTeacherPhone;
+            ['student-phone', 'guardian-phone', ...(showTeacherPhone ? ['teacher-phone'] : [])].forEach((id) => { const ph = mountPhoneField(document.getElementById(id)); if (ph) ph.refresh(); });
             document.getElementById('link-error').hidden = true;
             setupTeacherSubjectAsk();
             presetSubject(document.getElementById('student-subject'));
@@ -516,7 +527,7 @@
 
         // v92: إضافة من جهات الاتصال (أندرويد: جهات الموبايل نفسها، والباقي: ملف vcf) ← بتتحط في خانة الإضافة الجماعية
         (async () => {
-            const ct = await import('./js/contacts-import.js?v=110');
+            const ct = await import('./js/contacts-import.js?v=115');
             const btnPick = document.getElementById('bulk-from-contacts');
             const btnVcf = document.getElementById('bulk-from-vcf');
             const help = document.getElementById('bulk-ct-help');
@@ -547,7 +558,7 @@
             };
             // v106: جاي من الرئيسية بعد ما اختار من جهات الاتصال ← الأسامي تتحط على طول
             if (urlParams.get('action') === 'contacts') {
-                const { takePickedContacts } = await import('./js/onboarding.js?v=110');
+                const { takePickedContacts } = await import('./js/onboarding.js?v=115');
                 const picked = takePickedContacts();
                 if (picked.length) {
                     openBulk('contacts');
@@ -575,7 +586,7 @@
             await loadStudents();
             resolveStudentsReady();
             // v29.8: لو اتضاف/اتعدّل طالب من جهاز تاني القايمة تتحدّث لوحدها (والبحث والفلتر بيفضلوا زي ما هما)
-            import('./js/auto-refresh.js?v=110').then((m) => m.onAppResume(() => loadStudents())).catch(() => { /* تجاهل */ });
+            import('./js/auto-refresh.js?v=115').then((m) => m.onAppResume(() => loadStudents())).catch(() => { /* تجاهل */ });
             const searchTerm = urlParams.get('search');
             if (searchTerm) {
                 document.getElementById('student-search').value = searchTerm;
@@ -810,7 +821,7 @@
         document.getElementById('btn-add-new').addEventListener('click', () => openAdd('normal'));
         document.getElementById('btn-add-trial').addEventListener('click', () => openAdd('trial'));
         document.getElementById('btn-add-bulk').addEventListener('click', openBulk);
-        document.getElementById('btn-broadcast').addEventListener('click', () => import('./js/student-link.js?v=110').then((m) => m.openBroadcast()).catch(() => { /* تجاهل */ }));
+        document.getElementById('btn-broadcast').addEventListener('click', () => import('./js/student-link.js?v=115').then((m) => m.openBroadcast()).catch(() => { /* تجاهل */ }));
         document.getElementById('open-bulk').addEventListener('click', openBulk);
         document.querySelectorAll('[data-close]').forEach(btn => {
             btn.addEventListener('click', () => document.getElementById(btn.dataset.close).classList.remove('active'));
@@ -844,6 +855,15 @@
             }
             const phones = checkPhoneFields({ phone: document.getElementById('student-phone'), guardian_phone: document.getElementById('guardian-phone') }, (m, input) => fieldErr(input, m, phRowOf(input)));
             if (!phones) return;
+            // v115 (P1-5): رقم المدرس اختياري: فاضي ← الخطوة بتعدي، مكتوب غلط ← رسالة تحته
+            const tPhoneIn = $f('teacher-phone');
+            clearFieldError(tPhoneIn);
+            let teacherPhone = null;
+            if (!$f('teacher-phone-box').hidden && tPhoneIn.value.trim()) {
+                const tp = checkPhoneFields({ phone: tPhoneIn }, (m, input) => fieldErr(input, m, phRowOf(input)));
+                if (!tp) return;
+                teacherPhone = tp.phone || null;
+            }
             // v53.10: الإيميل لو اتكتب لازم يبقى إيميل حقيقي
             const emailVal = document.getElementById('student-email').value.trim();
             if (emailVal && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailVal)) { fieldErr($f('student-email'), 'الإيميل مش مظبوط (مثال: name@gmail.com)'); return; }
@@ -871,6 +891,7 @@
             try {
                 const res = await api.createStudent(studentData);
                 AddDraft.clear();   // v107: اتحفظ ← المسودة مالهاش لازمة
+                if (teacherPhone) saveTeacherPhone(teacherPhone).catch(() => { /* اختياري: بيتسأل تاني في كارت الإنجاز */ });
                 if (askTeacherSubject) { saveTeacherSubject(subject); askTeacherSubject = false; }
                 try { (window.dataLayer = window.dataLayer || []).push({ event: 'student_added', students_count: 1, method: trialSlot ? 'trial' : 'single' }); } catch (e) { /* تجاهل */ }
                 modal.classList.remove('active');
@@ -987,6 +1008,6 @@
         // v29: الطالب اتأرشف من رسالة الحذف
         window.addEventListener('tm:student-status', () => loadStudents());
     </script>
-    <script src="js/pwa-install.js?v=110" defer></script>
+    <script src="js/pwa-install.js?v=115" defer></script>
 </body>
 </html>
