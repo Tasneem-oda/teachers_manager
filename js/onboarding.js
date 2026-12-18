@@ -7,12 +7,12 @@
  * بعد الثلاثة: رسالة احتفال مرة واحدة + اقتراحات اختيارية.
  */
 
-import { api } from './api.js?v=106';
-import { Formatters } from './utils.js?v=106';
-import { openStudentAppointments } from './student-appointments.js?v=106';
-import { setLessonsCount } from './guide.js?v=106';
-import { requestPermission } from './notifications.js?v=106';
-import { pickerSupported, pickFromDevice } from './contacts-import.js?v=106';
+import { api } from './api.js?v=107';
+import { Formatters } from './utils.js?v=107';
+import { openStudentAppointments } from './student-appointments.js?v=107';
+import { setLessonsCount } from './guide.js?v=107';
+import { requestPermission } from './notifications.js?v=107';
+import { pickerSupported, pickFromDevice } from './contacts-import.js?v=107';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 const SS = {
@@ -295,7 +295,7 @@ export async function renderOnboarding({ root, dashboardData = null, teacherName
         }
         if (step.action === 'install') {
             try {
-                const ph = await import('./push-health.js?v=106');
+                const ph = await import('./push-health.js?v=107');
                 if (ph.devicePlatform().inApp) { ph.openInBrowser(); return; }
             } catch (e) { /* تجاهل */ }
             try {
