@@ -256,6 +256,8 @@ function showFixBanner(h, requestPermission) {
     // v92: الشريط بيظهر لكل المدرسين (مش بعد أول حصة بس) عشان اللي إشعاراتهم واقفة يرجعوا يفعّلوها،
     // بس مش فوق كارت خطوات البداية (الكارت نفسه فيه خطوة الإشعارات)
     if (document.querySelector('.ob-card')) return;
+    // v106: مش مع بانر التفعيل أو كارت التذكير في نفس الوقت (رسالة واحدة في المرة)
+    if (document.querySelector('#tm-notif-banner, .rm-card, .gd-card')) return;
     // المقفول من المتصفح والآيفون من غير تثبيت: مرة كل 3 أيام بس لو قفله (مانضايقش)، والباقي مرة في اليوم
     const off = Number(lsGet(BANNER_KEY) || 0);
     const wait = ['denied', 'ios-browser', 'unsupported', 'in-app'].includes(h.state) ? 3 * 86400000 : 86400000;

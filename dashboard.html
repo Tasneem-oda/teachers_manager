@@ -164,7 +164,7 @@
                             <a href="games.html" class="quick-link-btn"><span class="icon" id="ic-ql-games"></span> ألعاب الحصة</a>
                             <a href="mushaf.html" class="quick-link-btn" data-subj="quran"><span class="icon" id="ic-ql-mushaf"></span> المصحف</a>
                             <a href="learn.html" class="quick-link-btn"><span class="icon" id="ic-ql-learn"></span> الشروحات</a>
-                            <a href="#" class="quick-link-btn" id="ql-income"><span class="icon" id="ic-ql-income"></span> فلوس الشهر</a>
+                            <a href="dashboard.html?income=1" class="quick-link-btn" id="ql-income"><span class="icon" id="ic-ql-income"></span> فلوس الشهر</a>
                             <a href="students.html" class="quick-link-btn"><span class="icon" id="ic-ql-notes"></span> ملاحظات الطلاب</a>
                             <a href="subscription.html" class="quick-link-btn"><span class="icon" id="ic-ql-sub"></span> الاشتراك</a>
                             <a href="settings.html" class="quick-link-btn"><span class="icon" id="ic-ql-settings"></span> الإعدادات</a>
@@ -210,7 +210,7 @@
         import { Auth } from './js/auth.js?v=106';
         import { api } from './js/api.js?v=106';
         import { isTrial, trialState, trialDate, bindTrialActions } from './js/trial.js?v=106';
-        import { ErrorHandler, Formatters, TimeUtils } from './js/utils.js?v=106';
+        import { ErrorHandler, Formatters, TimeUtils, firstName } from './js/utils.js?v=106';
         import { renderSidebar, renderTopHeader, renderTrialBanner } from './js/sidebar.js?v=106';
         import { icon } from './js/icons.js?v=106';
         import { renderOnboarding, onboardingCollapsed } from './js/onboarding.js?v=106';
@@ -444,7 +444,9 @@
             groups = groups || [];
             if (lessons.length === 0 && groups.length === 0) {
                 const studentsCount = (dashboardData && dashboardData.studentsCount) || 0;
-                const schedCount = ((dashboardData && dashboardData.schedules) || []).length;
+                // v106: عدد المواعيد من حالة البداية (أدق) ولو مش موجودة من بيانات الرئيسية
+                const obSt = window.__tmObStatus;
+                const schedCount = obSt && obSt.schedules != null ? Number(obSt.schedules) || 0 : ((dashboardData && dashboardData.schedules) || []).length;
                 container.innerHTML = studentsCount === 0
                     ? '<div class="empty-state">حصص كل يوم هتظهر هنا تلقائيًا بعد ما تضيف طلابك وتحدد مواعيدهم.<br><a href="students.html?action=add&onboarding=1">أضف أول طالب</a></div>'
                     : schedCount === 0
@@ -651,7 +653,7 @@
 
                 renderTopHeader({
                     pageName: 'لوحة التحكم',
-                    title: `${greeting()} يا ${Formatters.escapeHtml((data.teacher?.name || '').split(' ')[0] || '')} 🌸`,
+                    title: `${greeting()} يا ${Formatters.escapeHtml(firstName(data.teacher?.name || '') || '')} 🌸`,
                     subtitle: dateStr()
                 });
                 renderStats(data);
@@ -694,11 +696,12 @@
                 root,
                 dashboardData,
                 onLayoutChange: () => { refreshOnboarding().catch(() => { /* تجاهل */ }); },
-                teacherName: ((dashboardData && dashboardData.teacher && dashboardData.teacher.name) || '').split(' ')[0]
+                teacherName: firstName((dashboardData && dashboardData.teacher && dashboardData.teacher.name) || '')
             });
             // أثناء الدليل: كارت مجموعة واتساب بيستخبى مؤقتًا عشان التركيز يبقى على الخطوات
             const wa = document.querySelector('.wa-community');
             if (wa) wa.classList.toggle('ob-dimmed', !!(res && res.active));
+            document.body.dataset.obReady = '1';   // v106: بانر التثبيت بيستنى لحد هنا (js/pwa-install.js)
 
             // الفترة التجريبية بتتكلم عن اللي المعلم عمله مش العدّ التنازلي بس
             const st = res && res.status;
@@ -707,7 +710,9 @@
             const studentsN = st ? Number(st.students) || 0 : 0;
             if (st) setDashStage(studentsN, lessonsN);
             if (lessonsN > 0) {
-                renderTrialBanner('trial-banner-root', { progress: `سجّلت ${lessonsText(lessonsN)} لـ ${studentsText(studentsN)} — كمّل عليها!` });
+                // v106: الجملة بتعدّ الحصص والطلاب كل واحد لوحده («سجّلت حصة واحدة لـ طالبين» كانت غلط)
+                const did = lessonsN === 1 ? 'سجّلت أول حصة' : `سجّلت ${lessonsText(lessonsN)}`;
+                renderTrialBanner('trial-banner-root', { progress: `${did}، وعندك ${studentsText(studentsN)} — كمّل عليها!` });
             }
 
             // v36: رسالة إرشاد واحدة بس في المرة: الخطوات ← الاحتفال ← المساعد الذكي ← التذكير ← مجتمع واتساب ← التلميحات

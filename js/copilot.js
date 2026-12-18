@@ -14,7 +14,7 @@
 import { api } from './api.js?v=106';
 import { CONFIG } from './config.js?v=106';
 import { icon } from './icons.js?v=106';
-import { ErrorHandler, uuidv4 } from './utils.js?v=106';
+import { ErrorHandler, uuidv4, firstName } from './utils.js?v=106';
 import { track } from './track.js?v=106';
 import { isAcademyStudentCached } from './academy-student.js?v=106';
 
@@ -350,7 +350,7 @@ async function render(r) {
         if (r.page && r.page !== 'none') navButton(r.page);
         if (r.student && r.student.id && !state.inline) {
             const st = r.student;
-            chips([`افتح صفحة ${String(st.name).split(' ')[0]} ←`, '🧠 إيه مستواه ونقط ضعفه؟'], (t, c) => {
+            chips([`افتح صفحة ${firstName(st.name)} ←`, '🧠 إيه مستواه ونقط ضعفه؟'], (t, c) => {
                 if (t.startsWith('افتح')) { location.href = `student.html?id=${encodeURIComponent(st.id)}`; return; }
                 c.remove();
                 delegate({ student: st, message: `إيه مستوى ${st.name} ونقط ضعفه حسب آخر الحصص؟ واقترح أركّز على إيه.` }, true);
@@ -525,7 +525,7 @@ const fmtDate = (iso) => { const [y, m, d] = String(iso || '').split('-').map(Nu
 const clearMoney = () => { try { sessionStorage.removeItem('tm_income_cache_v1'); api.clearBillingDueCache(); } catch (e) { /* تجاهل */ } };
 const changed = (what) => { try { window.dispatchEvent(new CustomEvent('tm:copilot-changed', { detail: { what } })); } catch (e) { /* تجاهل */ } };
 const gtm = (event, data = {}) => { try { (window.dataLayer = window.dataLayer || []).push({ event, ...data, via: 'copilot' }); } catch (e) { /* تجاهل */ } };
-const stuLink = (st) => ({ label: `افتح صفحة ${String(st.name || '').split(' ')[0]} ←`, go: () => { location.href = `student.html?id=${encodeURIComponent(st.id)}`; } });
+const stuLink = (st) => ({ label: `افتح صفحة ${firstName(st.name || '')} ←`, go: () => { location.href = `student.html?id=${encodeURIComponent(st.id)}`; } });
 
 /** كارت النتيجة: ✓ اللي اتعمل + «تراجع» + روابط */
 function resultCard(title, lines, { undo = null, links = [], warn = '' } = {}) {
@@ -793,7 +793,7 @@ const EXEC = {
     async record_payment(r) {
         const b = await billingOf(r.student.id).catch(() => ({}));
         if (!b.mode) {
-            const t = `لسه مفيش نظام دفع لـ ${r.student.name}. قولّي نظامه وسعره (مثلاً: «${r.student.name.split(' ')[0]} بالحصة بـ 150» أو «باقة 8 حصص بـ 800») وأسجّل الدفعة على طول.`;
+            const t = `لسه مفيش نظام دفع لـ ${r.student.name}. قولّي نظامه وسعره (مثلاً: «${firstName(r.student.name)} بالحصة بـ 150» أو «باقة 8 حصص بـ 800») وأسجّل الدفعة على طول.`;
             addMsg(t); pushHist('model', t);
             return;
         }
@@ -873,7 +873,7 @@ const EXEC = {
         const b = await billingOf(r.student.id).catch(() => ({}));
         if (!PKG.includes(b.mode)) {
             const t = b.mode
-                ? `${r.student.name} حسابه ${MODE_AR[b.mode]} بالفلوس، فمفيش رصيد حصص أعدّله. لو عايز تخصم فلوس قولّي «سجّل دفعة لـ ${r.student.name.split(' ')[0]} بكذا».`
+                ? `${r.student.name} حسابه ${MODE_AR[b.mode]} بالفلوس، فمفيش رصيد حصص أعدّله. لو عايز تخصم فلوس قولّي «سجّل دفعة لـ ${firstName(r.student.name)} بكذا».`
                 : `لسه مفيش نظام دفع لـ ${r.student.name}. قولّي نظامه وسعره الأول.`;
             addMsg(t); pushHist('model', t); return;
         }

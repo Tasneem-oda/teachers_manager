@@ -7,14 +7,15 @@
  * الرسايل اتجاه واحد (المدرس → الطالب) عشان أمان الأطفال: الطالب بيقرا بس ومابيردش من البرنامج.
  */
 import { api } from './api.js?v=106';
-import { ErrorHandler, tmConfirm } from './utils.js?v=106';
+import { ErrorHandler, tmConfirm, firstName } from './utils.js?v=106';
+import { CONFIG } from './config.js?v=106';
 import { whatsappUrl } from './billing.js?v=106';
 
-const SITE = 'https://teachers-manager.online';
+// v106: الرابط من نفس الموقع المفتوح (نسخة الاختبار بتدي رابط الاختبار)، والموقع الأساسي لو مش على http(s)
+const SITE = (typeof location !== 'undefined' && /^https?:$/.test(location.protocol)) ? location.origin : CONFIG.SITE_URL;
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const AR = '٠١٢٣٤٥٦٧٨٩';
 const ar = (n) => String(n).replace(/\d/g, (d) => AR[d]);
-const firstName = (n) => String(n || '').trim().split(/\s+/)[0] || '';
 export const linkUrl = (token) => `${SITE}/s/?t=${token}`;
 
 export function minutesLabel(m) {

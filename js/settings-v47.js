@@ -114,7 +114,7 @@ function mountWork(box) {
     const draw = () => {
         const p = cachedPrefs();
         const sum = workSummary(p.work_hours);
-        box.innerHTML = `${sum ? `<p class="s47-sum">${sum}<br>مدة الحصة: <b>${p.slot_minutes || 60} دقيقة</b></p>` : '<p class="s47-sum">لسه ماحددتش مواعيد شغلك. حددها مرة واحدة، وبعدها زرار <b>«✨ ميعاد فاضي»</b> في الجدول هيطلعلك المواعيد الفاضية على طول.</p>'}
+        box.innerHTML = `${sum ? `<p class="s47-sum">${sum}<br>مدة الحصة المقترحة للمواعيد الجديدة: <b>${p.slot_minutes || 60} دقيقة</b><br><small class="s47-note">ده بس لاقتراح المواعيد الفاضية — كل طالب بتتحسب حصته بالمدة اللي في ميعاده.</small></p>` : '<p class="s47-sum">لسه ماحددتش مواعيد شغلك. حددها مرة واحدة، وبعدها زرار <b>«✨ ميعاد فاضي»</b> في الجدول هيطلعلك المواعيد الفاضية على طول.</p>'}
             <div class="s47-acts"><button type="button" class="btn" data-s47="hours">${sum ? 'عدّل مواعيد شغلي' : 'حدد مواعيد شغلي'}</button>${sum ? '<a class="btn btn-outline" href="schedule.html?free=1">✨ اقترح ميعاد فاضي</a>' : ''}</div>`;
     };
     draw();

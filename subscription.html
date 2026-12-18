@@ -63,9 +63,12 @@
         .period-toggle button.on { background: var(--primary); color: #fff; }
         .period-toggle .save { background: #E8F5E9; color: var(--success-text); font-size: 0.78rem; padding: 0.1rem 0.45rem; border-radius: 999px; margin-inline-start: 0.3rem; }
         .period-toggle button.on .save { background: rgba(255,255,255,0.2); color: #fff; }
-        .price s { font-size: 1.1rem; color: #A39BA6; font-weight: 600; margin-inline-end: 0.4rem; }
+        /* v106: السعر الحالي رقم واحد كبير، والقديم مشطوب خفيف جنبه، والخصم بادج في سطر لوحده */
+        .price { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: 0.25rem 0.6rem; }
+        .price-now { white-space: nowrap; }
+        .price s.price-was { font-size: 1.05rem; color: #A39BA6; font-weight: 500; text-decoration-thickness: 1px; }
         .price-note { color: var(--success-text); font-weight: 700; font-size: 0.86rem; margin: -0.4rem 0 0.4rem; }
-        .price-off { display: inline-block; background: #1F6B4F; color: #fff; font-size: 0.8rem; font-weight: 700; padding: 0.15rem 0.55rem; border-radius: 999px; margin-inline-start: 0.35rem; vertical-align: middle; }
+        .price-off { display: inline-block; align-self: center; width: fit-content; background: #E8F5E9; color: #1F6B4F; font-size: 0.8rem; font-weight: 700; padding: 0.2rem 0.65rem; border-radius: 999px; margin: -0.6rem 0 0.6rem; }
         .pricing-card.muted { opacity: 0.75; }
         .price-table { max-width: 640px; margin: 2rem auto 0; background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
         .price-table h3 { margin: 0; padding: 0.9rem 1rem; color: var(--primary); font-size: 1rem; border-bottom: 1px solid var(--border); }
@@ -174,7 +177,7 @@
         const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         import { icon } from './js/icons.js?v=106';
         import { CONFIG } from './js/config.js?v=106';
-        import { offerActive, offerDaysLeft, annualAvailable, priceFor, planById, money, subscribeMessage, waUrl, currentUserInfo } from './js/pricing.js?v=106';
+        import { offerActive, offerDaysLeft, offerUntilLabel, annualAvailable, priceFor, planById, money, subscribeMessage, waUrl, currentUserInfo } from './js/pricing.js?v=106';
 
         renderSidebar('settings');
         renderTopHeader({ title: 'الاشتراك', subtitle: 'باقات تطبيق Teachers Manager', showSearch: false });
@@ -204,16 +207,16 @@
             box.hidden = false;
             box.innerHTML = `
                 <div class="offer-head"><h2>🎁 ${OFFER.TITLE}: الاحترافية بسعر البداية سنة كاملة</h2>
-                    <span class="offer-days">لحد ${OFFER.UNTIL_LABEL} · ${left === 1 ? 'آخر يوم!' : `فاضل ${left} يوم`}</span></div>
+                    <span class="offer-days">لحد ${offerUntilLabel()} · ${left === 1 ? 'آخر يوم!' : `فاضل ${left} يوم`}</span></div>
                 <ul>
                     <li data-emo="📅"><b>شهري:</b> الاحترافية بـ <b>${money(OFFER.PRO_MONTHLY)}</b> في الشهر بدل ${money(pro.price)}، والسعر ده <b>ثابت لك ${OFFER.PRO_MONTHLY_MONTHS} شهر</b>.</li>
                     <li data-emo="⭐"><b>سنوي:</b> الاحترافية سنة كاملة بـ <b>${money(OFFER.PRO_ANNUAL)}</b> بس بدل ${money(CONFIG.PRICING.PRO_ANNUAL_REGULAR)}، يعني حوالي ${Math.round(OFFER.PRO_ANNUAL / 12)} جنيه في الشهر.</li>
-                    <li data-emo="⏳">العرض للي يشترك لحد <b>${OFFER.UNTIL_LABEL}</b> بس. بعدها الاحترافية بترجع ${money(pro.price)} في الشهر.</li>
+                    <li data-emo="⏳">العرض للي يشترك لحد <b>${offerUntilLabel()}</b> بس. بعدها الاحترافية بترجع ${money(pro.price)} في الشهر.</li>
                     <li data-emo="🚀">اشتراكك في العرض <b>بيبدأ من يوم ما تشترك</b>، والفترة المجانية بتخلص ساعتها عشان سنة العرض تبدأ.</li>
                     <li data-emo="🕊️">مش عايز العرض دلوقتي؟ <b>فترتك المجانية بتكمّل عادي</b> لحد آخرها.</li>
                 </ul>
                 <div class="offer-foot">باقة البداية زي ما هي: ${money(starter.price)} في الشهر لحد ${starter.students} طلاب.</div>`;
-            document.getElementById('faq-offer').textContent = `لو اشتركت لحد ${OFFER.UNTIL_LABEL}: الباقة الاحترافية بـ ${OFFER.PRO_MONTHLY} جنيه في الشهر بدل ${pro.price} لمدة ${OFFER.PRO_MONTHLY_MONTHS} شهر، أو ${OFFER.PRO_ANNUAL} جنيه للسنة كلها لو دفعت مرة واحدة. اشتراك العرض بيبدأ من يوم ما تشترك (والفترة المجانية بتخلص ساعتها). أي اشتراك تاني بيبدأ بعد ما فترتك المجانية تخلص، فمش بتخسر ولا يوم مجاني. بعد العرض الاحترافية بترجع ${pro.price} جنيه في الشهر.`;
+            document.getElementById('faq-offer').textContent = `لو اشتركت لحد ${offerUntilLabel()}: الباقة الاحترافية بـ ${OFFER.PRO_MONTHLY} جنيه في الشهر بدل ${pro.price} لمدة ${OFFER.PRO_MONTHLY_MONTHS} شهر، أو ${OFFER.PRO_ANNUAL} جنيه للسنة كلها لو دفعت مرة واحدة. اشتراك العرض بيبدأ من يوم ما تشترك (والفترة المجانية بتخلص ساعتها). أي اشتراك تاني بيبدأ بعد ما فترتك المجانية تخلص، فمش بتخسر ولا يوم مجاني. بعد العرض الاحترافية بترجع ${pro.price} جنيه في الشهر.`;
         } else {
             document.getElementById('faq-offer-wrap').hidden = true;
         }
@@ -278,7 +281,8 @@
                 return `<div class="pricing-card ${isMine ? 'active' : ''} ${pr.available ? '' : 'muted'}">
                     ${badge ? `<span class="plan-badge">${badge}</span>` : ''}
                     <h3>${p.name}</h3>
-                    <div class="price">${pr.regular ? `<s>${pr.regular.toLocaleString('en-US')}</s>` : ''}${pr.price.toLocaleString('en-US')} <small>جنيه ${pr.unit === 'للسنة' ? 'للسنة' : '/ شهريًا'}</small>${off ? `<span class="price-off">-${off}%</span>` : ''}</div>
+                    <div class="price"><span class="price-now">${pr.price.toLocaleString('en-US')} <small>جنيه ${pr.unit === 'للسنة' ? 'للسنة' : '/ شهريًا'}</small></span>${pr.regular ? ` <s class="price-was" aria-label="بدل ${pr.regular} جنيه">${pr.regular.toLocaleString('en-US')}</s>` : ''}</div>
+                    ${off ? `<span class="price-off">وفّر ${off}٪</span>` : ''}
                     ${pr.note ? `<p class="price-note">${pr.note}</p>` : ''}
                     <p class="price-period">${p.desc}</p>
                     <ul class="features-list">${(FEATURES[p.id] || []).map((f) => `<li>${f}</li>`).join('')}</ul>
@@ -306,7 +310,7 @@
                 rows.push([`${pro.name} · شهري`, `<span class="pt-offer">${money(OFFER.PRO_MONTHLY)} في الشهر</span><small>ثابت ${OFFER.PRO_MONTHLY_MONTHS} شهر</small>`, money(pro.price) + ' في الشهر']);
                 rows.push([`${pro.name} · سنوي`, `<span class="pt-offer">${money(OFFER.PRO_ANNUAL)} للسنة</span><small>حوالي ${Math.round(OFFER.PRO_ANNUAL / 12)} جنيه في الشهر</small>`, CONFIG.PRICING.PRO_ANNUAL_AFTER_OFFER ? money(CONFIG.PRICING.PRO_ANNUAL_AFTER_OFFER) + ' للسنة' : 'مش متاح']);
                 document.getElementById('price-table').innerHTML = `<h3>💡 كل الأسعار في مكان واحد</h3><table>
-                    <thead><tr><th>الباقة</th><th>لو اشتركت لحد ${OFFER.UNTIL_LABEL}</th><th>بعد العرض</th></tr></thead>
+                    <thead><tr><th>الباقة</th><th>لو اشتركت لحد ${offerUntilLabel()}</th><th>بعد العرض</th></tr></thead>
                     <tbody>${rows.map((r) => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table>`;
             } else {
                 rows.push([`${pro.name} · شهري`, money(pro.price) + ' في الشهر']);

@@ -17,6 +17,15 @@ export function offerDaysLeft(now = Date.now()) {
     if (!offerActive(now)) return 0;
     return Math.max(1, Math.ceil((new Date(`${P.OFFER.UNTIL}T23:59:59+02:00`).getTime() - now) / 864e5));
 }
+/** v106: تاريخ نهاية العرض مكتوب بالعربي من OFFER.UNTIL نفسه (مكان واحد يتغيّر) — «31 ديسمبر 2026» */
+export function offerUntilLabel() {
+    const o = P.OFFER;
+    if (!o || !o.UNTIL) return '';
+    try {
+        return new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Cairo' })
+            .format(new Date(`${o.UNTIL}T12:00:00+02:00`));
+    } catch (e) { return o.UNTIL_LABEL || o.UNTIL; }
+}
 /** هل فيه دفع سنوي دلوقتي؟ (في العرض: 799 للاحترافية) */
 export const annualAvailable = () => offerActive() || !!P.PRO_ANNUAL_AFTER_OFFER;
 

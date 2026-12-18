@@ -12,7 +12,7 @@
 
 import { toWhatsApp } from './phone.js?v=106';
 import { api } from './api.js?v=106';
-import { Formatters, ErrorHandler, toLatinDigits } from './utils.js?v=106';
+import { Formatters, ErrorHandler, toLatinDigits, firstName } from './utils.js?v=106';
 import { icon } from './icons.js?v=106';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
@@ -31,10 +31,6 @@ export function money(x) {
     const n = Number(x);
     if (!Number.isFinite(n)) return '';
     return n.toLocaleString('en-US', { maximumFractionDigits: 2 });
-}
-
-function firstName(name) {
-    return String(name || '').trim().split(/\s+/)[0] || '';
 }
 
 // ------------------------------------------------------------------ الحساب
@@ -315,7 +311,7 @@ export function parentPhone(st) {
 export function contactOptions(st) {
     const out = [];
     if (!st) return out;
-    if (normalizePhone(st.guardian_phone)) out.push({ key: 'guardian', label: st.guardian_name ? `ولي الأمر (${String(st.guardian_name).split(' ')[0]})` : 'ولي الأمر', phone: st.guardian_phone });
+    if (normalizePhone(st.guardian_phone)) out.push({ key: 'guardian', label: st.guardian_name ? `ولي الأمر (${firstName(st.guardian_name)})` : 'ولي الأمر', phone: st.guardian_phone });
     if (normalizePhone(st.phone)) out.push({ key: 'student', label: 'الطالب', phone: st.phone });
     return out;
 }

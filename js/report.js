@@ -5,7 +5,7 @@
  * الحضور والغياب، مستوى الحفظ/التلاوة/المراجعة، الواجبات، اللي خلصناه، والخطة الجاية.
  */
 
-import { ErrorHandler } from './utils.js?v=106';
+import { ErrorHandler, firstName } from './utils.js?v=106';
 import { icon } from './icons.js?v=106';
 import { lessonDay, ratingFieldLabels, ratingLabel, normalizeLesson } from './lesson-utils.js?v=106';
 import { openReportImage } from './report-image.js?v=106';
@@ -60,7 +60,7 @@ export async function studentPortalUrl(studentId) {
 /** سطر الرابط في التقرير */
 export function portalLine(student, url) {
     if (!url) return '';
-    const name = String((student && student.name) || '').trim().split(/\s+/)[0] || 'الطالب';
+    const name = firstName((student && student.name) || '') || 'الطالب';
     return `🔗 صفحة متابعة ${name} (الحصص والواجبات والتقارير كلها في مكان واحد):\n${url}`;
 }
 /** التقرير من غير سطر الرابط (للصورة: الرابط بيتبعت مع الصورة كنص عشان يبقى بيتضغط) */
@@ -126,7 +126,7 @@ export function buildMonthlyReport(allLessons, student, start, { note = '', sign
     const unexcused = lessons.filter((l) => l.status === 'cancelled' && l.attendance === 'absent_unexcused').length;
     const scheduled = done.length + excused + unexcused;
     const labels = ratingFieldLabels(student && student.subject);
-    const name = String((student && student.name) || '').trim().split(/\s+/)[0] || 'الطالب';
+    const name = firstName((student && student.name) || '') || 'الطالب';
 
     const lines = [`📘 تقرير شهر ${monthLabel(start)} — ${name}`];
     if (!scheduled) {
@@ -409,7 +409,7 @@ function hwLines(text) {
 export function buildLessonReport(student, f, { date = new Date(), note = '', signature = true, refCode = '', recordingUrl = '', lessonNumber = null, groupName = '', groupSessionNumber = null, prevHomework = '', billing = null, showPackage = true, portalUrl = '' } = {}) {
     const fields = f || {};
     const labels = ratingFieldLabels(student && student.subject);
-    const name = String((student && student.name) || '').trim().split(/\s+/)[0] || 'الطالب';
+    const name = firstName((student && student.name) || '') || 'الطالب';
     // v30: رقم الحصة وتاريخها كاملين (اليوم + التاريخ + السنة) في أول التقرير
     const lines = ['السلام عليكم 🌸', `📋 تقرير حصة ${name}${groupName ? ` — ${groupName}` : ''}`];
     const num = Number(lessonNumber) > 0 ? Number(lessonNumber) : null;

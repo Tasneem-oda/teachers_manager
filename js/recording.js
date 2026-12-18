@@ -7,7 +7,7 @@
  */
 import { api } from './api.js?v=106';
 import { APP_TZ } from './server-time.js?v=106';
-import { ErrorHandler, Formatters } from './utils.js?v=106';
+import { ErrorHandler, Formatters, firstName } from './utils.js?v=106';
 import { icon } from './icons.js?v=106';
 import { whatsappUrl, recipientChooser } from './billing.js?v=106';
 
@@ -250,7 +250,7 @@ export function openRecordingLinkModal({ lessonId, groupSessionId, current = '',
         return t;
     };
     const shareText = () => {
-        const first = student ? String(student.name || '').split(' ')[0] : '';
+        const first = student ? firstName(student.name || '') : '';
         return groupName
             ? `السلام عليكم 🌸\nده تسجيل حصة ${groupName} النهارده عشان اللي عايز يراجع:\n${saved}`
             : `السلام عليكم 🌸\nده تسجيل حصة ${first} النهارده عشان يراجع:\n${saved}`;

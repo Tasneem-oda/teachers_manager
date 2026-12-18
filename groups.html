@@ -127,7 +127,8 @@
         import { normalizeLink, installMeetLinks } from './js/meet-link.js?v=106';
         import { Auth } from './js/auth.js?v=106';
         import { api } from './js/api.js?v=106';
-        import { ErrorHandler, Formatters } from './js/utils.js?v=106';
+        import { ErrorHandler, Formatters, firstName } from './js/utils.js?v=106';
+        import { setFieldError, clearFieldError, focusField } from './js/field-errors.js?v=106';
         import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=106';
         import { icon } from './js/icons.js?v=106';
         import { subjectLabel } from './js/lesson-utils.js?v=106';
@@ -189,7 +190,7 @@
                 return;
             }
             box.innerHTML = list.map((g) => {
-                const names = (g.members || []).map((m) => m.name.split(' ')[0]);
+                const names = (g.members || []).map((m) => firstName(m.name));
                 const namesText = names.length > 6 ? `${names.slice(0, 6).join('، ')} و${names.length - 6} كمان` : names.join('، ');
                 return `<div class="group-card ${groupColorClass(g.color)} ${g.status === 'archived' ? 'is-archived' : ''}">
                     <div class="group-card-top">
@@ -255,18 +256,20 @@
         $('new-group-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const name = $('g-name').value.replace(/<[^>]*>/g, ' ').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
-            if (!name) { ErrorHandler.showError('اكتب اسم المجموعة'); $('g-name').focus(); return; }
+            // v106: الخطأ تحت الخانة نفسها بدل رسالة طايرة (js/field-errors.js)
+            ['g-name', 'g-link', 'g-fee-row', 'g-picker'].forEach((id) => clearFieldError($(id)));
+            const fieldErr = (el, msg) => { setFieldError(el, msg); focusField(el); };
+            if (!name) { fieldErr($('g-name'), 'اكتب اسم المجموعة'); return; }
             const link = $('g-link').value.trim();
-            if (link && !/^https?:\/\//i.test(link)) { ErrorHandler.showError('رابط الحصة لازم يبدأ بـ https://'); return; }
+            if (link && !/^https?:\/\//i.test(link)) { fieldErr($('g-link'), 'رابط الحصة لازم يبدأ بـ https://'); return; }
             let schedules;
             try { schedules = schedEditor.get(); } catch (err) { ErrorHandler.showError(err.message); return; }
             const billingType = (document.querySelector('input[name="g-bt"]:checked') || {}).value === 'monthly' ? 'monthly' : 'per_lesson';
             const fee = $('g-fee').value === '' ? null : Number($('g-fee').value);
-            if (billingType === 'monthly' && !(fee > 0)) { ErrorHandler.showError('اكتب مبلغ الاشتراك الشهري للطالب'); $('g-fee').focus(); return; }
+            if (billingType === 'monthly' && !(fee > 0)) { fieldErr($('g-fee-row'), 'اكتب مبلغ الاشتراك الشهري للطالب'); setTimeout(() => $('g-fee').focus(), 60); return; }
             // v53.10: مجموعة من غير ولا طالب مالهاش لازمة (كانت بتتكوّم مجموعات فاضية في القايمة)
             if (!picker || !picker.getSelected().length) {
-                ErrorHandler.showError(students.length ? 'اختار طالب واحد على الأقل للمجموعة' : 'ضيف طالب واحد على الأقل: اكتب اسمه في خانة «طالب جديد» تحت', 7000);
-                try { $('g-picker').scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (er) { /* تجاهل */ }
+                fieldErr($('g-picker'), students.length ? 'اختار طالب واحد على الأقل للمجموعة' : 'ضيف طالب واحد على الأقل: اكتب اسمه في خانة «طالب جديد» تحت');
                 return;
             }
             const btn = $('g-save');

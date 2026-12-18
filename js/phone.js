@@ -270,7 +270,7 @@ export function checkPhoneFields(inputs, onError) {
         const r = input.__ph ? input.__ph.check() : phoneForSave(input.value);
         if (!r.ok) {
             try { input.focus(); input.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { /* تجاهل */ }
-            if (onError) onError(`رقم ${key === 'guardian_phone' ? 'ولي الأمر' : 'الواتساب'} مش مظبوط. اختار الدولة الصح أو اكتبه بكود الدولة (+…)`);
+            if (onError) onError(`رقم ${key === 'guardian_phone' ? 'ولي الأمر' : 'الواتساب'} مش مظبوط. اختار الدولة الصح أو اكتبه بكود الدولة (+…)`, input);
             return null;
         }
         out[key] = r.value;

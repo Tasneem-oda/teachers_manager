@@ -64,21 +64,27 @@ function installStep(e) {
         cta: e.inApp ? (e.ios ? 'إزاي أفتحه من Safari' : 'افتح في Chrome') : 'ثبّت البرنامج', action: 'install', later: 'بعدين'
     };
 }
-/** خطوة الإشعارات: خلصت لو الإذن «مسموح»، أو المدرس اختار «بعدين» (يومين)، أو الجهاز مايدعمهاش خالص */
+/**
+ * خطوة الإشعارات: خلصت لو الإذن «مسموح»، أو المدرس اختار يكمّل من غيرها (بتتحفظ على الجهاز)، أو الجهاز مايدعمهاش خالص.
+ * v106: «بعدين» كانت بتأجّل يومين والخطوة ترجع تقفل الطريق — دلوقتي «كمّل من غير تنبيهات» بتعدّي الخطوة،
+ * والتنبيهات تقدر تتفعّل بعدين من الجرس أو الإعدادات.
+ */
+const PUSH_SKIP = 'tm_ob_push_skip';
+function notifPerm() {
+    try { return 'Notification' in window ? Notification.permission : 'unsupported'; } catch (x) { return 'unsupported'; }
+}
 function pushStep(e) {
-    let perm = 'unsupported';
-    try { perm = 'Notification' in window ? Notification.permission : 'unsupported'; } catch (x) { perm = 'unsupported'; }
-    const later = Number(LS.get('tm_ob_push_later') || 0);
-    const skippedNow = later && Date.now() - later < 2 * 86400000;
+    const perm = notifPerm();
     const waitingInstall = !e.direct && !installed();   // آيفون: لسه مش متثبّت ← الخطوة دي بتيجي بعد التثبيت
+    const skipped = LS.get(PUSH_SKIP) === '1' || Boolean(LS.get('tm_ob_push_later'));
     return {
-        key: 'push', done: perm === 'granted' || skippedNow || (perm === 'unsupported' && e.direct === false && installed()),
-        title: perm === 'denied' ? 'التنبيهات مقفولة — افتحها' : 'فعّل تنبيهات الحصص',
+        key: 'push', done: perm === 'granted' || skipped || (perm === 'unsupported' && e.direct === false && installed()),
+        title: perm === 'denied' ? 'التنبيهات مقفولة من المتصفح' : 'فعّل تنبيهات الحصص',
         sub: waitingInstall ? 'افتح البرنامج من الأيقونة اللي على الشاشة الرئيسية، ومن هناك فعّل التنبيهات.'
-            : perm === 'denied' ? 'التنبيهات اتقفلت قبل كده من المتصفح. هنوريك تفتحها إزاي في خطوتين.'
+            : perm === 'denied' ? 'تقدر تفتحها من إعدادات المتصفح (علامة القفل جنب العنوان)، وتقدر تكمل من غيرها.'
             : 'هنفكرك قبل كل حصة، ونبعتلك تنبيه الصبح بحصص اليوم — حتى والبرنامج مقفول.',
-        cta: waitingInstall ? (e.inApp ? 'افتح في المتصفح' : 'إزاي أثبّته') : perm === 'denied' ? 'إزاي أفتحها' : 'فعّل التنبيهات',
-        action: waitingInstall ? 'install' : 'push', later: 'بعدين'
+        cta: waitingInstall ? (e.inApp ? 'افتح في المتصفح' : 'إزاي أثبّته') : perm === 'denied' ? 'جرّب تاني' : 'فعّل التنبيهات',
+        action: waitingInstall ? 'install' : 'push', later: 'كمّل من غير تنبيهات'
     };
 }
 
@@ -136,6 +142,20 @@ function checklistHtml(steps) {
             ${s.later ? `<button type="button" class="ob-later" data-ob-skip="${esc(s.key)}">${esc(s.later)}</button>` : '<button type="button" class="ob-later" data-ob-hide>مش دلوقتي</button>'}
         </div>
     </div>`;
+}
+
+/** v106: رسالة جوه الكارت نفسه (بدل نافذة) لو الإذن ماتاخدش */
+function showPushNote(root, text) {
+    const card = root.querySelector('.ob-one');
+    if (!card) return;
+    let note = card.querySelector('.ob-note');
+    if (!note) {
+        note = document.createElement('p');
+        note.className = 'ob-note';
+        note.setAttribute('role', 'status');
+        card.querySelector('.ob-actions').before(note);
+    }
+    note.textContent = text;
 }
 
 // v106: «مش دلوقتي» بيصغّر الكارت لشريط صغير (مش بيخفي كل حاجة) والرئيسية بتظهر عادي
@@ -236,7 +256,8 @@ export async function renderOnboarding({ root, dashboardData = null, teacherName
         window.location.href = 'students.html?action=contacts&onboarding=1';
     });
     root.querySelectorAll('[data-ob-skip]').forEach((btn) => btn.addEventListener('click', () => {
-        LS.set(btn.dataset.obSkip === 'push' ? 'tm_ob_push_later' : 'tm_ob_install_later', String(Date.now()));
+        if (btn.dataset.obSkip === 'push') LS.set(PUSH_SKIP, '1');
+        else LS.set('tm_ob_install_later', String(Date.now()));
         track(`${btn.dataset.obSkip}_later`);
         rerender();
     }));
@@ -244,32 +265,32 @@ export async function renderOnboarding({ root, dashboardData = null, teacherName
         const step = steps[Number(btn.dataset.obStep)];
         if (!step) return;
         if (step.action === 'push') {
-            btn.disabled = true; btn.textContent = 'لحظة...';
-            try {
-                // طلب الإذن لازم يحصل جوه الضغطة نفسها من غير أي انتظار قبله (الآيفون وبعض أندرويد بيرفضوه لو اتأخر)
-                let perm = 'default';
-                try { perm = Notification.permission; } catch (x) { perm = 'unsupported'; }
-                if (perm === 'default') {
-                    // requestPermission بيستنى مكتبة OneSignal لحد 10 ثواني بعد الإذن — إحنا نكمّل أول ما الإذن يتحدد
-                    const rp = requestPermission();
-                    await Promise.race([rp, new Promise((res) => {
-                        const t0 = Date.now();
-                        const iv = setInterval(() => {
-                            let q = 'default';
-                            try { q = Notification.permission; } catch (x) { q = 'unsupported'; }
-                            if (q !== 'default' || Date.now() - t0 > 20000) { clearInterval(iv); res(); }
-                        }, 200);
-                    })]);
-                }
-                try { perm = Notification.permission; } catch (x) { /* تجاهل */ }
-                // الإذن اتاخد ← الخطوة اللي بعدها تظهر فورًا، وفحص الاشتراك الحقيقي يكمّل في الخلفية
-                if (perm === 'granted') rerender();
-                const ph = await import('./push-health.js?v=106');
-                let h = await ph.checkPushHealth({ waitSdkMs: 8000 });
-                if (h.state !== 'subscribed' && h.state !== 'default') h = await ph.fixNow(h, requestPermission);
-                if (h.state === 'subscribed') { track('push'); ph.confirmTestNotification(); }
-                if (perm !== 'granted') rerender();
-            } catch (e) { rerender(); }
+            // v106: الإذن بيتطلب من المتصفح على طول جوه الضغطة (من غير أي انتظار ولا نوافذ قبله)
+            let perm = notifPerm();
+            if (perm === 'default') {
+                btn.disabled = true; btn.textContent = 'لحظة...';
+                try {
+                    perm = await new Promise((resolve) => {
+                        let fin = false;
+                        const done = (v) => { if (!fin) { fin = true; resolve(v || notifPerm()); } };
+                        try {
+                            const r = Notification.requestPermission(done);
+                            if (r && typeof r.then === 'function') r.then(done, () => done(notifPerm()));
+                        } catch (x) { done(notifPerm()); }
+                    });
+                } catch (x) { perm = notifPerm(); }
+            }
+            if (perm === 'granted') {
+                track('push');
+                rerender();
+                // ربط الجهاز بحساب المدرس (OneSignal) في الخلفية — الإذن موجود فمفيش أي نافذة هتظهر
+                requestPermission().catch(() => { /* هيتكمّل لوحده في الفتحة الجاية */ });
+                return;
+            }
+            showPushNote(root, perm === 'denied'
+                ? 'المتصفح رفض الإشعارات. تقدر تفتحها من إعدادات المتصفح (علامة القفل 🔒 جنب العنوان)، وتقدر تكمل من غيرها.'
+                : 'مااخترتش «سماح». دوس «فعّل التنبيهات» تاني واختار «سماح»، أو كمّل من غيرها.');
+            btn.disabled = false; btn.textContent = perm === 'denied' ? 'جرّب تاني' : 'فعّل التنبيهات';
             return;
         }
         if (step.action === 'install') {

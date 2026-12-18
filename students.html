@@ -333,7 +333,7 @@
     <script type="module">
         import { Auth } from './js/auth.js?v=106';
         import { api } from './js/api.js?v=106';
-        import { ErrorHandler, Formatters, toLatinDigits, askChoice } from './js/utils.js?v=106';
+        import { ErrorHandler, Formatters, toLatinDigits, askChoice, firstName } from './js/utils.js?v=106';
         import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=106';
         import { icon } from './js/icons.js?v=106';
         import { openStudentAppointments } from './js/student-appointments.js?v=106';
@@ -341,6 +341,7 @@
         import { confirmDeleteStudent } from './js/student-actions.js?v=106';
         import { normalizePhone, whatsappUrl } from './js/billing.js?v=106';
         import { mountPhoneField, checkPhoneFields, phoneForSave, phoneSearchKeys } from './js/phone.js?v=106';
+        import { setFieldError, clearFieldError, focusField } from './js/field-errors.js?v=106';
         import { isTrial, trialState, trialWhen, localSlot, defaultTrialSlot, bookTrialSlot, bindTrialActions } from './js/trial.js?v=106';
 
         renderSidebar('students');
@@ -753,22 +754,28 @@
             const name = document.getElementById('student-name').value.replace(/<[^>]*>/g, ' ').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
             const subject = document.getElementById('student-subject').value;
             const link = normalizeLink(document.getElementById('student-link').value);
-            if (!name) { ErrorHandler.showError('اكتب اسم الطالب'); document.getElementById('student-name').focus(); return; }
-            if (!subject) { ErrorHandler.showError(askTeacherSubject ? 'اختار المادة اللي بتدرّسها' : 'اختر المادة'); return; }
+            // v106: الخطأ تحت الخانة نفسها (إطار أحمر + رسالة) بدل رسالة طايرة — js/field-errors.js
+            const $f = (id) => document.getElementById(id);
+            ['student-name', 'student-subject', 'ts-ask', 'trial-date', 'trial-time', 'student-email', 'student-phone', 'guardian-phone'].forEach((id) => clearFieldError($f(id)));
+            const fieldErr = (el, msg, after) => { setFieldError(el, msg, after ? { after } : {}); focusField(el); };
+            const phRowOf = (el) => (el && el.closest('.ph-row')) || el;
+            if (!name) { fieldErr($f('student-name'), 'اكتب اسم الطالب'); return; }
+            if (!subject) { if (askTeacherSubject) fieldErr($f('ts-ask'), 'اختار المادة اللي بتدرّسها'); else fieldErr($f('student-subject'), 'اختار المادة'); return; }
             if (link && !/^https?:\/\/[^\s.]+\.[^\s]+/i.test(link)) { document.getElementById('link-error').hidden = false; document.getElementById('student-link').focus(); return; }
             // v31: ميعاد الحصة التجريبية
             let trialSlot = null;
             if (addMode === 'trial') {
                 const td = document.getElementById('trial-date').value;
                 const tt = document.getElementById('trial-time').value;
-                if (!td || !tt) { ErrorHandler.showError('حدد يوم وساعة الحصة التجريبية'); return; }
+                if (!td) { fieldErr($f('trial-date'), 'حدد يوم الحصة التجريبية'); return; }
+                if (!tt) { fieldErr($f('trial-time'), 'حدد ساعة الحصة التجريبية'); return; }
                 trialSlot = localSlot(td, tt);
             }
-            const phones = checkPhoneFields({ phone: document.getElementById('student-phone'), guardian_phone: document.getElementById('guardian-phone') }, (m) => ErrorHandler.showError(m, 8000));
+            const phones = checkPhoneFields({ phone: document.getElementById('student-phone'), guardian_phone: document.getElementById('guardian-phone') }, (m, input) => fieldErr(input, m, phRowOf(input)));
             if (!phones) return;
             // v53.10: الإيميل لو اتكتب لازم يبقى إيميل حقيقي
             const emailVal = document.getElementById('student-email').value.trim();
-            if (emailVal && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailVal)) { ErrorHandler.showError('الإيميل مش مظبوط (مثال: name@gmail.com)', 7000); document.getElementById('student-email').focus(); return; }
+            if (emailVal && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailVal)) { fieldErr($f('student-email'), 'الإيميل مش مظبوط (مثال: name@gmail.com)'); return; }
             const studentData = {
                 ...(trialSlot ? { is_trial: true, trial_at: trialSlot.iso } : {}),
                 name,
@@ -814,7 +821,7 @@
                     } else {
                         statusFilter = 'trial';
                         applyFilter();
-                        ErrorHandler.showSuccess(`اتحجزت الحصة التجريبية مع ${name.split(' ')[0]}: ${trialWhen({ trial_at: trialSlot.iso })} ✓`);
+                        ErrorHandler.showSuccess(`اتحجزت الحصة التجريبية مع ${firstName(name)}: ${trialWhen({ trial_at: trialSlot.iso })} ✓`);
                     }
                     try { window.tmTrack && window.tmTrack('trial_added', {}); } catch (e) { /* تجاهل */ }
                 } else if (onboardingFlow) {
@@ -866,8 +873,9 @@
             e.preventDefault();
             const rows = parseBulk(document.getElementById('bulk-text').value).slice(0, 50);
             const subject = document.getElementById('bulk-subject').value;
-            if (!rows.length) { ErrorHandler.showError('اكتب اسم طالب واحد على الأقل'); return; }
-            if (!subject) { ErrorHandler.showError('اختر المادة'); return; }
+            ['bulk-text', 'bulk-subject'].forEach((id) => clearFieldError(document.getElementById(id)));
+            if (!rows.length) { const el = document.getElementById('bulk-text'); setFieldError(el, 'اكتب اسم طالب واحد على الأقل', { after: document.getElementById('bulk-preview') }); focusField(el); return; }
+            if (!subject) { const el = document.getElementById('bulk-subject'); setFieldError(el, 'اختار المادة'); focusField(el); return; }
             const btn = document.getElementById('bulk-save');
             const progress = document.getElementById('bulk-progress');
             btn.disabled = true;

@@ -6,7 +6,7 @@
  *  - مدرس مادة تانية: لازم يرفع محتوى مادته (كتاب) الأول، وبعدها المساعد الذكي بيعمل الاختبار من الكتاب
  *  - التذكير: المدرس بيختار أيام في الشهر (لحد 4 مرات) ← كارت على الرئيسية + إشعار من الخادم
  */
-import { Formatters, ErrorHandler } from './utils.js?v=106';
+import { Formatters, ErrorHandler, firstName } from './utils.js?v=106';
 import { toWhatsApp } from './phone.js?v=106';
 const whatsappUrl = (phone, text) => { const n = toWhatsApp(phone); const q = text ? `?text=${encodeURIComponent(text)}` : ''; return `https://wa.me/${n || ''}${q}`; };
 import { cachedPrefs } from './prefs.js?v=106';
@@ -292,7 +292,7 @@ export async function openMonthlyTest(o = {}) {
                     <a class="btn" id="mt-wa" target="_blank" rel="noopener" href="#">💬 ابعته واتساب</a>
                     <button type="button" class="btn btn-outline" id="mt-again">🔄 أسئلة تانية</button>
                 </div>
-                ${st ? `<div class="mt-acts"><button type="button" class="btn btn-primary" id="mt-portal">📲 ابعته لصفحة ${esc(String(name).split(/\s+/)[0])} (يحلّه من الموبايل)</button></div>` : ''}`;
+                ${st ? `<div class="mt-acts"><button type="button" class="btn btn-primary" id="mt-portal">📲 ابعته لصفحة ${esc(firstName(name))} (يحلّه من الموبايل)</button></div>` : ''}`;
             const txt = () => testText(questions, { title, name, surahs: names, answers: $('mt-withans').checked });
             const upd = () => { $('mt-wa').href = waLink(txt(), phone); };
             upd();

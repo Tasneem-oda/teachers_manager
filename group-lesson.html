@@ -157,7 +157,7 @@
         import { normalizeLink, openMeetLink, showMeetBar, openedRecently, installMeetLinks } from './js/meet-link.js?v=106';
         import { Auth } from './js/auth.js?v=106';
         import { api } from './js/api.js?v=106';
-        import { ErrorHandler, Formatters, askChoice, uuidv4 } from './js/utils.js?v=106';
+        import { ErrorHandler, Formatters, askChoice, uuidv4, firstName } from './js/utils.js?v=106';
         import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=106';
         import { icon } from './js/icons.js?v=106';
         import { RATINGS, HOMEWORK_STATUS, ratingFieldLabels, formatLessonDate, localDateISO } from './js/lesson-utils.js?v=106';
@@ -404,7 +404,7 @@
         $('btn-game').addEventListener('click', async () => {
             try {
                 const m = await import('./js/games/picker.js?v=106');
-                const names = ((prep && prep.members) || []).filter((x) => !x.left_at).map((x) => String(x.name || '').split(' ')[0]);
+                const names = ((prep && prep.members) || []).filter((x) => !x.left_at).map((x) => firstName(x.name || ''));
                 m.openGamePicker({ api, teams: names.length >= 4, names, subject: prep && prep.group && prep.group.subject, toast: { ok: (t) => ErrorHandler.showSuccess(t), err: (e) => ErrorHandler.showError(ErrorHandler.getErrorMessage(e)) } });
             } catch (e) { ErrorHandler.showError('الألعاب ماتحمّلتش. اتأكد من النت وجرّب تاني.'); }
         });
@@ -746,7 +746,7 @@
         function aiContext() {
             const members = prep.members || [];
             const present = [...state.values()].filter((v) => v.attendance === 'present').length;
-            const absentNames = members.filter((m) => (state.get(String(m.student_id)) || {}).attendance !== 'present').map((m) => String(m.name || '').split(' ')[0]);
+            const absentNames = members.filter((m) => (state.get(String(m.student_id)) || {}).attendance !== 'present').map((m) => firstName(m.name || ''));
             return {
                 mode: isLive ? 'live' : (prep.session ? 'manual' : 'ready'),
                 elapsed_min: isLive && liveStartedAt ? Math.round((Date.now() - liveStartedAt) / 60000) : null,

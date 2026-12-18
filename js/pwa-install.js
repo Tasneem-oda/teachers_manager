@@ -457,6 +457,8 @@
             try { has = localStorage.getItem('tm_has_lesson') === '1'; } catch (e) { /* تجاهل */ }
             if (!has) return;
             if (document.querySelector('.ob-card, .rm-card, .gd-card, .tip-bubble, #tm-notif-banner, .modal.active, .tm-confirm, .tm-sheet, .ls-first')) { setTimeout(maybeShowBanner, 20000); return; }
+            // v106: الرئيسية لسه بتحمّل خطوات البداية/رسالة الإنجاز ← نستنى (رسالة واحدة بس في المرة)
+            if (document.getElementById('onboarding-root') && document.body.dataset.obReady !== '1') { setTimeout(maybeShowBanner, 3000); return; }
         }
         // الكمبيوتر: البانر بس لو المتصفح جاهز للتثبيت المباشر (الزرار في السايدبار والإعدادات موجود دايمًا)
         if (!isMobile && !deferredPrompt) return;
