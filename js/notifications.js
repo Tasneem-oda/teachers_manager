@@ -33,10 +33,10 @@
  * كل جزء بيفشل بصمت (من غير ما يكسر باقي الصفحة) لو لسه معمولش الإعداد بتاعه.
  * ============================================================================
  */
-import { CONFIG } from './config.js?v=113';
-import { Auth } from './auth.js?v=113';
-import { api } from './api.js?v=113';
-import { ErrorHandler } from './utils.js?v=113';
+import { CONFIG } from './config.js?v=114';
+import { Auth } from './auth.js?v=114';
+import { api } from './api.js?v=114';
+import { ErrorHandler } from './utils.js?v=114';
 
 const PROMPT_DISMISS_KEY = 'tm_notif_prompt_dismissed';
 const BADGE_CACHE_KEY = 'tm_notif_badge_cache_v1';
@@ -145,7 +145,7 @@ async function initAndLinkTeacher() {
             // v32: لو الاشتراك اتغيّر بعدين (اتلغى/رجع) السيرفر يعرف على طول
             if (ps && typeof ps.addEventListener === 'function') {
                 ps.addEventListener('change', () => {
-                    import('./push-health.js?v=113').then(async (m) => m.reportPushStatus(await m.checkPushHealth())).catch(() => { /* تجاهل */ });
+                    import('./push-health.js?v=114').then(async (m) => m.reportPushStatus(await m.checkPushHealth())).catch(() => { /* تجاهل */ });
                 });
             }
         } catch (e) { /* تجاهل */ }
@@ -162,7 +162,7 @@ async function initAndLinkTeacher() {
                         return;
                     }
                     if (data.tm_sound === true || data.tm_sound === 'true') {
-                        import('./reminder-settings.js?v=113').then((m) => m.playReminderSound()).catch(() => { /* تجاهل */ });
+                        import('./reminder-settings.js?v=114').then((m) => m.playReminderSound()).catch(() => { /* تجاهل */ });
                     }
                 } catch (e) { /* تجاهل */ }
             });
@@ -429,9 +429,38 @@ export async function requestPermission() {
             }
             settled = true;
             resolve();
+            // v114: بعد التفعيل نتأكد إن الموبايل اتسجّل فعلًا ونبعت إشعار تجربة حقيقي من السيرفر
+            afterEnableCheck();
         });
     });
     return Promise.race([main, fallback]);
+}
+
+/**
+ * v114: قبل كده بعد «سماح» مكانش فيه أي تأكيد: السيرفر مابيبعتش للموبايل غير لو اتبعتله إشعار ناجح قبل كده،
+ * والمدرس الجديد (من غير طلاب) مابيتبعتلوش أي حاجة تخلّي ده يحصل، فكان التذكير بيفضل في الجرس بس.
+ * دلوقتي: نستنى الاشتراك يتسجّل ← نبلّغ السيرفر ← إشعار تجربة («ظهر؟» ولو لأ خطوات حسب الموبايل).
+ */
+let enableCheckBusy = false;
+async function afterEnableCheck() {
+    if (enableCheckBusy) return;
+    enableCheckBusy = true;
+    try {
+        const m = await import('./push-health.js?v=114');
+        let h = await m.checkPushHealth({ waitSdkMs: 8000 });
+        for (let i = 0; i < 6 && h.state === 'not-subscribed'; i++) {
+            await new Promise((r) => setTimeout(r, 1000));
+            h = await m.checkPushHealth();
+        }
+        if (h.state === 'not-subscribed' || h.state === 'unlinked') h = await m.autoRepair(h);
+        m.reportPushStatus(h);
+        if (h.state === 'subscribed') {
+            if (window.__tmTeacherId) markPushSynced(window.__tmTeacherId);
+            await m.confirmTestNotification();
+        } else if (h.state !== 'default') {
+            m.openGuide(h);
+        }
+    } catch (e) { /* تجاهل */ } finally { enableCheckBusy = false; }
 }
 
 /* ============================================================================
@@ -1048,7 +1077,7 @@ export async function initPushNotifications() {
         // ومكتبة OneSignal التقيلة مابتتحمّلش غير في الرئيسية/الإعدادات أو لما يدوس «فعّل»
         // v92: متصفح جوه فيسبوك/ماسنجر (مفيش إشعارات): شريط «افتح في Chrome/Safari» من غير ما نحمّل OneSignal
         if (perm === 'unsupported') {
-            import('./push-health.js?v=113').then((m) => (m.devicePlatform().inApp ? m.runPushHealth({ requestPermission }) : null)).catch(() => { /* تجاهل */ });
+            import('./push-health.js?v=114').then((m) => (m.devicePlatform().inApp ? m.runPushHealth({ requestPermission }) : null)).catch(() => { /* تجاهل */ });
             return;
         }
         if (perm === 'denied') return;
@@ -1056,11 +1085,13 @@ export async function initPushNotifications() {
         if (perm !== 'granted' && !/^(dashboard|settings)?$/.test((location.pathname.split('/').pop() || '').replace(/\.html$/, ''))) return;
         const teacherId = await startPush();
         if (!teacherId) return; // مفيش App ID متضبط أو مفيش جلسة دخول
-        if (perm === 'granted') markPushSynced(teacherId);
-
         // v32: فحص إن الإشعارات واصلة فعلًا (مش بس إن الإذن متاح) + إصلاح تلقائي + تبليغ السيرفر
+        // v114: «متزامن» بيتسجّل بس لو الفحص لقى الجهاز متسجّل (قبل كده كان بيتسجّل قبل الفحص، فالجهاز اللي
+        // اشتراكه واقع كان بيتساب 6 ساعات من غير ما نحاول نصلّحه)
         setTimeout(() => {
-            import('./push-health.js?v=113').then((m) => m.runPushHealth({ requestPermission })).catch(() => { /* تجاهل */ });
+            import('./push-health.js?v=114').then((m) => m.runPushHealth({ requestPermission })).then((h) => {
+                if (perm === 'granted' && h && !['not-subscribed', 'unlinked', 'sw-broken'].includes(h.state)) markPushSynced(teacherId);
+            }).catch(() => { /* تجاهل */ });
         }, 5000);
     } catch (e) {
         // فشل تفعيل الإشعارات مش المفروض يوقف استخدام باقي البرنامج

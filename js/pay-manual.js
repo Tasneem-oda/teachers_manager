@@ -7,11 +7,11 @@
  * الحماية من الغش (في قاعدة البيانات، مش هنا بس): السعر بيتحسب في السيرفر، نفس الصورة أو نفس رقم العملية
  * مايتقبلوش مرتين، طلب واحد بيتراجع في نفس الوقت، 5 طلبات في اليوم بالكتير، والصور في مكان خاص مايشوفهوش غير صاحبها والإدارة.
  */
-import { CONFIG } from './config.js?v=113';
-import { api, uploadResilient } from './api.js?v=113';
-import { icon } from './icons.js?v=113';
-import { toLatinDigits } from './utils.js?v=113';
-import { priceFor, planById, money, waUrl, currentUserInfo } from './pricing.js?v=113';
+import { CONFIG } from './config.js?v=114';
+import { api, uploadResilient } from './api.js?v=114';
+import { icon } from './icons.js?v=114';
+import { toLatinDigits } from './utils.js?v=114';
+import { priceFor, planById, money, waUrl, currentUserInfo } from './pricing.js?v=114';
 
 const PAY = CONFIG.PRICING.PAY || {};
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
