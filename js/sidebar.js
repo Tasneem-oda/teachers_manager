@@ -502,7 +502,11 @@ export async function renderTrialBanner(containerId = 'trial-banner-root', { pro
         const state = computeSubscriptionState(sub);
 
         // وضع "قراءة فقط" (enforceSubscriptionLock) بيعرض شريطه الخاص فوق الصفحة
+        root.classList.remove('tm-urgent');
         if (state.locked) { root.innerHTML = ''; return; }
+
+        // v112: آخر 3 أيام (تجربة أو اشتراك): تذكير واضح بيظهر لكل المدرسين حتى اللي لسه في أول خطوة
+        if (await renderRenewBanner(root, sub, state)) return;
 
         if (state.kind === 'trial' && state.daysLeft !== null) {
             // v35.3: لحد آخر 7 أيام البانر سطر صغير (كان بياخد ربع الشاشة على الموبايل)
@@ -534,6 +538,68 @@ export async function renderTrialBanner(containerId = 'trial-banner-root', { pro
     } catch (e) {
         root.innerHTML = '';
     }
+}
+
+const RENEW_DAYS = 3;
+/** الفرق بالأيام بين النهارده ويوم الانتهاء (بالتاريخ المحلي): 0 = النهارده، 1 = بكرة */
+function calendarDaysUntil(ts) {
+    const a = new Date(); a.setHours(0, 0, 0, 0);
+    const b = new Date(ts); b.setHours(0, 0, 0, 0);
+    return Math.round((b - a) / 86400000);
+}
+function whenText(d) {
+    if (d <= 0) return 'النهارده';
+    if (d === 1) return 'بكرة';
+    if (d === 2) return 'بعد يومين';
+    return `بعد ${d} أيام`;
+}
+/**
+ * v112: تذكير الدفع في آخر 3 أيام. مابيظهرش لأعضاء الأكاديمية (الأكاديمية هي اللي بتدفع)
+ * ولا لو المدرس بعت طلب دفع لسه بيتراجع (دفع خلاص ومستني التأكيد).
+ * @returns {Promise<boolean>} true لو البانر اتعرض
+ */
+async function renderRenewBanner(root, sub, state) {
+    if (!sub || state.daysLeft === null || state.daysLeft > RENEW_DAYS) return false;
+    const trial = state.kind === 'trial';
+    if (!trial && state.kind !== 'active') return false;
+    if (!trial && sub.trial_ends_at && Date.parse(sub.trial_ends_at) > Date.now()) return false;   // دفع بدري والتجربة لسه شغالة
+    const end = Date.parse(trial ? sub.trial_ends_at : sub.paid_until);
+    if (Number.isNaN(end)) return false;
+    try {
+        const { readAcademy } = await import('./academy-nav.js?v=111');
+        const c = readAcademy();
+        if (c && c.m && c.m.academy) return false;
+    } catch (e) { /* نكمّل */ }
+    let pendingReq = false;
+    try {
+        const pm = await import('./pay-manual.js?v=111');
+        const reqs = await Promise.race([pm.loadMyRequests(), new Promise((r) => setTimeout(() => r(null), 6000))]);
+        pendingReq = Array.isArray(reqs) && reqs.some((x) => x.status === 'pending');
+    } catch (e) { /* نكمّل من غير */ }
+    const when = whenText(calendarDaysUntil(end));
+    root.classList.add('tm-urgent');
+    if (pendingReq) {
+        root.innerHTML = `
+            <div class="trial-banner tm-renew tm-renew-wait" role="status">
+                <div class="trial-banner-icon">${icon('clock', { size: 20 })}</div>
+                <div class="trial-banner-text">
+                    <strong>طلب الدفع بتاعك بيتراجع</strong>
+                    <span>أول ما يتأكد، اشتراكك هيتفعّل لوحده ومش محتاج تعمل حاجة تانية.</span>
+                </div>
+                <a href="subscription.html" class="btn trial-banner-btn">التفاصيل</a>
+            </div>`;
+        return true;
+    }
+    root.innerHTML = `
+        <div class="trial-banner tm-renew" role="status">
+            <div class="trial-banner-icon">${icon('clock', { size: 20 })}</div>
+            <div class="trial-banner-text">
+                <strong>${trial ? 'الفترة المجانية بتخلص' : 'اشتراكك بيخلص'} ${when}</strong>
+                <span>ادفع في دقيقة بفودافون كاش أو إنستاباي. كل طلابك وحصصك محفوظة.</span>
+            </div>
+            <a href="subscription.html?src=renew_banner" class="btn trial-banner-btn">${trial ? 'اختار باقتك' : 'جدّد دلوقتي'}</a>
+        </div>`;
+    return true;
 }
 
 // ------------------------------------------------------------------ v27: زرار "ثبّت التطبيق" (js/pwa-install.js)

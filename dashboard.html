@@ -74,8 +74,8 @@
         /* v53.11 (P0-1): أول جلسة هادية */
         body.tm-dash-new #dash-search, body.tm-dash-new #guide-root, body.tm-dash-new #reminder-setup, body.tm-dash-new #trial-dash,
         body.tm-dash-new #test-card, body.tm-dash-new .dashboard-grid, body.tm-dash-new #due-root, body.tm-dash-new #income-root,
-        body.tm-dash-new #quick-links-card, body.tm-dash-new #stats-row, body.tm-dash-new .wa-community, body.tm-dash-new #trial-banner-root { display: none !important; }
-        body.tm-dash-nolesson #dash-search, body.tm-dash-nolesson #stats-row, body.tm-dash-nolesson .wa-community, body.tm-dash-nolesson #trial-banner-root,
+        body.tm-dash-new #quick-links-card, body.tm-dash-new #stats-row, body.tm-dash-new .wa-community, body.tm-dash-new #trial-banner-root:not(.tm-urgent) { display: none !important; }
+        body.tm-dash-nolesson #dash-search, body.tm-dash-nolesson #stats-row, body.tm-dash-nolesson .wa-community, body.tm-dash-nolesson #trial-banner-root:not(.tm-urgent),
         body.tm-dash-nolesson #due-root, body.tm-dash-nolesson #income-root, body.tm-dash-nolesson #test-card,
         body.tm-dash-nolesson .dashboard-grid > :not(:first-child) { display: none !important; }
     </style>
@@ -713,6 +713,8 @@
                 // v106: الجملة بتعدّ الحصص والطلاب كل واحد لوحده («سجّلت حصة واحدة لـ طالبين» كانت غلط)
                 const did = lessonsN === 1 ? 'سجّلت أول حصة' : `سجّلت ${lessonsText(lessonsN)}`;
                 renderTrialBanner('trial-banner-root', { progress: `${did}، وعندك ${studentsText(studentsN)} — كمّل عليها!` });
+            } else {
+                renderTrialBanner('trial-banner-root');   // v112: تذكير آخر 3 أيام بيظهر حتى قبل أول حصة (باقي البانرات مستخبية في المرحلة دي)
             }
 
             // v36: رسالة إرشاد واحدة بس في المرة: الخطوات ← الاحتفال ← المساعد الذكي ← التذكير ← مجتمع واتساب ← التلميحات
