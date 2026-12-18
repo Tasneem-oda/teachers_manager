@@ -5,7 +5,7 @@
  *  Every language has the same book + chapter ids, so the language button keeps the student on the same lesson.
  *  Usage: mountTajweed(root, { lang: 'fr', books: BOOKS })
  */
-import { withMyRef, captureRef, promoHtmlEn, promoHtmlFr } from './promo-line.js?v=111';
+import { withMyRef, captureRef, promoHtmlEn, promoHtmlFr } from './promo-line.js?v=112';
 captureRef();
 
 /** Interface text per language. `page` = the page of that language (for the language button). */
