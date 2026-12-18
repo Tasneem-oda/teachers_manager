@@ -94,6 +94,15 @@
         .step span { color: var(--text-secondary); font-size: 0.9rem; }
         .more { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; }
         .more div { background: var(--bg-secondary); border-radius: 12px; padding: 0.85rem 1rem; font-size: 0.92rem; color: var(--text-primary); }
+        .lp-faq { max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: .6rem; }
+        .lp-faq details { background: var(--card-bg, #fff); border: 1px solid var(--border); border-radius: 14px; }
+        .lp-faq summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 52px; padding: .75rem 1.1rem; font-weight: 700; color: var(--primary); border-radius: 14px; }
+        .lp-faq summary::-webkit-details-marker { display: none; }
+        .lp-faq summary::after { content: '+'; font-size: 1.35rem; line-height: 1; color: var(--text-secondary); flex-shrink: 0; transition: transform .2s; }
+        .lp-faq details[open] summary::after { transform: rotate(45deg); }
+        .lp-faq summary:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+        .lp-faq p { margin: 0; padding: 0 1.1rem 1rem; color: var(--text-secondary); line-height: 1.85; }
+        .lp-faq a { color: var(--primary); font-weight: 700; }
         .final { text-align: center; background: var(--primary); color: #fff; border-radius: 20px; padding: 2.2rem 1.5rem; margin: 1rem 0 2.5rem; }
         .final h2 { color: #fff; margin: 0 0 0.5rem; }
         .final p { opacity: 0.9; margin: 0 0 1.3rem; }
@@ -195,7 +204,7 @@
             <h2>جاهز في 3 دقايق</h2>
             <p class="sub">مش محتاج تكون بتاع تكنولوجيا</p>
             <div class="steps">
-                <div class="step"><b>الصق أسماء طلابك</b><span>كل الطلاب مرة واحدة من الورق أو من واتساب. الاسم بس يكفي.</span></div>
+                <div class="step"><b>الصق أسماء طلابك</b><span>كل الطلاب مرة واحدة من الورق أو من واتساب: الأسامي، وتختار المادة مرة واحدة للكل.</span></div>
                 <div class="step"><b>حدد أيام ومواعيد كل طالب</b><span>وكل يوم الصبح يوصلك تنبيه بحصص النهارده.</span></div>
                 <div class="step"><b>سجّل أول حصة</b><span>وابدأ تشوف ملف كل طالب بيتملى لوحده.</span></div>
             </div>
@@ -211,6 +220,38 @@
                 <div>✓ يتثبّت على الموبايل زي التطبيق</div>
                 <div>✓ رابط حصة الأونلاين يفتح بضغطة</div>
                 <div>✓ دعم مباشر على واتساب</div>
+            </div>
+        </section>
+
+        <!-- v116: أسئلة شائعة (بتتفتح وتتقفل) — المحتوى كله في الصفحة نفسها عشان يتقري ويتفهرس -->
+        <section class="section" id="faq" aria-labelledby="faq-h">
+            <h2 id="faq-h">أسئلة شائعة</h2>
+            <p class="sub">لو سؤالك مش هنا، كلّمنا على واتساب</p>
+            <div class="lp-faq">
+                <details open>
+                    <summary>البرنامج مجاني؟</summary>
+                    <p>كل مدرس جديد بياخد 30 يوم مجانًا بكل المزايا من يوم ما يسجّل، من غير ما يدخل أي بيانات دفع. بعدها تختار الباقة اللي تناسبك، ولو مااشتركتش بياناتك بتفضل محفوظة.</p>
+                </details>
+                <details>
+                    <summary>محتاج أنزّل تطبيق من المتجر؟</summary>
+                    <p>لا. البرنامج بيشتغل من المتصفح على الموبايل أو اللابتوب، وتقدر تثبّته على الشاشة الرئيسية ويفتح بضغطة زي أي تطبيق.</p>
+                </details>
+                <details>
+                    <summary>بيشتغل من غير نت؟</summary>
+                    <p>محتاج نت عشان يحفظ ويجيب بياناتك. ولو النت فصل وإنت في نص الحصة، اللي بتكتبه بيتحفظ على جهازك لحد ما النت يرجع.</p>
+                </details>
+                <details>
+                    <summary>البرنامج بيحصّل الفلوس من أولياء الأمور؟</summary>
+                    <p>لا. البرنامج بيحسب اللي على كل طالب وفاضله كام حصة، ويجهّزلك رسالة تذكير تبعتها على واتساب بضغطة. الفلوس نفسها بتفضل بينك وبين ولي الأمر.</p>
+                </details>
+                <details>
+                    <summary>مناسب لأنهي مدرسين؟</summary>
+                    <p>للمدرس الخصوصي ومحفّظ القرآن: قرآن أو عربي أو إنجليزي أو أي مادة، أونلاين أو حضوري، لطالب لوحده أو مجموعات.</p>
+                </details>
+                <details>
+                    <summary>مين يقدر يشوف بيانات طلابي؟</summary>
+                    <p>إنت بس، من حسابك. تفاصيل أكتر في <a href="privacy.html">سياسة الخصوصية</a>.</p>
+                </details>
             </div>
         </section>
 

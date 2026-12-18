@@ -203,7 +203,7 @@
         </main>
     </div>
 
-    <!-- إضافة طالب (الاسم بس إجباري) -->
+    <!-- إضافة طالب (الاسم والمادة إجباريين) -->
     <div class="modal" id="add-student-modal">
         <div class="modal-content">
             <button type="button" class="close-modal" data-close="add-student-modal" aria-label="قفل">&times;</button>
@@ -616,7 +616,7 @@
                 container.innerHTML = allStudents.length === 0
                     ? `<div class="empty-state">
                            <p style="font-size:1.05rem; font-weight:700; color:var(--text-primary); margin:0 0 0.4rem;">ابدأ بإضافة طلابك 👋</p>
-                           <p style="margin:0 0 1rem;">الاسم بس يكفي، وتقدر تضيفهم كلهم مرة واحدة من الورق.</p>
+                           <p style="margin:0 0 1rem;">الاسم والمادة بس، وتقدر تضيفهم كلهم مرة واحدة من الورق.</p>
                            <button type="button" class="btn" data-empty-add>أضف أول طالب</button>
                            <button type="button" class="btn btn-outline" data-empty-bulk>إضافة أكثر من طالب</button>
                        </div>`

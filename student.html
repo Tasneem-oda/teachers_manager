@@ -102,7 +102,7 @@
                     <section class="sp-panel active" id="tab-overview">
                         <div class="sp-grid2">
                             <div>
-                                <div class="x-card" id="ov-last"></div>
+                                <div class="x-card" id="ov-last"><div class="loader" role="status">جاري التحميل…</div></div>
                                 <div class="x-card rp-card" id="ov-report">
                                     <div class="x-card-title"><h3>📨 تقرير الشهر لولي الأمر</h3></div>
                                     <p class="muted" style="margin:0 0 0.8rem; font-size:0.88rem;">رسالة جاهزة فيها الحضور والمستوى والواجبات والخطة الجاية — تبعتها على واتساب بضغطة.</p>
@@ -134,12 +134,12 @@
                                 <button type="button" class="btn btn-sm btn-ghost" id="btn-add-absence">+ سجّل غياب</button>
                             </span>
                         </div>
-                        <div id="lessons-list"></div>
+                        <div id="lessons-list"><div class="loader" role="status">جاري التحميل…</div></div>
                         <div class="more-wrap"><button type="button" class="btn btn-ghost btn-sm" id="btn-more-lessons" hidden>عرض حصص أقدم</button></div>
                     </section>
 
                     <section class="sp-panel" id="tab-billing">
-                        <div id="bill-main" style="margin-bottom: 1rem;"></div>
+                        <div id="bill-main" style="margin-bottom: 1rem;"><div class="loader" role="status">جاري التحميل…</div></div>
                         <div class="x-card" id="bill-history" hidden></div>
                     </section>
 
@@ -149,7 +149,7 @@
                                 <textarea id="note-text" placeholder="أضف ملاحظة عن تقدّم الطالب..." required></textarea>
                                 <button type="submit" class="btn">إضافة</button>
                             </form>
-                            <div id="notes-list"><div class="x-empty">لا توجد ملاحظات</div></div>
+                            <div id="notes-list"><div class="loader" role="status">جاري التحميل…</div></div>
                         </div>
                     </section>
 
@@ -721,7 +721,7 @@
                 $('notes-list').innerHTML = notes.length
                     ? notes.map((n) => `<div class="note-item2"><div class="nd">${esc(Formatters.formatDate(n.created_at))}</div><div class="nt">${esc(n.note || '')}</div></div>`).join('')
                     : '<div class="x-empty">لا توجد ملاحظات</div>';
-            } catch (error) { console.error('Error loading notes:', error); }
+            } catch (error) { console.error('Error loading notes:', error); $('notes-list').innerHTML = '<div class="x-empty">مقدرناش نجيب الملاحظات. اتأكد من النت وارجع للصفحة تاني.</div>'; }
         }
         $('note-form').addEventListener('submit', async (e) => {
             e.preventDefault();

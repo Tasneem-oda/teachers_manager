@@ -559,8 +559,23 @@ function pushCardHtml() {
     return `<section class="sp-card sp-cta"><div class="sp-row"><span class="sp-cta-ic">${IC.bell(22)}</span><div><b>خلّي الموبايل يفكّرك قبل الحصة</b><p>تنبيه قبل كل حصة ورسايل المدرس — من غير ما تنزّل حاجة.</p></div></div>
         <button type="button" class="sp-btn primary" data-push-on>${IC.bell(20)} فعّل التنبيهات</button></section>`;
 }
+/**
+ * v116: واجب «آخر حصة» من قايمة الحصص نفسها (مترتبة من الأحدث بالتاريخ ثم وقت التسجيل).
+ * السيرفر كان بيرتّب بالتاريخ بس، فحصتين في نفس اليوم كانوا بيطلّعوا واجب الأولى.
+ * لو الحصة اللي بعدها علّمت الواجب ده «اتعمل» مابنعرضهوش.
+ */
+function latestPrivateHomework() {
+    const list = (DATA.lessons || []).filter((l) => !l.group && l.status !== 'cancelled');
+    if (!list.length) return DATA.lessons ? null : DATA.homework;   // نسخة قديمة من البيانات من غير قايمة الحصص
+    const i = list.findIndex((l) => l.homework || l.next);
+    if (i < 0) return null;
+    const newer = i > 0 ? normLesson(list[i - 1]) : null;
+    if (newer && newer.homework_status === 'done') return null;
+    const l = list[i];
+    return { date: l.date, homework: l.homework, next: l.next };
+}
 function homeworkHtml() {
-    const hw = DATA.homework;
+    const hw = latestPrivateHomework();
     const g = DATA.group_homework || [];
     const items = [];
     if (hw && (hw.homework || hw.next)) items.push({ title: 'من آخر حصة', date: hw.date, homework: hw.homework, next: hw.next });
