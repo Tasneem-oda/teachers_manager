@@ -11,21 +11,21 @@
  *   - رفع كتاب جديد ومعالجته في المتصفح مع نسبة تقدّم حقيقية، إعادة المعالجة، إدارة الوصول، و"اسأل كتبك"
  */
 
-import { CONFIG } from './config.js?v=116';
-import { Auth } from './auth.js?v=116';
-import { renderSidebar, renderTopHeader } from './sidebar.js?v=116';
-import { icon } from './icons.js?v=116';
-import { openMushafTab } from './mushaf-link.js?v=116';
-import { catVisible, subjectsLine, isQuranTeacher } from './subjects.js?v=116';
-import { api } from './api.js?v=116';
-import { APP_TZ } from './server-time.js?v=116';
-import { ErrorHandler, Formatters } from './utils.js?v=116';
-import { detectFileType, processBook } from './book-processor.js?v=116';
-import { openBookViewer, needsAnalysis } from './book-viewer.js?v=116';
-import { renderMarkdown, extractCitationNumbers } from './md-lite.js?v=116';
-import { CATS, catOf, guessCategory, FOLDER_COLORS, folderColor, FOLDER_ICONS, FOLDER_SUGGESTIONS } from './lib-meta.js?v=116';
-import * as Drive from './gdrive.js?v=116';
-import { track } from './track.js?v=116';
+import { CONFIG } from './config.js?v=117';
+import { Auth } from './auth.js?v=117';
+import { renderSidebar, renderTopHeader } from './sidebar.js?v=117';
+import { icon } from './icons.js?v=117';
+import { openMushafTab } from './mushaf-link.js?v=117';
+import { catVisible, subjectsLine, isQuranTeacher } from './subjects.js?v=117';
+import { api } from './api.js?v=117';
+import { APP_TZ } from './server-time.js?v=117';
+import { ErrorHandler, Formatters } from './utils.js?v=117';
+import { detectFileType, processBook } from './book-processor.js?v=117';
+import { openBookViewer, needsAnalysis } from './book-viewer.js?v=117';
+import { renderMarkdown, extractCitationNumbers } from './md-lite.js?v=117';
+import { CATS, catOf, guessCategory, FOLDER_COLORS, folderColor, FOLDER_ICONS, FOLDER_SUGGESTIONS } from './lib-meta.js?v=117';
+import * as Drive from './gdrive.js?v=117';
+import { track } from './track.js?v=117';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => Formatters.escapeHtml(String(s == null ? '' : s));
@@ -1027,7 +1027,7 @@ export function initBooksPage() {
     // v104: «اعمل لعبة من الكتاب» (الموديول بيتحمّل بس لما المدرس يضغط)
     async function openBookGameFor(book) {
         try {
-            const { openBookGame } = await import('./book-game.js?v=116');
+            const { openBookGame } = await import('./book-game.js?v=117');
             openBookGame(book, { api, needsAnalysis: needsAnalysis(book), onAnalyze: (b) => startProcessing(b, null) });
             track('book_game_open', { from: 'library' }, { gtm: false });
         } catch (err) { ErrorHandler.showError('مقدرناش نفتح الألعاب. اتأكد من النت وجرّب تاني.'); }
@@ -1713,7 +1713,7 @@ export function initBooksPage() {
     })();
 
     // v36: «مكتبتي» في الاحترافية بس: في البداية الكتب القديمة بتفضل موجودة وتتفتح، بس الرفع والإضافة مقفولين
-    import('./plan.js?v=116').then(({ getTier }) => getTier()).then((tier) => {
+    import('./plan.js?v=117').then(({ getTier }) => getTier()).then((tier) => {
         if (tier !== 'starter') return;
         const sec = document.getElementById('books-section');
         if (!sec || document.getElementById('lib-plan-note')) return;
