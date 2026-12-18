@@ -126,3 +126,6 @@
     .sh-clock .sh-u b { font-size: 1.5rem; }
 }
 @media (prefers-reduced-motion: reduce) { .sh-bar > div { transition: none; } }
+/* v113: سبب رجوع الطلب فوق خانات التأكيد */
+.pay-hint { display: flex; gap: .5rem; align-items: flex-start; background: #FFF4E5; color: #8A4B12; border-radius: 10px; padding: .65rem .8rem; font-size: .88rem; line-height: 1.7; margin: 0 0 .9rem; }
+.pay-hint svg { flex-shrink: 0; margin-top: .2rem; }
