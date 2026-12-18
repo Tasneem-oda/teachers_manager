@@ -45,7 +45,7 @@ export const CONFIG = {
         // v109: الدفع من جوه البرنامج (صفحة الاشتراك). طريقة رقمها فاضي مابتظهرش للمدرس.
         // الأسعار نفسها لازم تطابق payreq_price في قاعدة البيانات (DB_payment_requests.sql)
         PAY: {
-            VODAFONE_CASH: '01118074929',
+            VODAFONE_CASH: '01037728764',
             INSTAPAY_PHONE: '01118074929',
             INSTAPAY_ADDRESS: 'tasneemahmedmohammed@instapay',
             INSTAPAY_LINK: 'https://ipn.eg/S/tasneemahmedmohammed/instapay/4Ujbpx',

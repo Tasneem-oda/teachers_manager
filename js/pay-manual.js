@@ -25,7 +25,8 @@ export const METHODS = {
         senderLabel: 'رقم المحفظة اللي حوّلت منها', senderPh: '01xxxxxxxxx', senderMode: 'tel' },
     instapay: { id: 'instapay', name: 'إنستاباي', short: 'إنستاباي', color: '#4B2A82',
         steps: ['اضغط «افتح إنستاباي» أو انسخ العنوان أو الرقم', 'حوّل المبلغ اللي فوق بالظبط', 'خد سكرين شوت من شاشة نجاح التحويل'],
-        senderLabel: 'اسمك أو رقمك على إنستاباي', senderPh: 'name@instapay أو 01xxxxxxxxx', senderMode: 'text' }
+        // رسالة البنك بتوصل باسم صاحب حساب إنستاباي (بالإنجليزي) ورقم مرجعي، فده اللي بنطابق بيه
+        senderLabel: 'اسمك زي ما هو مكتوب في إنستاباي (بالإنجليزي)', senderPh: 'Ahmed Mohamed Ali', senderMode: 'text' }
 };
 export function availableMethods() {
     const out = [];
@@ -316,7 +317,7 @@ export function openPaySheet(o) {
         const reference = toLatinDigits(String(s.reference || '')).replace(/\s+/g, '');
         if (!s.file) { s.err = 'ارفع صورة التحويل الأول.'; render(); return; }
         if (s.method === 'vodafone_cash' && !/^(\+?20|0)?1[0125]\d{8}$/.test(sender.replace(/[\s-]/g, ''))) { s.err = 'اكتب رقم المحفظة اللي حوّلت منها صح (11 رقم بيبدأ بـ 01).'; render(); const n = box.querySelector('#pay-sender'); if (n) n.focus(); return; }
-        if (sender.length < 3) { s.err = 'اكتب اسمك أو رقمك على إنستاباي عشان نلاقي التحويل.'; render(); const n = box.querySelector('#pay-sender'); if (n) n.focus(); return; }
+        if (sender.length < 3) { s.err = 'اكتب اسمك زي ما هو في إنستاباي عشان نلاقي التحويل.'; render(); const n = box.querySelector('#pay-sender'); if (n) n.focus(); return; }
         if (navigator.onLine === false) { s.err = 'مفيش نت دلوقتي. اتأكد من النت وجرّب تاني.'; render(); return; }
         s.busy = true; s.err = ''; s.progress = 0.05; render();
         try {
