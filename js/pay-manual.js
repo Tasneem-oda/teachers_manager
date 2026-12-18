@@ -7,11 +7,11 @@
  * الحماية من الغش (في قاعدة البيانات، مش هنا بس): السعر بيتحسب في السيرفر، نفس الصورة أو نفس رقم العملية
  * مايتقبلوش مرتين، طلب واحد بيتراجع في نفس الوقت، 5 طلبات في اليوم بالكتير، والصور في مكان خاص مايشوفهوش غير صاحبها والإدارة.
  */
-import { CONFIG } from './config.js?v=112';
-import { api, uploadResilient } from './api.js?v=112';
-import { icon } from './icons.js?v=112';
-import { toLatinDigits } from './utils.js?v=112';
-import { priceFor, planById, money, waUrl, currentUserInfo } from './pricing.js?v=112';
+import { CONFIG } from './config.js?v=113';
+import { api, uploadResilient } from './api.js?v=113';
+import { icon } from './icons.js?v=113';
+import { toLatinDigits } from './utils.js?v=113';
+import { priceFor, planById, money, waUrl, currentUserInfo } from './pricing.js?v=113';
 
 const PAY = CONFIG.PRICING.PAY || {};
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -153,7 +153,7 @@ export function renderPayStatus(el, { onChange } = {}) {
         renderPayStatus(el, { onChange }); if (onChange) onChange();
     });
     const rt = el.querySelector('[data-pay-retry]');
-    if (rt) rt.addEventListener('click', () => { const [planId, period] = rt.dataset.payRetry.split('|'); openPaySheet({ planId, period, step: 2, onDone: () => { renderPayStatus(el, { onChange }); if (onChange) onChange(); } }); });
+    if (rt) rt.addEventListener('click', () => { const [planId, period] = rt.dataset.payRetry.split('|'); openPaySheet({ planId, period, step: 2, method: last.method, sender: last.sender, reference: last.reference, hint: last.reject_reason, onDone: () => { renderPayStatus(el, { onChange }); if (onChange) onChange(); } }); });
     const rs = el.querySelector('[data-pay-resume]');
     if (rs) rs.addEventListener('click', () => openPaySheet({ planId: draft.plan, period: draft.period, method: draft.method, step: 2, onDone: () => { renderPayStatus(el, { onChange }); if (onChange) onChange(); } }));
     const fg = el.querySelector('[data-pay-forget]');
@@ -177,7 +177,7 @@ export function openPaySheet(o) {
     const s = {
         planId: o.planId, period: o.period === 'annual' ? 'annual' : 'monthly',
         method: methods.some((m) => m.id === o.method) ? o.method : methods[0].id,
-        step: o.step === 2 ? 2 : 1, file: null, preview: '', sender: '', reference: '', busy: false, err: '', done: null, progress: 0
+        step: o.step === 2 ? 2 : 1, file: null, preview: '', sender: String(o.sender || ''), reference: String(o.reference || ''), hint: String(o.hint || ''), busy: false, err: '', done: null, progress: 0
     };
     const pr0 = priceFor(s.planId, s.period);
     if (!pr0.available) s.period = 'monthly';
@@ -269,6 +269,7 @@ export function openPaySheet(o) {
             const sender = s.sender || (s.method === 'vodafone_cash' ? (s.defaultPhone || '') : '');
             box.innerHTML = `${head('أكّد التحويل')}${stepper()}
                 <p class="pay-muted" style="margin-top:0">${esc(plan ? plan.name : '')} · ${money(pr.price)} بـ${esc(m.name)}${methods.length > 1 ? ` · <button type="button" class="pay-link" data-back>غيّر</button>` : ''}</p>
+                ${s.hint ? `<p class="pay-hint" role="note">${icon('info', { size: 16 })}<span>${esc(s.hint)}</span></p>` : ''}
                 <label class="pay-field"><span class="pay-lbl">${esc(m.senderLabel)}</span>
                     <input class="pay-in" id="pay-sender" type="${m.senderMode === 'tel' ? 'tel' : 'text'}" inputmode="${m.senderMode === 'tel' ? 'tel' : 'text'}" autocomplete="${m.senderMode === 'tel' ? 'tel' : 'off'}" dir="ltr" maxlength="60" placeholder="${esc(m.senderPh)}" value="${esc(sender)}"></label>
                 <label class="pay-field"><span class="pay-lbl">رقم العملية <small>(اختياري، بيسرّع التفعيل)</small></span>
