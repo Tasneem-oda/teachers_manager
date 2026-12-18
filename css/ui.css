@@ -276,3 +276,9 @@ html.tm-starter #ql-income { position: relative; }
 /* v47: سطر المواد */
 .subj-note { margin: 0 0 .8rem; font-size: .84rem; color: var(--text-secondary); }
 .subj-note a { color: var(--primary); font-weight: 700; }
+
+/* v107: على الشاشات الصغيرة زرار المساعد العايم (على الشمال) كان بيغطي نص الكروت الفاضية ولينكها
+   ← مسافة على جنب الزرار في الرسايل الفاضية بس (المحتوى العادي بيتحرك تحته وهو بيعمل scroll) */
+@media (max-width: 400px) {
+    .card .empty-state { padding-inline-end: 3.4rem; }
+}

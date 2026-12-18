@@ -185,6 +185,7 @@ input:focus, textarea:focus, select:focus {
     display: flex; align-items: center; gap: 0.75rem;
     color: var(--sidebar-text-muted); text-decoration: none;
     padding: 0.6rem 0.9rem; border-radius: 10px; font-weight: 600; font-size: 0.88rem; transition: 0.15s;
+    min-height: 44px; box-sizing: border-box;
 }
 .sidebar-footer a:hover { background: var(--sidebar-bg-hover); color: #fff; }
 .sidebar-footer a .icon { width: 20px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
@@ -469,7 +470,7 @@ svg.i { flex-shrink: 0; vertical-align: -3px; }
 /* Notification bell */
 .bell-btn {
     position: relative; display: flex; align-items: center; justify-content: center;
-    width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border);
+    width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--border);
     background: var(--bg-secondary); color: var(--text-secondary); cursor: pointer;
 }
 .bell-btn:hover { background: var(--bg-muted); color: var(--primary); }
@@ -496,7 +497,7 @@ svg.i { flex-shrink: 0; vertical-align: -3px; }
 span.close-modal, button.close-modal:not(.btn) {
     float: left; color: var(--text-secondary); font-size: 1.4rem; line-height: 1;
     display: inline-flex; align-items: center; justify-content: center;
-    width: 40px; height: 40px; border-radius: 10px;
+    width: 44px; height: 44px; border-radius: 10px;
     border: 0; background: transparent; padding: 0; margin: 0; font-family: inherit; cursor: pointer;
 }
 span.close-modal:hover, button.close-modal:not(.btn):hover { background: var(--bg-muted); color: var(--text-primary); }
@@ -557,7 +558,7 @@ button { font-family: inherit; }
 .sapp-item-meta { font-size: 0.8rem; color: var(--text-secondary); }
 .sapp-item-actions { display: flex; gap: 0.4rem; flex-shrink: 0; }
 .sapp-icon-btn {
-    width: 40px; height: 40px; border-radius: 8px; border: 1px solid var(--secondary-btn-border);
+    width: 44px; height: 44px; border-radius: 8px; border: 1px solid var(--secondary-btn-border);
     background: var(--card-bg); color: var(--text-secondary); cursor: pointer;
     display: flex; align-items: center; justify-content: center;
 }
@@ -650,7 +651,7 @@ button { font-family: inherit; }
 .bell-btn.header-contact { width: auto; padding: 0 0.75rem; gap: 0.35rem; color: #1E6B34; background: #E8F6EC; border-color: #BFE3C9; font: inherit; font-size: 0.82rem; font-weight: 800; }
 .bell-btn.header-contact:hover { background: #D7F0DF; }
 .sidebar-footer .sidebar-contact { color: #A8EBB3; font-weight: 700; }
-@media (max-width: 380px) { .bell-btn.header-contact span { display: none; } .bell-btn.header-contact { width: 40px; padding: 0; } }
+@media (max-width: 380px) { .bell-btn.header-contact span { display: none; } .bell-btn.header-contact { width: 44px; padding: 0; } }
 /* v34: شهور الاشتراك الشهري في كارت الدفع */
 .bill-months { display: flex; flex-wrap: wrap; gap: .3rem; margin: .5rem 0 .2rem; }
 .bill-month { font-size: .72rem; font-weight: 700; padding: .2rem .55rem; border-radius: 999px; background: #F3EEF8; color: var(--text-secondary); }
@@ -663,11 +664,11 @@ a.header-help { text-decoration: none; }
 @media (display-mode: standalone) { .header-install { display: none !important; } }
 @media (max-width: 480px) {
     .header-install span, .header-contact span { display: none; }
-    .header-install, .header-contact { width: 40px; padding: 0; justify-content: center; }
+    .header-install, .header-contact { width: 44px; padding: 0; justify-content: center; }
     a.header-help { display: none; }
 }
 .lesson-status-badge { font-size: 0.78rem; }
-.lesson-item .btn-start, .lesson-item .lesson-actions .btn { min-height: 40px; }
+.lesson-item .btn-start, .lesson-item .lesson-actions .btn { min-height: 44px; }
 @media (max-width: 300px) {
     .top-header .greeting p { display: none; }
     .top-header .greeting :is(h1,h2,.tm-h-title) { font-size: .95rem; }
@@ -709,7 +710,7 @@ a.header-help { text-decoration: none; }
 }
 
 /* v97: كل زراير «المساعد الذكي» في البرنامج بنفس الشكل واللون (البومة + بنفسجي المساعد) */
-.tm-ai-btn{display:inline-flex!important;align-items:center;justify-content:center;gap:.4rem;min-height:40px;padding:0 .95rem 0 .3rem!important;border:0!important;border-radius:999px!important;background:linear-gradient(135deg,#6C3FC5,#9B5DE5)!important;color:#fff!important;font:inherit;font-weight:800!important;font-size:.88rem!important;line-height:1.2;box-shadow:0 6px 16px rgba(108,63,197,.28);cursor:pointer;text-decoration:none!important;white-space:nowrap;transition:transform .15s,filter .15s}
+.tm-ai-btn{display:inline-flex!important;align-items:center;justify-content:center;gap:.4rem;min-height:44px;padding:0 .95rem 0 .3rem!important;border:0!important;border-radius:999px!important;background:linear-gradient(135deg,#6C3FC5,#9B5DE5)!important;color:#fff!important;font:inherit;font-weight:800!important;font-size:.88rem!important;line-height:1.2;box-shadow:0 6px 16px rgba(108,63,197,.28);cursor:pointer;text-decoration:none!important;white-space:nowrap;transition:transform .15s,filter .15s}
 .tm-ai-btn:hover{filter:brightness(1.07);transform:translateY(-1px)}
 .tm-ai-btn:focus-visible{outline:3px solid #FFD166;outline-offset:2px}
 .tm-ai-btn img{width:30px!important;height:30px!important;border-radius:50%;background:#fff;object-fit:contain;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.6);margin:0!important}

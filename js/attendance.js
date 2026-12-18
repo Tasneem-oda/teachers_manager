@@ -6,15 +6,15 @@
  * لو فيه حصة جارية (lessonId) بتتحوّل هي نفسها لغياب بدل ما يتعمل صف جديد.
  */
 
-import { api } from './api.js?v=107';
-import { Formatters, ErrorHandler, firstName } from './utils.js?v=107';
-import { uuidv4 } from './utils.js?v=107';
-import { icon } from './icons.js?v=107';
-import { localDateISO, addDaysISO as addDaysFromToday } from './lesson-utils.js?v=107';
-import { whatsappUrl, parentPhone, noPhoneHint } from './billing.js?v=107';
-import { saveWithConflictCheck } from './groups-utils.js?v=107';
-import { DAY_NAMES, formatClock12, timeToMinutes } from './calendar-utils.js?v=107';
-import { timeNoteFor, teacherPlace } from './student-tz.js?v=107';
+import { api } from './api.js?v=108';
+import { Formatters, ErrorHandler, firstName } from './utils.js?v=108';
+import { uuidv4 } from './utils.js?v=108';
+import { icon } from './icons.js?v=108';
+import { localDateISO, addDaysISO as addDaysFromToday } from './lesson-utils.js?v=108';
+import { whatsappUrl, parentPhone, noPhoneHint } from './billing.js?v=108';
+import { saveWithConflictCheck } from './groups-utils.js?v=108';
+import { DAY_NAMES, formatClock12, timeToMinutes } from './calendar-utils.js?v=108';
+import { timeNoteFor, teacherPlace } from './student-tz.js?v=108';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 

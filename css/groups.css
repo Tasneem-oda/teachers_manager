@@ -4,7 +4,7 @@
 
 /* تاب الطلاب / المجموعات (فوق صفحة الطلاب وصفحة المجموعات) */
 .people-tabs { display: inline-flex; background: var(--bg-secondary); border-radius: 12px; padding: 3px; gap: 2px; margin-bottom: 1.1rem; }
-.people-tabs a { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.5rem 1.1rem; min-height: 40px; border-radius: 9px; text-decoration: none; font-weight: 700; font-size: 0.92rem; color: var(--text-secondary); }
+.people-tabs a { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.5rem 1.1rem; min-height: 44px; border-radius: 9px; text-decoration: none; font-weight: 700; font-size: 0.92rem; color: var(--text-secondary); }
 .people-tabs a.active { background: var(--card-bg); color: var(--primary); box-shadow: 0 1px 3px rgba(41, 37, 45, 0.12); }
 .people-tabs .pt-count { background: var(--bg-muted); color: var(--text-secondary); border-radius: 999px; padding: 0 0.45rem; font-size: 0.75rem; }
 
@@ -20,7 +20,7 @@
 .groups-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem; }
 .groups-head h1 { margin: 0; }
 .groups-filter { display: flex; gap: 0.4rem; margin-bottom: 1rem; flex-wrap: wrap; }
-.groups-filter button { border: 1px solid var(--secondary-btn-border); background: var(--card-bg); color: var(--text-primary); border-radius: 999px; padding: 0.4rem 0.9rem; min-height: 40px; font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+.groups-filter button { border: 1px solid var(--secondary-btn-border); background: var(--card-bg); color: var(--text-primary); border-radius: 999px; padding: 0.4rem 0.9rem; min-height: 44px; font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
 .groups-filter button.active { background: var(--primary); border-color: var(--primary); color: #fff; }
 .groups-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 1rem; }
 .groups-grid .empty-state { grid-column: 1 / -1; }
@@ -85,11 +85,11 @@
 .bill-chip.low { background: rgba(197, 154, 74, 0.2); color: var(--gold-text); }
 .bill-chip.due { background: rgba(184, 92, 92, 0.12); color: var(--danger-text); }
 .member-actions { display: flex; gap: 0.35rem; flex-shrink: 0; }
-.icon-btn { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--secondary-btn-border); background: var(--card-bg); color: var(--text-secondary); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.icon-btn { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--secondary-btn-border); background: var(--card-bg); color: var(--text-secondary); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .icon-btn:hover { background: var(--bg-secondary); color: var(--primary); }
 .icon-btn.danger:hover { color: var(--danger); border-color: var(--danger-border); background: #FBEAEA; }
 .former-members { margin-top: 0.8rem; }
-.former-members summary { cursor: pointer; color: var(--text-secondary); font-weight: 600; font-size: 0.9rem; min-height: 40px; display: flex; align-items: center; }
+.former-members summary { cursor: pointer; color: var(--text-secondary); font-weight: 600; font-size: 0.9rem; min-height: 44px; display: flex; align-items: center; }
 
 .session-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 0.85rem; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 0.55rem; text-decoration: none; color: inherit; background: var(--card-bg); }
 .session-row:hover { border-color: var(--secondary-btn-border); background: var(--bg-primary); }
@@ -108,7 +108,7 @@
 .gl-top { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
 .gl-top label { font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); display: block; margin-bottom: 0.25rem; }
 .gl-top input { margin: 0 !important; min-height: 44px; }
-.gl-cancel { display: flex !important; align-items: center; gap: 0.5rem; margin-top: 0.75rem !important; font-weight: 600 !important; color: var(--text-primary); cursor: pointer; min-height: 40px; }
+.gl-cancel { display: flex !important; align-items: center; gap: 0.5rem; margin-top: 0.75rem !important; font-weight: 600 !important; color: var(--text-primary); cursor: pointer; min-height: 44px; }
 .gl-cancel input { width: 20px; height: 20px; margin: 0; accent-color: var(--danger); }
 .gl-prev { background: #FCF7E0; border-radius: 12px; padding: 0.75rem 0.9rem; font-size: 0.9rem; line-height: 1.7; }
 .gl-prev b { display: block; font-size: 0.8rem; color: var(--gold-text); }
@@ -121,7 +121,7 @@
 .att-name { flex: 1 1 140px; min-width: 0; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 0.5rem; }
 .att-name .member-avatar { width: 34px; height: 34px; font-size: 0.9rem; }
 .att-seg { display: inline-flex; border: 1px solid var(--secondary-btn-border); border-radius: 10px; overflow: hidden; flex-shrink: 0; }
-.att-seg button { border: 0; background: var(--card-bg); color: var(--text-primary); font: inherit; font-size: 0.85rem; font-weight: 600; padding: 0.4rem 0.65rem; min-height: 40px; cursor: pointer; border-inline-start: 1px solid var(--border); }
+.att-seg button { border: 0; background: var(--card-bg); color: var(--text-primary); font: inherit; font-size: 0.85rem; font-weight: 600; padding: 0.4rem 0.65rem; min-height: 44px; cursor: pointer; border-inline-start: 1px solid var(--border); }
 .att-seg button:first-child { border-inline-start: 0; }
 .att-seg button[aria-pressed="true"][data-v="present"] { background: var(--success-text); color: #fff; }
 .att-seg button[aria-pressed="true"][data-v="absent_excused"] { background: var(--gold-text); color: #fff; }
@@ -179,7 +179,7 @@
 .gl-live.ph-soon .gl-live-main small { color: #F4D58A; }
 .gl-live.ph-over .gl-live-main small { color: #FFB4B4; }
 .gl-live.ph-over .gl-live-dot { background: #FF8A8A; animation: none; }
-.gl-live-ai { border: 0 !important; font-weight: 800; min-height: 40px; display: inline-flex; align-items: center; gap: 0.3rem; }
+.gl-live-ai { border: 0 !important; font-weight: 800; min-height: 44px; display: inline-flex; align-items: center; gap: 0.3rem; }
 .gl-live-bar { position: absolute; left: 14px; right: 14px; bottom: 5px; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
 .gl-live-bar span { display: block; height: 100%; width: 0; background: #3DDC84; transition: width 0.8s linear; }
 .gl-live.ph-soon .gl-live-bar span { background: #F4D58A; }
