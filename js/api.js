@@ -3,11 +3,11 @@
  * جميع الاتصالات بالخادم تمر من هنا
  */
 
-import { CONFIG } from './config.js?v=115';
-import { notePlanError, APIUtils, Storage } from './utils.js?v=115';
-import { getFreshSession } from './session.js?v=115';
-import { Resume, affectedBySleep, waitAfterResume } from './resume.js?v=115';
-import { currentSyncVersion, syncTrusted } from './realtime-sync.js?v=115';
+import { CONFIG } from './config.js?v=116';
+import { notePlanError, APIUtils, Storage } from './utils.js?v=116';
+import { getFreshSession } from './session.js?v=116';
+import { Resume, affectedBySleep, waitAfterResume } from './resume.js?v=116';
+import { currentSyncVersion, syncTrusted } from './realtime-sync.js?v=116';
 
 /**
  * دالة أساسية لكل الطلبات
@@ -166,7 +166,7 @@ async function apiCallOnce(endpoint, method = 'GET', body = null, options = {}) 
         const quiet = isQuiet(body);   // v32/v33: مش تغيير بيانات
         if (method !== 'GET' && !isRead && !quiet && !/track-events|notifications|ai-chat|assistant|ask-sources|prepare-lesson|owner-/i.test(endpoint)) {
             ReadCache.clear();
-            import('./auto-refresh.js?v=115').then((m) => m.announceChange(endpoint)).catch(() => { /* تجاهل */ });
+            import('./auto-refresh.js?v=116').then((m) => m.announceChange(endpoint)).catch(() => { /* تجاهل */ });
         }
         return data;
 
@@ -182,10 +182,16 @@ async function apiCallOnce(endpoint, method = 'GET', body = null, options = {}) 
             if (isRead || fastFail) { error.__resumeRetry = true; throw error; }
         }
 
-        // 401 بعد التجديد = الجلسة خلصت فعلًا. (403 ممكن تكون قاعدة عمل، فمانخرجش المدرس بسببها)
+        // 401 بعد التجديد: (403 ممكن تكون قاعدة عمل، فمانخرجش المدرس بسببها)
+        // v116: n8n بيرد 401 كمان لو ماقدرش يوصل لـ Supabase لحظتها (DNS/بطء). فبنسأل Supabase بنفسنا:
+        // الخروج بس لو هي كمان رفضت الجلسة، غير كده مشكلة مؤقتة والمدرس يفضل داخل.
         if (error && error.status === 401 && !window.__tmGuestOk) {   // v40: صفحات بتشتغل من غير دخول (المصحف) مابتتحوّلش لصفحة الدخول
-            try { await window.supabaseClient.auth.signOut({ scope: 'local' }); } catch (e) { /* تجاهل */ }
-            window.location.href = 'login.html';
+            if (await sessionRejectedBySupabase()) {
+                try { await window.supabaseClient.auth.signOut({ scope: 'local' }); } catch (e) { /* تجاهل */ }
+                window.location.href = 'login.html';
+            } else {
+                error = { status: 503, error: { code: 'SERVER_BUSY', message: 'الخادم مقدرش يتأكد من حسابك دلوقتي. جرّب تاني كمان شوية.' } };
+            }
         }
 
         // v29.5: مفيش نت: صفحات القراءة بتعرض آخر بيانات اتحمّلت بدل رسالة خطأ
@@ -207,6 +213,15 @@ async function apiCallOnce(endpoint, method = 'GET', body = null, options = {}) 
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** v116: true بس لو Supabase نفسها رفضت التوكن (الجلسة انتهت فعلًا). نت/عطل في Supabase = false */
+async function sessionRejectedBySupabase() {
+    try {
+        const { data, error } = await window.supabaseClient.auth.getUser();
+        if (data && data.user) return false;
+        return !!error && (error.status === 401 || error.status === 403 || error.name === 'AuthSessionMissingError');
+    } catch (e) { return false; }
+}
 
 // ============================================================ v31: كاش القراءة المختوم برقم المزامنة
 // التنقل بين الصفحات (الرئيسية ← الطلاب ← الجدول) كان بيطلب نفس البيانات من n8n كل مرة.
@@ -345,7 +360,7 @@ export const Outbox = (() => {
     const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
     const write = (list) => { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* تجاهل */ } emit(); };
     const emit = () => { try { window.dispatchEvent(new CustomEvent('tm:outbox', { detail: { count: read().length } })); } catch (e) { /* تجاهل */ } };
-    const toast = (msg, ok = true) => import('./utils.js?v=115').then(({ ErrorHandler }) => (ok ? ErrorHandler.showSuccess(msg) : ErrorHandler.showError(msg, 7000))).catch(() => { /* تجاهل */ });
+    const toast = (msg, ok = true) => import('./utils.js?v=116').then(({ ErrorHandler }) => (ok ? ErrorHandler.showSuccess(msg) : ErrorHandler.showError(msg, 7000))).catch(() => { /* تجاهل */ });
     return {
         list: read,
         count: () => read().length,
@@ -399,7 +414,7 @@ let billingDueCache = null;
 let conflictAsk = null;   // سؤال واحد لكل الأيام اللي بتتحفظ مع بعض
 async function askAllowConflict(message) {
     if (conflictAsk) return conflictAsk;
-    conflictAsk = import('./utils.js?v=115').then(({ askChoice }) => askChoice({
+    conflictAsk = import('./utils.js?v=116').then(({ askChoice }) => askChoice({
         title: '⚠️ الميعاد ده فيه حصة تانية',
         message: message || 'الميعاد ده بيتعارض مع حصة تانية متسجلة. لو ده مقصود احفظ الحصتين في نفس الميعاد، وهيظهروا في الجدول بعلامة تعارض.',
         choices: [{ label: 'احفظ الحصتين في نفس الميعاد', value: 'force' }],
@@ -1448,7 +1463,7 @@ export const api = {
     // download: true أو اسم ملف → الرابط بيفرض تنزيل الملف بدل فتحه في المتصفح
     async getBookFileUrl(storagePath, { expiresIn = 3600, download = false } = {}) {
         // v35: كتاب على جوجل درايف المدرس
-        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=115'); return g.driveFileUrl(storagePath, { download: false }); }
+        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=116'); return g.driveFileUrl(storagePath, { download: false }); }
         // v30: الرابط الموقّع بيتحفظ لحد ما يقرب يخلص (فتح نفس الكتاب تاني بيبقى فوري)
         const ck = `${storagePath}|${download ? String(download) : ''}`;
         const hit = signedUrlCache.get(ck);
@@ -1465,7 +1480,7 @@ export const api = {
 
     // تحميل بايتات الملف الأصلي للعرض/إعادة الفهرسة، مع تقدّم التحميل
     async fetchBookFile(storagePath, { onProgress, signal } = {}) {
-        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=115'); return g.fetchFromDrive(storagePath, { onProgress, signal }); }
+        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=116'); return g.fetchFromDrive(storagePath, { onProgress, signal }); }
         const url = await this.getBookFileUrl(storagePath, { expiresIn: 3600 });
         let res;
         try {
@@ -1507,7 +1522,7 @@ export const api = {
     },
 
     async deleteBookFile(storagePath) {
-        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=115'); return g.deleteFromDrive(storagePath); }
+        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=116'); return g.deleteFromDrive(storagePath); }
         try { await getFreshSession(); } catch (e) { /* تجاهل */ }
         try {
             await window.supabaseClient.storage.from(CONFIG.BOOKS_SETTINGS.BUCKET).remove([storagePath]);
