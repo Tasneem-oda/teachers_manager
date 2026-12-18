@@ -2,8 +2,8 @@
  * student-tz.js — v54.2: توقيت بلد الطالب من رقم موبايله (لرسايل الواتساب اللي فيها مواعيد)
  * لو البلد فيها أكتر من توقيت (أمريكا/كندا/أستراليا) أو الرقم مش واضح ← '' (الرسالة بتفضل بتوقيت المدرس)
  */
-import { toWhatsApp, countryOfIntl } from './phone.js?v=112';
-import { COUNTRY_TZ, studentTimeNote, sourceName } from './tz.js?v=112';
+import { toWhatsApp, countryOfIntl } from './phone.js?v=113';
+import { COUNTRY_TZ, studentTimeNote, sourceName } from './tz.js?v=113';
 /** v54.3: اسم بلد المدرس («مصر» أو بلده لو برة مصر) */
 export const teacherPlace = () => sourceName();
 

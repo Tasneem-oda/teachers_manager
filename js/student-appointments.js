@@ -11,12 +11,12 @@
  * من غير أي تعديل أو إضافة على أي workflow في n8n.
  */
 
-import { api } from './api.js?v=112';
-import { ErrorHandler, Formatters, uuidv4, askChoice } from './utils.js?v=112';
-import { icon } from './icons.js?v=112';
-import { mountTimePicker, refreshTimePicker, mountDayChips, weekIndex } from './form-widgets.js?v=112';
-import { parseDate, isoDate } from './calendar-utils.js?v=112';
-import { setFieldError, clearFieldError, focusField } from './field-errors.js?v=112';
+import { api } from './api.js?v=113';
+import { ErrorHandler, Formatters, uuidv4, askChoice } from './utils.js?v=113';
+import { icon } from './icons.js?v=113';
+import { mountTimePicker, refreshTimePicker, mountDayChips, weekIndex } from './form-widgets.js?v=113';
+import { parseDate, isoDate } from './calendar-utils.js?v=113';
+import { setFieldError, clearFieldError, focusField } from './field-errors.js?v=113';
 
 const DAY_NAMES = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const RECURRENCE_LABELS = { weekly: 'أسبوعيًا', daily: 'يوميًا', monthly: 'شهريًا', none: 'مرة واحدة' };
@@ -168,7 +168,7 @@ function injectMarkup() {
 
     document.getElementById('sapp-add-btn').addEventListener('click', () => openAddForm());
     document.getElementById('sapp-free-btn').addEventListener('click', async () => {
-        const m = await import('./free-slots.js?v=112');
+        const m = await import('./free-slots.js?v=113');
         m.openFreeSlots({ name: currentStudentName, phone: window.__tmStudentPhone || '' });
     });
     document.getElementById('sapp-recurrence').addEventListener('change', updateRecurrenceFields);
