@@ -37,7 +37,6 @@ export const CONFIG = {
         // عرض نوفمبر وديسمبر 2026: بيختفي لوحده بعد UNTIL والأسعار بترجع عادية
         OFFER: {
             UNTIL: '2026-12-31',
-            UNTIL_LABEL: '31 ديسمبر 2026',
             TITLE: 'عرض ديسمبر',
             PRO_MONTHLY: 99,          // الاحترافية بسعر البداية…
             PRO_MONTHLY_MONTHS: 12,   // …لمدة 12 شهر

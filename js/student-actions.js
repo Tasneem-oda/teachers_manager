@@ -1,10 +1,10 @@
 /**
  * student-actions.js — v28: حذف الطالب وشيله من مجموعة (مشترك بين صفحة الطلاب وملف الطالب)
  */
-import { api } from './api.js?v=106';
-import { ErrorHandler, askChoice } from './utils.js?v=106';
-import { groupTitle } from './groups-utils.js?v=106';
-import { isAcademyStudentCached } from './academy-student.js?v=106';
+import { api } from './api.js?v=107';
+import { ErrorHandler, askChoice, firstName } from './utils.js?v=107';
+import { groupTitle } from './groups-utils.js?v=107';
+import { isAcademyStudentCached } from './academy-student.js?v=107';
 
 /**
  * تأكيد واضح قبل الحذف (بيقول هيتمسح إيه بالظبط) وبعدين الحذف.
@@ -30,7 +30,7 @@ export async function confirmDeleteStudent(student) {
         message: `هيتمسح معاه:\n• كل حصصه وغيابه وملاحظاته.\n• مواعيده الثابتة.\n• مدفوعاته ورصيد الباقة.${groupLine}\n\nالحذف مالوش رجوع.${canArchive ? '\n\n💡 الطالب خلّص معاك؟ أرشفه بدل الحذف: بيختفي من القوائم والجدول، وحصصه وتقاريره بتفضل محفوظة لو رجع.' : ''}`,
         choices: [
             ...(canArchive ? [{ label: 'أرشفه بدل الحذف', value: 'archive' }] : []),
-            { label: `احذف ${name.split(' ')[0]} نهائيًا`, value: 'yes', danger: true }
+            { label: `احذف ${firstName(name)} نهائيًا`, value: 'yes', danger: true }
         ],
         cancelLabel: 'رجوع'
     });
@@ -53,7 +53,7 @@ export async function confirmDeleteStudent(student) {
  * @returns {Promise<boolean>}
  */
 export async function confirmRemoveFromGroup(student, group) {
-    const sName = String((student && student.name) || 'الطالب').split(' ')[0];
+    const sName = firstName((student && student.name) || 'الطالب');
     const gName = groupTitle(group.name || group.group_name || '');
     const pick = await askChoice({
         title: `شيل ${sName} من ${gName}؟`,
@@ -81,7 +81,7 @@ const STATUS_DONE = {
  * @returns {Promise<boolean>}
  */
 export async function setStudentStatus(student, status) {
-    const name = String((student && student.name) || 'الطالب').split(' ')[0];
+    const name = firstName((student && student.name) || 'الطالب');
     try {
         await api.updateStudentInfo(student.id, { status });
         try { api.clearBillingDueCache && api.clearBillingDueCache(); } catch (e) { /* تجاهل */ }

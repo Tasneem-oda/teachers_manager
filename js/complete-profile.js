@@ -1,8 +1,8 @@
 /**
  * complete-profile.js — v29: بعد أول دخول بجوجل: سؤالين بس (بتدرّس إيه + رقم واتساب) بدل فورم التسجيل كله
  */
-import { api } from './api.js?v=106';
-import { Storage, ErrorHandler, toLatinDigits, Formatters } from './utils.js?v=106';
+import { api } from './api.js?v=107';
+import { Storage, ErrorHandler, toLatinDigits, Formatters, firstName } from './utils.js?v=107';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 const SUBJECTS = [['quran', 'القرآن الكريم'], ['english', 'اللغة الإنجليزية'], ['arabic', 'اللغة العربية'], ['math', 'الرياضيات'],
@@ -31,7 +31,7 @@ export function maybeCompleteProfile(profile, session, onDone) {
     const key = 'tm_cp_done_' + user.id;
     try { if (localStorage.getItem(key) === '1' && !welcome) return false; } catch (e) { /* تجاهل */ }
 
-    const first = String(profile.name || '').trim().split(/\s+/)[0];
+    const first = firstName(profile.name || '');
     const m = document.createElement('div');
     m.className = 'modal active bill-modal cp-modal';
     m.innerHTML = `<div class="modal-content" role="dialog" aria-modal="true" aria-label="كمّل بياناتك">

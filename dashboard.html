@@ -17,9 +17,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=106">
-    <link rel="stylesheet" href="css/lessons.css?v=106">
-    <link rel="stylesheet" href="css/groups.css?v=106">
+    <link rel="stylesheet" href="css/style.css?v=107">
+    <link rel="stylesheet" href="css/lessons.css?v=107">
+    <link rel="stylesheet" href="css/groups.css?v=107">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -79,8 +79,8 @@
         body.tm-dash-nolesson #due-root, body.tm-dash-nolesson #income-root, body.tm-dash-nolesson #test-card,
         body.tm-dash-nolesson .dashboard-grid > :not(:first-child) { display: none !important; }
     </style>
-    <link rel="stylesheet" href="css/v29.css?v=106">
-    <link rel="stylesheet" href="css/ui.css?v=106">
+    <link rel="stylesheet" href="css/v29.css?v=107">
+    <link rel="stylesheet" href="css/ui.css?v=107">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -164,7 +164,7 @@
                             <a href="games.html" class="quick-link-btn"><span class="icon" id="ic-ql-games"></span> ألعاب الحصة</a>
                             <a href="mushaf.html" class="quick-link-btn" data-subj="quran"><span class="icon" id="ic-ql-mushaf"></span> المصحف</a>
                             <a href="learn.html" class="quick-link-btn"><span class="icon" id="ic-ql-learn"></span> الشروحات</a>
-                            <a href="#" class="quick-link-btn" id="ql-income"><span class="icon" id="ic-ql-income"></span> فلوس الشهر</a>
+                            <a href="dashboard.html?income=1" class="quick-link-btn" id="ql-income"><span class="icon" id="ic-ql-income"></span> فلوس الشهر</a>
                             <a href="students.html" class="quick-link-btn"><span class="icon" id="ic-ql-notes"></span> ملاحظات الطلاب</a>
                             <a href="subscription.html" class="quick-link-btn"><span class="icon" id="ic-ql-sub"></span> الاشتراك</a>
                             <a href="settings.html" class="quick-link-btn"><span class="icon" id="ic-ql-settings"></span> الإعدادات</a>
@@ -204,34 +204,34 @@
     <div id="success-toast" style="display:none;"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=106"></script>
+    <script type="module" src="js/config.js?v=107"></script>
     <script type="module">
-        import { normalizeLink, installMeetLinks } from './js/meet-link.js?v=106';
-        import { Auth } from './js/auth.js?v=106';
-        import { api } from './js/api.js?v=106';
-        import { isTrial, trialState, trialDate, bindTrialActions } from './js/trial.js?v=106';
-        import { ErrorHandler, Formatters, TimeUtils } from './js/utils.js?v=106';
-        import { renderSidebar, renderTopHeader, renderTrialBanner } from './js/sidebar.js?v=106';
-        import { icon } from './js/icons.js?v=106';
-        import { renderOnboarding, onboardingCollapsed } from './js/onboarding.js?v=106';
-        import { openAttendanceModal } from './js/attendance.js?v=106';
-        import { ATTENDANCE } from './js/lesson-utils.js?v=106';
-        import { computeBilling, openReminder, lessonsText, buildReminder, parentPhone, openBulkReminders } from './js/billing.js?v=106';
-        import { showTips } from './js/tips.js?v=106';
-        import { renderIncomeCard, openIncomeModal } from './js/income.js?v=106';
-        import { eventItem, itemsOn, formatRange, EVENT_COLORS } from './js/calendar-utils.js?v=106';
-        import { LiveLesson, notifyLiveLessonChanged } from './js/live-lesson.js?v=106';
-        import { mountReminderSetupCard } from './js/reminder-settings.js?v=106';
-        import { requestPermission } from './js/notifications.js?v=106';
-        import { groupTitle, groupColorClass, membersText, monthLabel } from './js/groups-utils.js?v=106';
-        import { searchFeatures, featureHtml, runFeatureAction, ensureSearchCss, normAr } from './js/feature-search.js?v=106';
-        import { whatsappUrl } from './js/billing.js?v=106';
-        import { once, dayAfterFirstLesson, ensureLessonFlag } from './js/guide.js?v=106';
+        import { normalizeLink, installMeetLinks } from './js/meet-link.js?v=107';
+        import { Auth } from './js/auth.js?v=107';
+        import { api } from './js/api.js?v=107';
+        import { isTrial, trialState, trialDate, bindTrialActions } from './js/trial.js?v=107';
+        import { ErrorHandler, Formatters, TimeUtils, firstName } from './js/utils.js?v=107';
+        import { renderSidebar, renderTopHeader, renderTrialBanner } from './js/sidebar.js?v=107';
+        import { icon } from './js/icons.js?v=107';
+        import { renderOnboarding, onboardingCollapsed } from './js/onboarding.js?v=107';
+        import { openAttendanceModal } from './js/attendance.js?v=107';
+        import { ATTENDANCE } from './js/lesson-utils.js?v=107';
+        import { computeBilling, openReminder, lessonsText, buildReminder, parentPhone, openBulkReminders } from './js/billing.js?v=107';
+        import { showTips } from './js/tips.js?v=107';
+        import { renderIncomeCard, openIncomeModal } from './js/income.js?v=107';
+        import { eventItem, itemsOn, formatRange, EVENT_COLORS } from './js/calendar-utils.js?v=107';
+        import { LiveLesson, notifyLiveLessonChanged } from './js/live-lesson.js?v=107';
+        import { mountReminderSetupCard } from './js/reminder-settings.js?v=107';
+        import { requestPermission } from './js/notifications.js?v=107';
+        import { groupTitle, groupColorClass, membersText, monthLabel } from './js/groups-utils.js?v=107';
+        import { searchFeatures, featureHtml, runFeatureAction, ensureSearchCss, normAr } from './js/feature-search.js?v=107';
+        import { whatsappUrl } from './js/billing.js?v=107';
+        import { once, dayAfterFirstLesson, ensureLessonFlag } from './js/guide.js?v=107';
 
         renderSidebar('dashboard');
         installMeetLinks();   // v52: «ابدأ الحصة» للمجموعة بيفتح رابطها
         // v47: كارت اختبار الشهر + مزامنة التفضيلات (المواد/المواعيد/التذكير)
-        import('./js/monthly-test.js?v=106').then((mt) => { mt.mountTestCard(document.getElementById('test-card')); if (new URLSearchParams(location.search).get('test') === '1') setTimeout(() => mt.openMonthlyTest(), 500); import('./js/prefs.js?v=106').then((p) => p.getPrefs()).catch(() => {}); }).catch(() => {});
+        import('./js/monthly-test.js?v=107').then((mt) => { mt.mountTestCard(document.getElementById('test-card')); if (new URLSearchParams(location.search).get('test') === '1') setTimeout(() => mt.openMonthlyTest(), 500); import('./js/prefs.js?v=107').then((p) => p.getPrefs()).catch(() => {}); }).catch(() => {});
 
         // بيانات آخر تحميل للوحة التحكم - نحتفظ بيها هنا عشان زرار
         // "فتح المساعد الذكي" يقدر يقرر يوديك على شات حصة النهاردة مباشرة
@@ -444,7 +444,9 @@
             groups = groups || [];
             if (lessons.length === 0 && groups.length === 0) {
                 const studentsCount = (dashboardData && dashboardData.studentsCount) || 0;
-                const schedCount = ((dashboardData && dashboardData.schedules) || []).length;
+                // v106: عدد المواعيد من حالة البداية (أدق) ولو مش موجودة من بيانات الرئيسية
+                const obSt = window.__tmObStatus;
+                const schedCount = obSt && obSt.schedules != null ? Number(obSt.schedules) || 0 : ((dashboardData && dashboardData.schedules) || []).length;
                 container.innerHTML = studentsCount === 0
                     ? '<div class="empty-state">حصص كل يوم هتظهر هنا تلقائيًا بعد ما تضيف طلابك وتحدد مواعيدهم.<br><a href="students.html?action=add&onboarding=1">أضف أول طالب</a></div>'
                     : schedCount === 0
@@ -651,7 +653,7 @@
 
                 renderTopHeader({
                     pageName: 'لوحة التحكم',
-                    title: `${greeting()} يا ${Formatters.escapeHtml((data.teacher?.name || '').split(' ')[0] || '')} 🌸`,
+                    title: `${greeting()} يا ${Formatters.escapeHtml(firstName(data.teacher?.name || '') || '')} 🌸`,
                     subtitle: dateStr()
                 });
                 renderStats(data);
@@ -694,11 +696,12 @@
                 root,
                 dashboardData,
                 onLayoutChange: () => { refreshOnboarding().catch(() => { /* تجاهل */ }); },
-                teacherName: ((dashboardData && dashboardData.teacher && dashboardData.teacher.name) || '').split(' ')[0]
+                teacherName: firstName((dashboardData && dashboardData.teacher && dashboardData.teacher.name) || '')
             });
             // أثناء الدليل: كارت مجموعة واتساب بيستخبى مؤقتًا عشان التركيز يبقى على الخطوات
             const wa = document.querySelector('.wa-community');
             if (wa) wa.classList.toggle('ob-dimmed', !!(res && res.active));
+            document.body.dataset.obReady = '1';   // v106: بانر التثبيت بيستنى لحد هنا (js/pwa-install.js)
 
             // الفترة التجريبية بتتكلم عن اللي المعلم عمله مش العدّ التنازلي بس
             const st = res && res.status;
@@ -707,7 +710,9 @@
             const studentsN = st ? Number(st.students) || 0 : 0;
             if (st) setDashStage(studentsN, lessonsN);
             if (lessonsN > 0) {
-                renderTrialBanner('trial-banner-root', { progress: `سجّلت ${lessonsText(lessonsN)} لـ ${studentsText(studentsN)} — كمّل عليها!` });
+                // v106: الجملة بتعدّ الحصص والطلاب كل واحد لوحده («سجّلت حصة واحدة لـ طالبين» كانت غلط)
+                const did = lessonsN === 1 ? 'سجّلت أول حصة' : `سجّلت ${lessonsText(lessonsN)}`;
+                renderTrialBanner('trial-banner-root', { progress: `${did}، وعندك ${studentsText(studentsN)} — كمّل عليها!` });
             }
 
             // v36: رسالة إرشاد واحدة بس في المرة: الخطوات ← الاحتفال ← المساعد الذكي ← التذكير ← مجتمع واتساب ← التلميحات
@@ -863,16 +868,16 @@
         }
         window.addEventListener('tm:schedules-changed', () => { loadDashboard(); });
         // v29.8: لو اتسجّلت حصة من جهاز تاني (أو المدرس رجع للبرنامج) الرئيسية تتحدّث لوحدها
-        import('./js/auto-refresh.js?v=106').then((m) => m.onAppResume(() => loadDashboard())).catch(() => { /* تجاهل */ });
+        import('./js/auto-refresh.js?v=107').then((m) => m.onAppResume(() => loadDashboard())).catch(() => { /* تجاهل */ });
 
         (async () => {
             const authInfo = await Auth.requireAuth();
             if (!authInfo) return;
             // v29: أول دخول بحساب جوجل: سؤال المادة + الموبايل
-            try { const { maybeCompleteProfile } = await import('./js/complete-profile.js?v=106'); maybeCompleteProfile(authInfo.profile, authInfo.session); } catch (e) { /* تجاهل */ }
+            try { const { maybeCompleteProfile } = await import('./js/complete-profile.js?v=107'); maybeCompleteProfile(authInfo.profile, authInfo.session); } catch (e) { /* تجاهل */ }
             await loadDashboard();
         })();
     </script>
-    <script src="js/pwa-install.js?v=106" defer></script>
+    <script src="js/pwa-install.js?v=107" defer></script>
 </body>
 </html>

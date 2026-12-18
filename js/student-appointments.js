@@ -11,11 +11,12 @@
  * من غير أي تعديل أو إضافة على أي workflow في n8n.
  */
 
-import { api } from './api.js?v=106';
-import { ErrorHandler, Formatters, uuidv4, askChoice } from './utils.js?v=106';
-import { icon } from './icons.js?v=106';
-import { mountTimePicker, refreshTimePicker, mountDayChips, weekIndex } from './form-widgets.js?v=106';
-import { parseDate, isoDate } from './calendar-utils.js?v=106';
+import { api } from './api.js?v=107';
+import { ErrorHandler, Formatters, uuidv4, askChoice } from './utils.js?v=107';
+import { icon } from './icons.js?v=107';
+import { mountTimePicker, refreshTimePicker, mountDayChips, weekIndex } from './form-widgets.js?v=107';
+import { parseDate, isoDate } from './calendar-utils.js?v=107';
+import { setFieldError, clearFieldError, focusField } from './field-errors.js?v=107';
 
 const DAY_NAMES = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const RECURRENCE_LABELS = { weekly: 'أسبوعيًا', daily: 'يوميًا', monthly: 'شهريًا', none: 'مرة واحدة' };
@@ -167,7 +168,7 @@ function injectMarkup() {
 
     document.getElementById('sapp-add-btn').addEventListener('click', () => openAddForm());
     document.getElementById('sapp-free-btn').addEventListener('click', async () => {
-        const m = await import('./free-slots.js?v=106');
+        const m = await import('./free-slots.js?v=107');
         m.openFreeSlots({ name: currentStudentName, phone: window.__tmStudentPhone || '' });
     });
     document.getElementById('sapp-recurrence').addEventListener('change', updateRecurrenceFields);
@@ -270,13 +271,19 @@ async function handleFormSubmit(e) {
     const saveBtn = document.getElementById('sapp-save-btn');
     const days = dayChips.get();
 
-    if (!startTime) { ErrorHandler.showError('اختار وقت الحصة'); return; }
+    // v106: الخطأ تحت الخانة نفسها بدل رسالة طايرة (js/field-errors.js)
+    const timeEl = document.getElementById('sapp-time');
+    const daysEl = document.getElementById('sapp-days');
+    const dateEl = document.getElementById('sapp-date');
+    [timeEl, daysEl, dateEl].forEach(clearFieldError);
+    const fieldErr = (el, msg, after) => { setFieldError(el, msg, after ? { after } : {}); focusField(el); };
+    if (!startTime) { fieldErr(timeEl, 'اختار وقت الحصة', timeEl.closest('.form-group').lastElementChild); return; }
     if ((recurrenceType === 'weekly' || (recurrenceType === 'daily' && id)) && days.length === 0) {
-        ErrorHandler.showError('اختار يوم واحد على الأقل');
+        fieldErr(daysEl, 'اختار يوم واحد على الأقل');
         return;
     }
     if ((recurrenceType === 'monthly' || recurrenceType === 'none') && !dateValue) {
-        ErrorHandler.showError('اختار التاريخ');
+        fieldErr(dateEl, 'اختار التاريخ');
         return;
     }
 

@@ -11,12 +11,12 @@
  *  وأي أمر للتطبيق بيتكتب فيه (ضيف طالب/دفعة/مين مادفعش/جدولي…) بيتنفذ هنا (runInline).
  *  وبره الحصة: الطلبات التعليمية لطالب معيّن (أسئلة/تحضير/شرح) بتروح لمساعد الطالب بذاكرته (delegate).
  */
-import { api } from './api.js?v=106';
-import { CONFIG } from './config.js?v=106';
-import { icon } from './icons.js?v=106';
-import { ErrorHandler, uuidv4 } from './utils.js?v=106';
-import { track } from './track.js?v=106';
-import { isAcademyStudentCached } from './academy-student.js?v=106';
+import { api } from './api.js?v=107';
+import { CONFIG } from './config.js?v=107';
+import { icon } from './icons.js?v=107';
+import { ErrorHandler, uuidv4, firstName } from './utils.js?v=107';
+import { track } from './track.js?v=107';
+import { isAcademyStudentCached } from './academy-student.js?v=107';
 
 const MAX_REC_MS = 60000;
 const HISTORY_KEY = 'tm_copilot_hist_v1';
@@ -350,7 +350,7 @@ async function render(r) {
         if (r.page && r.page !== 'none') navButton(r.page);
         if (r.student && r.student.id && !state.inline) {
             const st = r.student;
-            chips([`افتح صفحة ${String(st.name).split(' ')[0]} ←`, '🧠 إيه مستواه ونقط ضعفه؟'], (t, c) => {
+            chips([`افتح صفحة ${firstName(st.name)} ←`, '🧠 إيه مستواه ونقط ضعفه؟'], (t, c) => {
                 if (t.startsWith('افتح')) { location.href = `student.html?id=${encodeURIComponent(st.id)}`; return; }
                 c.remove();
                 delegate({ student: st, message: `إيه مستوى ${st.name} ونقط ضعفه حسب آخر الحصص؟ واقترح أركّز على إيه.` }, true);
@@ -368,7 +368,7 @@ async function render(r) {
         addMsg(r.text || 'حصلت مشكلة، جرّب تاني.', 'err');
         if (r.code === 'PLAN_LIMIT_COPILOT' || r.code === 'COPILOT_DAILY') {
             const b = chips(['شوف الباقات 👑'], () => {
-                import('./plan.js?v=106').then((m) => m.openUpgrade({ code: 'PLAN_LIMIT_COPILOT', message: r.text })).catch(() => { location.href = 'subscription.html'; });
+                import('./plan.js?v=107').then((m) => m.openUpgrade({ code: 'PLAN_LIMIT_COPILOT', message: r.text })).catch(() => { location.href = 'subscription.html'; });
             });
             if (r.code === 'COPILOT_DAILY') b.remove();
         }
@@ -412,7 +412,7 @@ function navButton(key) {
     chips([`افتح ${label} ←`], () => go(key));
 }
 function go(key) {
-    if (key === 'income') { import('./income.js?v=106').then((m) => { closeCopilot(); m.openIncomeModal(new Date().getDate() <= 5 ? -1 : 0); }).catch(() => { location.href = 'dashboard.html'; }); return; }
+    if (key === 'income') { import('./income.js?v=107').then((m) => { closeCopilot(); m.openIncomeModal(new Date().getDate() <= 5 ? -1 : 0); }).catch(() => { location.href = 'dashboard.html'; }); return; }
     const url = PAGES[key];
     if (url) location.href = url;
 }
@@ -459,7 +459,7 @@ export async function runInline(text, { container, scroller, classes } = {}) {
 async function clientQuery(r) {
     const typing = addNode(el('<div class="cp-typing"><i></i><i></i><i></i></div>'));
     try {
-        const [{ computeBilling, buildReminder, parentPhone, openBulkReminders, openReminder }, due] = await Promise.all([import('./billing.js?v=106'), api.getBillingDue()]);
+        const [{ computeBilling, buildReminder, parentPhone, openBulkReminders, openReminder }, due] = await Promise.all([import('./billing.js?v=107'), api.getBillingDue()]);
         typing.remove();
         const list = ((due && due.students) || []).map((s) => ({
             student: { id: s.id, name: s.name, phone: s.phone, guardian_name: s.guardian_name, guardian_phone: s.guardian_phone, report_to: s.report_to },
@@ -525,7 +525,7 @@ const fmtDate = (iso) => { const [y, m, d] = String(iso || '').split('-').map(Nu
 const clearMoney = () => { try { sessionStorage.removeItem('tm_income_cache_v1'); api.clearBillingDueCache(); } catch (e) { /* تجاهل */ } };
 const changed = (what) => { try { window.dispatchEvent(new CustomEvent('tm:copilot-changed', { detail: { what } })); } catch (e) { /* تجاهل */ } };
 const gtm = (event, data = {}) => { try { (window.dataLayer = window.dataLayer || []).push({ event, ...data, via: 'copilot' }); } catch (e) { /* تجاهل */ } };
-const stuLink = (st) => ({ label: `افتح صفحة ${String(st.name || '').split(' ')[0]} ←`, go: () => { location.href = `student.html?id=${encodeURIComponent(st.id)}`; } });
+const stuLink = (st) => ({ label: `افتح صفحة ${firstName(st.name || '')} ←`, go: () => { location.href = `student.html?id=${encodeURIComponent(st.id)}`; } });
 
 /** كارت النتيجة: ✓ اللي اتعمل + «تراجع» + روابط */
 function resultCard(title, lines, { undo = null, links = [], warn = '' } = {}) {
@@ -713,7 +713,7 @@ const EXEC = {
             }
         }
         if (!occ) occ = ymd(new Date());
-        const { saveWithConflictCheck } = await import('./groups-utils.js?v=106');
+        const { saveWithConflictCheck } = await import('./groups-utils.js?v=107');
         const res = await saveWithConflictCheck((force) => api.postponeLesson({ student_id: r.student.id, schedule_id: row ? row.id : undefined, occ_date: occ, occ_time: row ? sch2(row.start_time) : undefined, new_date: r.new_date, new_time: r.new_time, mode: 'once', note: r.note || '', force }));
         if (!res) { addMsg('تمام، ماأجّلتش 👍'); return; }
         if (res.invalid) throw { error: { message: 'مقدرتش ألاقي الحصة دي في الجدول. قولّي يومها بالظبط.' } };
@@ -793,7 +793,7 @@ const EXEC = {
     async record_payment(r) {
         const b = await billingOf(r.student.id).catch(() => ({}));
         if (!b.mode) {
-            const t = `لسه مفيش نظام دفع لـ ${r.student.name}. قولّي نظامه وسعره (مثلاً: «${r.student.name.split(' ')[0]} بالحصة بـ 150» أو «باقة 8 حصص بـ 800») وأسجّل الدفعة على طول.`;
+            const t = `لسه مفيش نظام دفع لـ ${r.student.name}. قولّي نظامه وسعره (مثلاً: «${firstName(r.student.name)} بالحصة بـ 150» أو «باقة 8 حصص بـ 800») وأسجّل الدفعة على طول.`;
             addMsg(t); pushHist('model', t);
             return;
         }
@@ -873,7 +873,7 @@ const EXEC = {
         const b = await billingOf(r.student.id).catch(() => ({}));
         if (!PKG.includes(b.mode)) {
             const t = b.mode
-                ? `${r.student.name} حسابه ${MODE_AR[b.mode]} بالفلوس، فمفيش رصيد حصص أعدّله. لو عايز تخصم فلوس قولّي «سجّل دفعة لـ ${r.student.name.split(' ')[0]} بكذا».`
+                ? `${r.student.name} حسابه ${MODE_AR[b.mode]} بالفلوس، فمفيش رصيد حصص أعدّله. لو عايز تخصم فلوس قولّي «سجّل دفعة لـ ${firstName(r.student.name)} بكذا».`
                 : `لسه مفيش نظام دفع لـ ${r.student.name}. قولّي نظامه وسعره الأول.`;
             addMsg(t); pushHist('model', t); return;
         }
@@ -914,7 +914,7 @@ const EXEC = {
     },
 
     async set_student_status(r) {
-        const { setStudentStatus } = await import('./student-actions.js?v=106');
+        const { setStudentStatus } = await import('./student-actions.js?v=107');
         const before = r.student.status || 'active';
         const ok = await setStudentStatus({ id: r.student.id, name: r.student.name }, r.status);
         if (!ok) throw { error: { message: 'ماتغيرتش الحالة' } };
@@ -975,7 +975,7 @@ const EXEC = {
         const ph = st && (st.guardian_phone || st.phone);
         const links = [];
         if (ph) {
-            const { whatsappUrl } = await import('./billing.js?v=106').catch(() => ({}));
+            const { whatsappUrl } = await import('./billing.js?v=107').catch(() => ({}));
             const wa = typeof whatsappUrl === 'function' ? whatsappUrl(ph, body) : `https://wa.me/${String(ph).replace(/\D/g, '')}?text=${encodeURIComponent(body)}`;
             links.push({ label: 'ابعته واتساب كمان 💬', go: () => { window.open(wa, '_blank', 'noopener'); } });
         }
@@ -1014,7 +1014,7 @@ function guide(r) {
 
 async function openReport(r, fields) {
     try {
-        const [{ openLessonReport }, data] = await Promise.all([import('./report.js?v=106'), api.getStudent(r.student.id)]);
+        const [{ openLessonReport }, data] = await Promise.all([import('./report.js?v=107'), api.getStudent(r.student.id)]);
         const st = (data && (data.student || data.data || data)) || { id: r.student.id, name: r.student.name };
         if (!st.name) st.name = r.student.name;
         const [y, m, d] = String(r.date).split('-').map(Number);

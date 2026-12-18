@@ -5,14 +5,14 @@
  * الحضور والغياب، مستوى الحفظ/التلاوة/المراجعة، الواجبات، اللي خلصناه، والخطة الجاية.
  */
 
-import { ErrorHandler } from './utils.js?v=106';
-import { icon } from './icons.js?v=106';
-import { lessonDay, ratingFieldLabels, ratingLabel, normalizeLesson } from './lesson-utils.js?v=106';
-import { openReportImage } from './report-image.js?v=106';
-import { whatsappUrl, recipientChooser, lessonsText, hoursText, money, noPhoneHint, phoneNeedsFix } from './billing.js?v=106';
-import { CONFIG } from './config.js?v=106';
-import { lessonSubject } from './lesson-subject.js?v=106';
-import { isAcademyStudentCached, academySettingsCached, academyStudent, openPortalOnlyNotice } from './academy-student.js?v=106';
+import { ErrorHandler, firstName } from './utils.js?v=107';
+import { icon } from './icons.js?v=107';
+import { lessonDay, ratingFieldLabels, ratingLabel, normalizeLesson } from './lesson-utils.js?v=107';
+import { openReportImage } from './report-image.js?v=107';
+import { whatsappUrl, recipientChooser, lessonsText, hoursText, money, noPhoneHint, phoneNeedsFix } from './billing.js?v=107';
+import { CONFIG } from './config.js?v=107';
+import { lessonSubject } from './lesson-subject.js?v=107';
+import { isAcademyStudentCached, academySettingsCached, academyStudent, openPortalOnlyNotice } from './academy-student.js?v=107';
 
 /** v100: طالب أكاديمية بتبعت التقارير من صفحة المتابعة بس → نافذة توضيح بدل الواتساب */
 function portalOnly(student) {
@@ -46,7 +46,7 @@ export async function studentPortalUrl(studentId) {
     const ssKey = `tm_slink_${id}`;
     try { const c = sessionStorage.getItem(ssKey); if (c) { linkMem.set(id, c); return c; } } catch (e) { /* تجاهل */ }
     const p = (async () => {
-        const [{ api }, { linkUrl }] = await Promise.all([import('./api.js?v=106'), import('./student-link.js?v=106')]);
+        const [{ api }, { linkUrl }] = await Promise.all([import('./api.js?v=107'), import('./student-link.js?v=107')]);
         const d = await api.studentPortal({ action: 'link', student_id: id });
         const tok = d && d.link;
         if (!tok || !/^[0-9a-z]{16,64}$/i.test(String(tok))) throw new Error('no link');
@@ -60,7 +60,7 @@ export async function studentPortalUrl(studentId) {
 /** سطر الرابط في التقرير */
 export function portalLine(student, url) {
     if (!url) return '';
-    const name = String((student && student.name) || '').trim().split(/\s+/)[0] || 'الطالب';
+    const name = firstName((student && student.name) || '') || 'الطالب';
     return `🔗 صفحة متابعة ${name} (الحصص والواجبات والتقارير كلها في مكان واحد):\n${url}`;
 }
 /** التقرير من غير سطر الرابط (للصورة: الرابط بيتبعت مع الصورة كنص عشان يبقى بيتضغط) */
@@ -126,7 +126,7 @@ export function buildMonthlyReport(allLessons, student, start, { note = '', sign
     const unexcused = lessons.filter((l) => l.status === 'cancelled' && l.attendance === 'absent_unexcused').length;
     const scheduled = done.length + excused + unexcused;
     const labels = ratingFieldLabels(student && student.subject);
-    const name = String((student && student.name) || '').trim().split(/\s+/)[0] || 'الطالب';
+    const name = firstName((student && student.name) || '') || 'الطالب';
 
     const lines = [`📘 تقرير شهر ${monthLabel(start)} — ${name}`];
     if (!scheduled) {
@@ -409,7 +409,7 @@ function hwLines(text) {
 export function buildLessonReport(student, f, { date = new Date(), note = '', signature = true, refCode = '', recordingUrl = '', lessonNumber = null, groupName = '', groupSessionNumber = null, prevHomework = '', billing = null, showPackage = true, portalUrl = '' } = {}) {
     const fields = f || {};
     const labels = ratingFieldLabels(student && student.subject);
-    const name = String((student && student.name) || '').trim().split(/\s+/)[0] || 'الطالب';
+    const name = firstName((student && student.name) || '') || 'الطالب';
     // v30: رقم الحصة وتاريخها كاملين (اليوم + التاريخ + السنة) في أول التقرير
     const lines = ['السلام عليكم 🌸', `📋 تقرير حصة ${name}${groupName ? ` — ${groupName}` : ''}`];
     const num = Number(lessonNumber) > 0 ? Number(lessonNumber) : null;
