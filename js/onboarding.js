@@ -11,8 +11,9 @@ import { api } from './api.js?v=114';
 import { Formatters } from './utils.js?v=114';
 import { openStudentAppointments } from './student-appointments.js?v=114';
 import { setLessonsCount } from './guide.js?v=114';
-import { requestPermission } from './notifications.js?v=114';
+import { requestPermission, pushHostSupported, PUSH_HOST_MSG } from './notifications.js?v=114';
 import { pickerSupported, pickFromDevice } from './contacts-import.js?v=114';
+import { teacherPhoneMissing, markTeacherPhoneAsked, saveTeacherPhone } from './teacher-phone.js?v=114';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 const SS = {
@@ -59,7 +60,7 @@ function installStep(e) {
         key: 'install', done,
         title: e.inApp ? 'افتح البرنامج من المتصفح وثبّته' : 'ثبّت البرنامج على الموبايل',
         sub: e.inApp ? 'إنت فاتح من جوه فيسبوك/ماسنجر: افتحه من Chrome أو Safari عشان تثبّته ويوصلك التذكير.'
-            : e.ios ? 'من Safari: زرار المشاركة ⬆︎ ← «إضافة إلى الشاشة الرئيسية». بعدها افتحه من الأيقونة.'
+            : e.ios ? 'ثبّت البرنامج الأول عشان تقدر تفعّل التنبيهات. من Safari: زرار المشاركة ⬆︎ ← «إضافة إلى الشاشة الرئيسية»، وبعدها افتحه من الأيقونة.'
             : 'هيبقى أيقونة على الشاشة تفتح بضغطة، زي أي تطبيق.',
         cta: e.inApp ? (e.ios ? 'إزاي أفتحه من Safari' : 'افتح في Chrome') : 'ثبّت البرنامج', action: 'install', later: 'بعدين'
     };
@@ -77,6 +78,10 @@ function pushStep(e) {
     const perm = notifPerm();
     const waitingInstall = !e.direct && !installed();   // آيفون: لسه مش متثبّت ← الخطوة دي بتيجي بعد التثبيت
     const skipped = LS.get(PUSH_SKIP) === '1' || Boolean(LS.get('tm_ob_push_later'));
+    // v115 (P0-4): دومين الاختبار: سطر بدل زرار «فعّل» (OneSignal بيشتغل على الدومين الرسمي بس)
+    if (!pushHostSupported() && !waitingInstall) {
+        return { key: 'push', done: perm === 'granted' || skipped, title: 'فعّل تنبيهات الحصص', sub: PUSH_HOST_MSG, cta: '', action: 'push', later: 'كمّل من غير تنبيهات' };
+    }
     return {
         key: 'push', done: perm === 'granted' || skipped || (perm === 'unsupported' && e.direct === false && installed()),
         title: perm === 'denied' ? 'التنبيهات مقفولة من المتصفح' : 'فعّل تنبيهات الحصص',
@@ -104,7 +109,8 @@ function stepsFrom(status) {
             ? { label: '📇 من جهات الاتصال', action: 'contacts' }
             : { label: 'كذا طالب مرة واحدة', href: 'students.html?action=bulk&onboarding=1' }
     };
-    const first = e.direct ? [pushStep(e), student, installStep(e)] : [student, installStep(e), pushStep(e)];
+    // v115 (P1-2): الإشعارات أول حاجة على كل الأجهزة. الآيفون محتاج يثبّت الأول عشان يقدر يفعّلها ← تثبيت ثم إشعارات ثم طالب
+    const first = e.direct ? [pushStep(e), student, installStep(e)] : [installStep(e), pushStep(e), student];
     return [
         ...first,
         {
@@ -136,7 +142,7 @@ function checklistHtml(steps) {
         <h3>الخطوة ${n} من ${steps.length} — ${esc(s.title)}</h3>
         <p>${esc(s.sub)}</p>
         <div class="ob-actions">
-            <button type="button" class="btn" data-ob-step="${idx}">${esc(s.cta)}</button>
+            ${s.cta ? `<button type="button" class="btn" data-ob-step="${idx}">${esc(s.cta)}</button>` : ''}
             ${s.alt ? (s.alt.href ? `<a class="btn btn-outline" href="${esc(s.alt.href)}">${esc(s.alt.label)}</a>`
                 : `<button type="button" class="btn btn-outline" data-ob-alt="${esc(s.alt.action)}">${esc(s.alt.label)}</button>`) : ''}
             ${s.later ? `<button type="button" class="ob-later" data-ob-skip="${esc(s.key)}">${esc(s.later)}</button>` : '<button type="button" class="ob-later" data-ob-hide>مش دلوقتي</button>'}
@@ -199,13 +205,11 @@ function celebrationHtml(status) {
     </div>`;
 }
 
-/** v107: رقم واتساب المدرس (اختياري في التسجيل) — بيتسأل مرة واحدة في رسالة الإنجاز بعد أول حصة */
-function teacherProfile() { try { return JSON.parse(localStorage.getItem('user_profile') || 'null') || {}; } catch (e) { return {}; } }
-function teacherPhoneMissing() { return !String(teacherProfile().phone || '').trim() && !LS.get('tm_ob_phone_asked'); }
+/** v107: رقم واتساب المدرس (اختياري) — لو ماتكتبش في خطوة أول طالب، بيتسأل مرة واحدة في رسالة الإنجاز (js/teacher-phone.js) */
 async function wirePhoneForm(root) {
     const form = root.querySelector('[data-ob-phone]');
     if (!form) return;
-    LS.set('tm_ob_phone_asked', '1');   // بيتسأل مرة واحدة بس، حتى لو سابه فاضي
+    markTeacherPhoneAsked();   // بيتسأل مرة واحدة بس، حتى لو سابه فاضي
     const input = form.querySelector('input');
     const ph = await import('./phone.js?v=114');
     const fe = await import('./field-errors.js?v=114');
@@ -217,10 +221,8 @@ async function wirePhoneForm(root) {
         if (!input.value.trim() || !r.ok || !r.value) { fe.setFieldError(input, 'اكتب رقم واتساب صحيح', { after: input.closest('.ph-row') || input }); input.focus(); return; }
         const btn = form.querySelector('button[type="submit"]');
         btn.disabled = true; btn.textContent = 'جاري الحفظ...';
-        const prof = teacherProfile();
         try {
-            await api.updateProfile({ name: prof.name || '', phone: r.value, teaching_type: prof.teaching_type || 'private', subject: prof.subject || LS.get('tm_teacher_subject') || '' });
-            try { localStorage.setItem('user_profile', JSON.stringify({ ...prof, phone: r.value })); sessionStorage.removeItem('tm_profile_cache_v1'); } catch (x) { /* تجاهل */ }
+            await saveTeacherPhone(r.value);
             form.innerHTML = '<p class="ob-phone-ok" role="status">✓ اتحفظ رقمك</p>';
             track('teacher_phone');
         } catch (err) {

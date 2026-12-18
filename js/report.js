@@ -301,7 +301,7 @@ export function openMonthlyReport({ student, loadLessons, completedTotal = 0 }) 
 }
 
 // ============================================================ v28: تقرير الحصة الواحدة لولي الأمر
-const HW_TEXT = { done: 'عمله ✅', partial: 'عمل جزء منه', not_done: 'ماعملهوش ❌' };
+const HW_TEXT = { done: 'عمله ✅', partial: 'عمل جزء منه', not_done: 'ماعملهوش ❌', unknown: 'مش متابع' };
 
 /** v54.1: اختيار «رابط متابعة الطالب» في نافذة التقرير (مفعّل افتراضيًا) */
 function linkToggle(student, p) {

@@ -145,6 +145,7 @@
                                         <div class="ls-rating-row"><span class="ls-rating-name" id="lbl-recitation"></span><div class="chip-group" data-field="recitation"></div></div>
                                         <div class="ls-rating-row"><span class="ls-rating-name" id="lbl-revision"></span><div class="chip-group" data-field="revision"></div></div>
                                         <div class="lh-rate-acts"><button type="button" class="lh-same" id="btn-quick-good">تقييم سريع (جيد)</button><button type="button" class="lh-same" id="btn-same-rating" hidden>↺ نفس تقييم الحصة اللي فاتت</button></div>
+                                        <p class="ls-hint" id="quick-good-hint">تقييم سريع بيملا كل المعايير بـ«جيد». تقدر تغيّر أي واحد.</p>
                                     </div>
 
                                     <div class="ls-block ls-two">
@@ -420,7 +421,9 @@
         buildChips('memorization', RATINGS);
         buildChips('recitation', RATINGS);
         buildChips('revision', RATINGS);
-        buildChips('homework_status', HOMEWORK_STATUS);
+        // v115 (P1-1): «مش متابع» اختيار رابع وافتراضي عشان الحفظ السريع مايقفش (السيرفر بيخزّنه فاضي)
+        const HW_UNKNOWN = 'unknown';
+        buildChips('homework_status', [...HOMEWORK_STATUS, { value: HW_UNKNOWN, label: 'مش متابع' }]);
 
         function getFields() {
             const f = {};
@@ -762,6 +765,7 @@
             if (last && last.homework) {
                 $('prev-hw-text').textContent = last.homework;
                 $('blk-prev-hw').hidden = false;
+                if (!chipValue('homework_status')) setChip('homework_status', HW_UNKNOWN);
             } else {
                 $('blk-prev-hw').hidden = true;
             }

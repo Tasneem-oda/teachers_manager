@@ -77,10 +77,18 @@ function loadOneSignalSdk() {
     document.head.appendChild(script);
 }
 
+/** v115 (P0-4): الإشعارات بتشتغل على الدومين الرسمي بس (OneSignal بيرفض أي دومين تاني) */
+export const PUSH_HOST_MSG = 'الإشعارات بتشتغل على الدومين الرسمي بس. جرّبها هناك.';
+export function pushHostSupported() {
+    const hosts = (CONFIG.PUSH_NOTIFICATIONS && CONFIG.PUSH_NOTIFICATIONS.OFFICIAL_HOSTS) || [];
+    return !hosts.length || hosts.includes(location.hostname);
+}
+
 /**
  * تهيئة OneSignal وربط الجهاز الحالي بمعرّف المعلم المسجّل دخوله
  */
 async function initAndLinkTeacher() {
+    if (!pushHostSupported()) return null;
     const appId = CONFIG.PUSH_NOTIFICATIONS?.ONESIGNAL_APP_ID;
     if (!appId || appId === 'REPLACE_WITH_YOUR_ONESIGNAL_APP_ID') {
         // لسه محدّش حط الـ App ID الحقيقي - منعملش حاجة عشان منطلعش أخطاء
@@ -195,12 +203,20 @@ function promptKind() {
     }
     return 'default';
 }
+const OB_WAIT_MAX = 20;
+let obWaitTries = 0;
+// كارت البداية/الاحتفال اتقفل ← نعرض البانر على طول (بعد لحظة عشان كارت الإرشاد اللي بعده يلحق يتحسب)
+window.addEventListener('tm:guide-free', () => { setTimeout(showEnablePrompt, 1200); });
 function showEnablePrompt() {
     if (document.getElementById('tm-notif-banner')) return;
     if (NO_PROMPT_PAGES.test(PAGE_NAME())) return;   // مانقاطعش الحصة نفسها
     // v53.11 (P0-1): بانر التنبيهات بعد أول حصة محفوظة بس (العلامة دي بتتكتب من عدد الحصص في قاعدة البيانات أو بعد حفظ حصة)
     // v92: التذكير لكل المدرسين (اللي إشعاراتهم واقفة يرجعوا يفعّلوها)، بس مش فوق كارت خطوات البداية (فيه خطوة الإشعارات)
-    if (document.querySelector('.ob-card')) return;
+    // v115 (P0-2): الكارت ممكن يتقفل في نفس الجلسة ← نحاول تاني كل 15 ثانية (بحد أقصى) بدل ما نستنى ريفريش
+    if (document.querySelector('.ob-card')) {
+        if (obWaitTries < OB_WAIT_MAX) { obWaitTries += 1; setTimeout(showEnablePrompt, 15000); }
+        return;
+    }
     // v106: الرئيسية لسه بتحمّل خطوات البداية ← نستنى عشان مايظهروش الاتنين مع بعض
     if (document.getElementById('onboarding-root') && document.body.dataset.obReady !== '1') { setTimeout(showEnablePrompt, 3000); return; }
     // v106: رسالة إرشاد واحدة في المرة: كارت التذكير/الإرشاد ظاهر ← نستنى
@@ -213,6 +229,7 @@ function showEnablePrompt() {
     } catch (e) { /* تجاهل */ }
     // رسالة إرشاد واحدة بس في المرة: لو فيه نافذة أو كارت خطوة ظاهر نستنى شوية
     if (document.querySelector('.modal.active, .tm-confirm, .onb-welcome, #tm-welcome, .tm-sheet')) { setTimeout(showEnablePrompt, 8000); return; }
+    if (!pushHostSupported()) return;   // v115: رابط الاختبار ← مفيش بانر بزرار مش هيشتغل
     const kind = promptKind();
     if (!kind) return;
 
@@ -368,6 +385,7 @@ function afterPageSettles() {
 }
 
 export async function requestPermission() {
+    if (!pushHostSupported()) { ErrorHandler.showError(PUSH_HOST_MSG, 7000); return; }
     try { startPush().catch(() => { /* fallback تحت بيتعامل */ }); } catch (e) { /* تجاهل */ }
     if (!('Notification' in window)) {
         const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
@@ -1081,6 +1099,7 @@ export async function initPushNotifications() {
             return;
         }
         if (perm === 'denied') return;
+        if (!pushHostSupported()) return;   // v115 (P0-4): مانحمّلش OneSignal ولا فحص الإشعارات على دومين الاختبار
         if (perm === 'granted' && pushSyncFresh()) return;
         if (perm !== 'granted' && !/^(dashboard|settings)?$/.test((location.pathname.split('/').pop() || '').replace(/\.html$/, ''))) return;
         const teacherId = await startPush();

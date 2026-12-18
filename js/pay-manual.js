@@ -11,7 +11,7 @@ import { CONFIG } from './config.js?v=114';
 import { api, uploadResilient } from './api.js?v=114';
 import { icon } from './icons.js?v=114';
 import { toLatinDigits } from './utils.js?v=114';
-import { priceFor, planById, money, waUrl, currentUserInfo } from './pricing.js?v=114';
+import { priceFor, planById, money, waUrl, currentUserInfo, offerTitle } from './pricing.js?v=114';
 
 const PAY = CONFIG.PRICING.PAY || {};
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -254,7 +254,7 @@ export function openPaySheet(o) {
                    ${iPhone ? `<div class="pay-field"><span class="pay-lbl">أو على الرقم</span><div class="pay-copy"><b dir="ltr">${esc(iPhone)}</b><button type="button" class="pay-cp" data-copy="${esc(iPhone)}">${icon('copy', { size: 15 })} انسخ</button></div></div>` : ''}`;
             box.innerHTML = `${head('ادفع واشترك')}${stepper()}
                 <div class="pay-sum"><div><span class="pay-lbl">${esc(plan ? plan.name : '')} · ${s.period === 'annual' ? 'سنة كاملة' : 'شهر'}</span>
-                    <div class="pay-amount"><b>${pr.price.toLocaleString('en-US')}</b> جنيه</div>${pr.offer ? `<span class="pay-offer">🎁 ${esc(CONFIG.PRICING.OFFER.TITLE)}</span>` : ''}</div>
+                    <div class="pay-amount"><b>${pr.price.toLocaleString('en-US')}</b> جنيه</div>${pr.offer ? `<span class="pay-offer">🎁 ${esc(offerTitle())}</span>` : ''}</div>
                     <button type="button" class="pay-cp" data-copy="${pr.price}">${icon('copy', { size: 15 })} انسخ المبلغ</button></div>
                 ${methods.length > 1 ? `<div class="pay-lbl">ادفع بـ</div><div class="pay-methods" role="radiogroup" aria-label="طريقة الدفع">${methods.map((x) => `<button type="button" role="radio" aria-checked="${x.id === s.method}" class="pay-m ${x.id === s.method ? 'on' : ''}" data-method="${x.id}" style="--mc:${x.color}">${esc(x.name)}</button>`).join('')}</div>` : `<div class="pay-lbl">الدفع بـ${esc(m.name)}</div>`}
                 ${target}
