@@ -3,10 +3,10 @@
  * - الرسم على canvas يدوي (من غير مكتبات): عربي من اليمين للشمال مع لف السطور
  * - مشاركة الصورة (واتساب أو غيره) من الموبايل، أو تحميل/نسخ على الكمبيوتر
  */
-import { icon } from './icons.js?v=105';
-import { APP_TZ } from './server-time.js?v=105';
-import { ErrorHandler } from './utils.js?v=105';
-import { isStarterCached, proOnly } from './plan.js?v=105';
+import { icon } from './icons.js?v=106';
+import { APP_TZ } from './server-time.js?v=106';
+import { ErrorHandler } from './utils.js?v=106';
+import { isStarterCached, proOnly } from './plan.js?v=106';
 
 const W = 1080;
 const PAD = 64;

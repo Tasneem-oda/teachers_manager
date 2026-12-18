@@ -7,13 +7,19 @@
  * بعد الثلاثة: رسالة احتفال مرة واحدة + اقتراحات اختيارية.
  */
 
-import { api } from './api.js?v=105';
-import { Formatters } from './utils.js?v=105';
-import { openStudentAppointments } from './student-appointments.js?v=105';
-import { setLessonsCount } from './guide.js?v=105';
-import { requestPermission } from './notifications.js?v=105';
+import { api } from './api.js?v=106';
+import { Formatters } from './utils.js?v=106';
+import { openStudentAppointments } from './student-appointments.js?v=106';
+import { setLessonsCount } from './guide.js?v=106';
+import { requestPermission } from './notifications.js?v=106';
+import { pickerSupported, pickFromDevice } from './contacts-import.js?v=106';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
+const SS = {
+    get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { /* تجاهل */ } },
+    del(k) { try { sessionStorage.removeItem(k); } catch (e) { /* تجاهل */ } }
+};
 const LS = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* تجاهل */ } }
@@ -84,9 +90,13 @@ function stepsFrom(status) {
     const student = {
         key: 'student', done: (Number(s.students) || 0) > 0,
         title: 'أضف طلابك',
-        sub: 'ضيفهم كلهم مرة واحدة من جهات الاتصال، أو واحد واحد.',
+        // v106: «من جهات الاتصال» بتفتح جهات الموبايل على طول (أندرويد Chrome). الأجهزة اللي مابتسمحش بكده
+        // (آيفون/الكمبيوتر) بتشوف «كذا طالب مرة واحدة» بدل زرار بيوعد بحاجة ومايعملهاش
+        sub: pickerSupported() ? 'اختارهم من جهات الاتصال مرة واحدة، أو ضيفهم واحد واحد.' : 'ضيف أول طالب بالاسم بس، أو اكتبهم كلهم مرة واحدة.',
         cta: 'أضف طالب', href: 'students.html?action=add&onboarding=1',
-        alt: { label: '📇 من جهات الاتصال', href: 'students.html?action=contacts&onboarding=1' }
+        alt: pickerSupported()
+            ? { label: '📇 من جهات الاتصال', action: 'contacts' }
+            : { label: 'كذا طالب مرة واحدة', href: 'students.html?action=bulk&onboarding=1' }
     };
     const first = e.direct ? [pushStep(e), student, installStep(e)] : [student, installStep(e), pushStep(e)];
     return [
@@ -121,10 +131,31 @@ function checklistHtml(steps) {
         <p>${esc(s.sub)}</p>
         <div class="ob-actions">
             <button type="button" class="btn" data-ob-step="${idx}">${esc(s.cta)}</button>
-            ${s.alt ? `<a class="btn btn-outline" href="${esc(s.alt.href)}">${esc(s.alt.label)}</a>` : ''}
+            ${s.alt ? (s.alt.href ? `<a class="btn btn-outline" href="${esc(s.alt.href)}">${esc(s.alt.label)}</a>`
+                : `<button type="button" class="btn btn-outline" data-ob-alt="${esc(s.alt.action)}">${esc(s.alt.label)}</button>`) : ''}
             ${s.later ? `<button type="button" class="ob-later" data-ob-skip="${esc(s.key)}">${esc(s.later)}</button>` : '<button type="button" class="ob-later" data-ob-hide>مش دلوقتي</button>'}
         </div>
     </div>`;
+}
+
+// v106: «مش دلوقتي» بيصغّر الكارت لشريط صغير (مش بيخفي كل حاجة) والرئيسية بتظهر عادي
+function miniHtml(steps) {
+    const doneCount = steps.filter((s) => s.done).length;
+    const s = steps.find((x) => !x.done) || steps[steps.length - 1];
+    return `<div class="ob-mini" role="region" aria-label="خطوات البداية">
+        <div class="ob-mini-txt"><strong>خطوات البداية: ${doneCount} من ${steps.length}</strong><span>الجاية: ${esc(s.title)}</span></div>
+        <button type="button" class="btn btn-sm" data-ob-resume>كمّل</button>
+    </div>`;
+}
+
+/** v106: الكارت متصغّر في الجلسة دي؟ (الرئيسية بتظهر كاملة ساعتها) */
+export function onboardingCollapsed() { return SS.get('tm_ob_later') === '1'; }
+
+/** v106: أسماء اختارها المدرس من جهات الاتصال في الرئيسية ← صفحة الطلاب بتحطها في الإضافة الجماعية */
+export function takePickedContacts() {
+    const raw = SS.get('tm_ct_picked');
+    SS.del('tm_ct_picked');
+    try { const a = JSON.parse(raw || '[]'); return Array.isArray(a) ? a.filter((c) => c && c.name) : []; } catch (e) { return []; }
 }
 
 function celebrationHtml(status) {
@@ -147,7 +178,7 @@ function celebrationHtml(status) {
  * @param {{root:HTMLElement, dashboardData?:object, teacherName?:string}} opts
  * @returns {Promise<{active:boolean, status?:object}>} active = الدليل ظاهر (الخطوات لسه مخلصتش)
  */
-export async function renderOnboarding({ root, dashboardData = null, teacherName = '' }) {
+export async function renderOnboarding({ root, dashboardData = null, teacherName = '', onLayoutChange = null }) {
     if (!root) return { active: false };
     let status;
     try { status = await api.getOnboardingStatus(dashboardData); } catch (e) { root.innerHTML = ''; return { active: false }; }
@@ -173,19 +204,37 @@ export async function renderOnboarding({ root, dashboardData = null, teacherName
     }
 
     LS.set('tm_ob_seen', '1');
-    // v36: «مش دلوقتي» بيخفي الكارت في الجلسة دي بس
-    let hiddenNow = false;
-    try { hiddenNow = sessionStorage.getItem('tm_ob_later') === '1'; } catch (e) { /* تجاهل */ }
-    if (hiddenNow) { root.innerHTML = ''; return { active: false, later: true, status }; }
+    const rerender = () => renderOnboarding({ root, dashboardData, teacherName, onLayoutChange }).catch(() => { /* تجاهل */ });
+    // تصغير/فتح الكارت بيغيّر شكل الرئيسية كلها ← الصفحة بتعيد ترتيب نفسها (ولو مفيش، الكارت بس)
+    const relayout = () => { if (onLayoutChange) onLayoutChange(); else rerender(); };
+    if (onboardingCollapsed()) {
+        root.innerHTML = miniHtml(steps);
+        root.querySelector('[data-ob-resume]').addEventListener('click', () => { SS.del('tm_ob_later'); track('resume'); relayout(); });
+        return { active: false, later: true, status };
+    }
 
     root.innerHTML = checklistHtml(steps);
     const hideBtn = root.querySelector('[data-ob-hide]');
     if (hideBtn) hideBtn.addEventListener('click', () => {
-        try { sessionStorage.setItem('tm_ob_later', '1'); } catch (e) { /* تجاهل */ }
-        root.innerHTML = '';
+        SS.set('tm_ob_later', '1');
+        track('later');
+        relayout();
         try { window.dispatchEvent(new CustomEvent('tm:guide-free')); } catch (e) { /* تجاهل */ }
     });
-    const rerender = () => renderOnboarding({ root, dashboardData, teacherName }).catch(() => { /* تجاهل */ });
+    const altBtn = root.querySelector('[data-ob-alt="contacts"]');
+    if (altBtn) altBtn.addEventListener('click', async () => {
+        // لازم تتفتح من الضغطة نفسها من غير أي انتظار قبلها (شرط المتصفح)
+        let picked = [];
+        try { picked = await pickFromDevice(); } catch (e) {
+            if (e && e.name === 'AbortError') return;
+            window.location.href = 'students.html?action=contacts&onboarding=1';   // مقدرناش نفتحها ← الطريقة اللي في صفحة الطلاب
+            return;
+        }
+        if (!picked.length) return;   // قفل جهات الاتصال من غير ما يختار حد: يفضل مكانه
+        SS.set('tm_ct_picked', JSON.stringify(picked.slice(0, 200)));
+        track('contacts_picked');
+        window.location.href = 'students.html?action=contacts&onboarding=1';
+    });
     root.querySelectorAll('[data-ob-skip]').forEach((btn) => btn.addEventListener('click', () => {
         LS.set(btn.dataset.obSkip === 'push' ? 'tm_ob_push_later' : 'tm_ob_install_later', String(Date.now()));
         track(`${btn.dataset.obSkip}_later`);
@@ -215,7 +264,7 @@ export async function renderOnboarding({ root, dashboardData = null, teacherName
                 try { perm = Notification.permission; } catch (x) { /* تجاهل */ }
                 // الإذن اتاخد ← الخطوة اللي بعدها تظهر فورًا، وفحص الاشتراك الحقيقي يكمّل في الخلفية
                 if (perm === 'granted') rerender();
-                const ph = await import('./push-health.js?v=105');
+                const ph = await import('./push-health.js?v=106');
                 let h = await ph.checkPushHealth({ waitSdkMs: 8000 });
                 if (h.state !== 'subscribed' && h.state !== 'default') h = await ph.fixNow(h, requestPermission);
                 if (h.state === 'subscribed') { track('push'); ph.confirmTestNotification(); }
@@ -225,7 +274,7 @@ export async function renderOnboarding({ root, dashboardData = null, teacherName
         }
         if (step.action === 'install') {
             try {
-                const ph = await import('./push-health.js?v=105');
+                const ph = await import('./push-health.js?v=106');
                 if (ph.devicePlatform().inApp) { ph.openInBrowser(); return; }
             } catch (e) { /* تجاهل */ }
             try {
