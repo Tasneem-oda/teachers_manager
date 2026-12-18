@@ -17,9 +17,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=116">
-    <link rel="stylesheet" href="css/lessons.css?v=116">
-    <link rel="stylesheet" href="css/groups.css?v=116">
+    <link rel="stylesheet" href="css/style.css?v=117">
+    <link rel="stylesheet" href="css/lessons.css?v=117">
+    <link rel="stylesheet" href="css/groups.css?v=117">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -135,8 +135,8 @@
         .bulk-contacts.pulse { animation: bulkPulse 1.2s ease 2; }
         @keyframes bulkPulse { 50% { box-shadow: 0 0 0 4px rgba(46,107,90,.25); } }
 </style>
-    <link rel="stylesheet" href="css/v29.css?v=116">
-    <link rel="stylesheet" href="css/ui.css?v=116">
+    <link rel="stylesheet" href="css/v29.css?v=117">
+    <link rel="stylesheet" href="css/ui.css?v=117">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -203,7 +203,7 @@
         </main>
     </div>
 
-    <!-- إضافة طالب (الاسم بس إجباري) -->
+    <!-- إضافة طالب (الاسم والمادة إجباريين) -->
     <div class="modal" id="add-student-modal">
         <div class="modal-content">
             <button type="button" class="close-modal" data-close="add-student-modal" aria-label="قفل">&times;</button>
@@ -346,21 +346,21 @@
     <div id="success-toast" style="display:none;"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=116"></script>
+    <script type="module" src="js/config.js?v=117"></script>
     <script type="module">
-        import { Auth } from './js/auth.js?v=116';
-        import { api } from './js/api.js?v=116';
-        import { ErrorHandler, Formatters, toLatinDigits, askChoice, firstName } from './js/utils.js?v=116';
-        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=116';
-        import { icon } from './js/icons.js?v=116';
-        import { openStudentAppointments } from './js/student-appointments.js?v=116';
-        import { subjectLabel } from './js/lesson-utils.js?v=116';
-        import { confirmDeleteStudent } from './js/student-actions.js?v=116';
-        import { normalizePhone, whatsappUrl } from './js/billing.js?v=116';
-        import { mountPhoneField, checkPhoneFields, phoneForSave, phoneSearchKeys } from './js/phone.js?v=116';
-        import { teacherPhoneMissing, saveTeacherPhone } from './js/teacher-phone.js?v=116';
-        import { setFieldError, clearFieldError, focusField } from './js/field-errors.js?v=116';
-        import { isTrial, trialState, trialWhen, localSlot, defaultTrialSlot, bookTrialSlot, bindTrialActions } from './js/trial.js?v=116';
+        import { Auth } from './js/auth.js?v=117';
+        import { api } from './js/api.js?v=117';
+        import { ErrorHandler, Formatters, toLatinDigits, askChoice, firstName } from './js/utils.js?v=117';
+        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=117';
+        import { icon } from './js/icons.js?v=117';
+        import { openStudentAppointments } from './js/student-appointments.js?v=117';
+        import { subjectLabel } from './js/lesson-utils.js?v=117';
+        import { confirmDeleteStudent } from './js/student-actions.js?v=117';
+        import { normalizePhone, whatsappUrl } from './js/billing.js?v=117';
+        import { mountPhoneField, checkPhoneFields, phoneForSave, phoneSearchKeys } from './js/phone.js?v=117';
+        import { teacherPhoneMissing, saveTeacherPhone } from './js/teacher-phone.js?v=117';
+        import { setFieldError, clearFieldError, focusField } from './js/field-errors.js?v=117';
+        import { isTrial, trialState, trialWhen, localSlot, defaultTrialSlot, bookTrialSlot, bindTrialActions } from './js/trial.js?v=117';
 
         renderSidebar('students');
         renderTopHeader({ title: 'الطلاب', subtitle: 'كل طلابك في مكان واحد' });
@@ -527,7 +527,7 @@
 
         // v92: إضافة من جهات الاتصال (أندرويد: جهات الموبايل نفسها، والباقي: ملف vcf) ← بتتحط في خانة الإضافة الجماعية
         (async () => {
-            const ct = await import('./js/contacts-import.js?v=116');
+            const ct = await import('./js/contacts-import.js?v=117');
             const btnPick = document.getElementById('bulk-from-contacts');
             const btnVcf = document.getElementById('bulk-from-vcf');
             const help = document.getElementById('bulk-ct-help');
@@ -558,7 +558,7 @@
             };
             // v106: جاي من الرئيسية بعد ما اختار من جهات الاتصال ← الأسامي تتحط على طول
             if (urlParams.get('action') === 'contacts') {
-                const { takePickedContacts } = await import('./js/onboarding.js?v=116');
+                const { takePickedContacts } = await import('./js/onboarding.js?v=117');
                 const picked = takePickedContacts();
                 if (picked.length) {
                     openBulk('contacts');
@@ -586,7 +586,7 @@
             await loadStudents();
             resolveStudentsReady();
             // v29.8: لو اتضاف/اتعدّل طالب من جهاز تاني القايمة تتحدّث لوحدها (والبحث والفلتر بيفضلوا زي ما هما)
-            import('./js/auto-refresh.js?v=116').then((m) => m.onAppResume(() => loadStudents())).catch(() => { /* تجاهل */ });
+            import('./js/auto-refresh.js?v=117').then((m) => m.onAppResume(() => loadStudents())).catch(() => { /* تجاهل */ });
             const searchTerm = urlParams.get('search');
             if (searchTerm) {
                 document.getElementById('student-search').value = searchTerm;
@@ -616,7 +616,7 @@
                 container.innerHTML = allStudents.length === 0
                     ? `<div class="empty-state">
                            <p style="font-size:1.05rem; font-weight:700; color:var(--text-primary); margin:0 0 0.4rem;">ابدأ بإضافة طلابك 👋</p>
-                           <p style="margin:0 0 1rem;">الاسم بس يكفي، وتقدر تضيفهم كلهم مرة واحدة من الورق.</p>
+                           <p style="margin:0 0 1rem;">الاسم والمادة بس، وتقدر تضيفهم كلهم مرة واحدة من الورق.</p>
                            <button type="button" class="btn" data-empty-add>أضف أول طالب</button>
                            <button type="button" class="btn btn-outline" data-empty-bulk>إضافة أكثر من طالب</button>
                        </div>`
@@ -821,7 +821,7 @@
         document.getElementById('btn-add-new').addEventListener('click', () => openAdd('normal'));
         document.getElementById('btn-add-trial').addEventListener('click', () => openAdd('trial'));
         document.getElementById('btn-add-bulk').addEventListener('click', openBulk);
-        document.getElementById('btn-broadcast').addEventListener('click', () => import('./js/student-link.js?v=116').then((m) => m.openBroadcast()).catch(() => { /* تجاهل */ }));
+        document.getElementById('btn-broadcast').addEventListener('click', () => import('./js/student-link.js?v=117').then((m) => m.openBroadcast()).catch(() => { /* تجاهل */ }));
         document.getElementById('open-bulk').addEventListener('click', openBulk);
         document.querySelectorAll('[data-close]').forEach(btn => {
             btn.addEventListener('click', () => document.getElementById(btn.dataset.close).classList.remove('active'));
@@ -1008,6 +1008,6 @@
         // v29: الطالب اتأرشف من رسالة الحذف
         window.addEventListener('tm:student-status', () => loadStudents());
     </script>
-    <script src="js/pwa-install.js?v=116" defer></script>
+    <script src="js/pwa-install.js?v=117" defer></script>
 </body>
 </html>

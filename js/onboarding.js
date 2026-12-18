@@ -7,13 +7,13 @@
  * بعد الثلاثة: رسالة احتفال مرة واحدة + اقتراحات اختيارية.
  */
 
-import { api } from './api.js?v=116';
-import { Formatters } from './utils.js?v=116';
-import { openStudentAppointments } from './student-appointments.js?v=116';
-import { setLessonsCount } from './guide.js?v=116';
-import { requestPermission, pushHostSupported, PUSH_HOST_MSG } from './notifications.js?v=116';
-import { pickerSupported, pickFromDevice } from './contacts-import.js?v=116';
-import { teacherPhoneMissing, markTeacherPhoneAsked, saveTeacherPhone } from './teacher-phone.js?v=116';
+import { api } from './api.js?v=117';
+import { Formatters } from './utils.js?v=117';
+import { openStudentAppointments } from './student-appointments.js?v=117';
+import { setLessonsCount } from './guide.js?v=117';
+import { requestPermission, pushHostSupported, PUSH_HOST_MSG } from './notifications.js?v=117';
+import { pickerSupported, pickFromDevice } from './contacts-import.js?v=117';
+import { teacherPhoneMissing, markTeacherPhoneAsked, saveTeacherPhone } from './teacher-phone.js?v=117';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 const SS = {
@@ -103,7 +103,7 @@ function stepsFrom(status) {
         title: 'أضف طلابك',
         // v106: «من جهات الاتصال» بتفتح جهات الموبايل على طول (أندرويد Chrome). الأجهزة اللي مابتسمحش بكده
         // (آيفون/الكمبيوتر) بتشوف «كذا طالب مرة واحدة» بدل زرار بيوعد بحاجة ومايعملهاش
-        sub: pickerSupported() ? 'اختارهم من جهات الاتصال مرة واحدة، أو ضيفهم واحد واحد.' : 'ضيف أول طالب بالاسم بس، أو اكتبهم كلهم مرة واحدة.',
+        sub: pickerSupported() ? 'اختارهم من جهات الاتصال مرة واحدة، أو ضيفهم واحد واحد.' : 'ضيف أول طالب بالاسم والمادة، أو اكتبهم كلهم مرة واحدة.',
         cta: 'أضف طالب', href: 'students.html?action=add&onboarding=1',
         alt: pickerSupported()
             ? { label: '📇 من جهات الاتصال', action: 'contacts' }
@@ -211,8 +211,8 @@ async function wirePhoneForm(root) {
     if (!form) return;
     markTeacherPhoneAsked();   // بيتسأل مرة واحدة بس، حتى لو سابه فاضي
     const input = form.querySelector('input');
-    const ph = await import('./phone.js?v=116');
-    const fe = await import('./field-errors.js?v=116');
+    const ph = await import('./phone.js?v=117');
+    const fe = await import('./field-errors.js?v=117');
     const field = ph.mountPhoneField(input);
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -338,7 +338,7 @@ export async function renderOnboarding({ root, dashboardData = null, teacherName
         }
         if (step.action === 'install') {
             try {
-                const ph = await import('./push-health.js?v=116');
+                const ph = await import('./push-health.js?v=117');
                 if (ph.devicePlatform().inApp) { ph.openInBrowser(); return; }
             } catch (e) { /* تجاهل */ }
             try {

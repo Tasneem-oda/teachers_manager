@@ -450,8 +450,11 @@
     }
     function maybeShowBanner() {
         if (isInstalled() || wasDismissedRecently() || isAuthPage()) return;
+        // v116: صفحة التعريف (للزائر اللي لسه ماعملش حساب): مفيش بانر تثبيت بيغطي آخر الشاشة.
+        // التثبيت بيتعرض جوه البرنامج بعد أول حصة
+        if (/\/(index)?(\.html)?$/.test(window.location.pathname)) return;
         // v36: جوه البرنامج: مانقترحش التثبيت قبل أول حصة مسجّلة، ولا فوق رسالة إرشاد تانية (رسالة واحدة في المرة)
-        if (!/\/(index)?(\.html)?$/.test(window.location.pathname)) {
+        {
             let has = false;
             // v53.11 (P0-1): tm_has_lesson بتتكتب من عدد الحصص في قاعدة البيانات (الرئيسية) أو بعد حفظ حصة فعلًا
             try { has = localStorage.getItem('tm_has_lesson') === '1'; } catch (e) { /* تجاهل */ }
