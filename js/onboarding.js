@@ -7,13 +7,13 @@
  * بعد الثلاثة: رسالة احتفال مرة واحدة + اقتراحات اختيارية.
  */
 
-import { api } from './api.js?v=114';
-import { Formatters } from './utils.js?v=114';
-import { openStudentAppointments } from './student-appointments.js?v=114';
-import { setLessonsCount } from './guide.js?v=114';
-import { requestPermission, pushHostSupported, PUSH_HOST_MSG } from './notifications.js?v=114';
-import { pickerSupported, pickFromDevice } from './contacts-import.js?v=114';
-import { teacherPhoneMissing, markTeacherPhoneAsked, saveTeacherPhone } from './teacher-phone.js?v=114';
+import { api } from './api.js?v=115';
+import { Formatters } from './utils.js?v=115';
+import { openStudentAppointments } from './student-appointments.js?v=115';
+import { setLessonsCount } from './guide.js?v=115';
+import { requestPermission, pushHostSupported, PUSH_HOST_MSG } from './notifications.js?v=115';
+import { pickerSupported, pickFromDevice } from './contacts-import.js?v=115';
+import { teacherPhoneMissing, markTeacherPhoneAsked, saveTeacherPhone } from './teacher-phone.js?v=115';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 const SS = {
@@ -211,8 +211,8 @@ async function wirePhoneForm(root) {
     if (!form) return;
     markTeacherPhoneAsked();   // بيتسأل مرة واحدة بس، حتى لو سابه فاضي
     const input = form.querySelector('input');
-    const ph = await import('./phone.js?v=114');
-    const fe = await import('./field-errors.js?v=114');
+    const ph = await import('./phone.js?v=115');
+    const fe = await import('./field-errors.js?v=115');
     const field = ph.mountPhoneField(input);
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -338,7 +338,7 @@ export async function renderOnboarding({ root, dashboardData = null, teacherName
         }
         if (step.action === 'install') {
             try {
-                const ph = await import('./push-health.js?v=114');
+                const ph = await import('./push-health.js?v=115');
                 if (ph.devicePlatform().inApp) { ph.openInBrowser(); return; }
             } catch (e) { /* تجاهل */ }
             try {

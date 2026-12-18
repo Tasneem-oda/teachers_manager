@@ -2,9 +2,9 @@
  * utils.js - دوال مساعدة موحدة للتطبيق
  */
 
-import { CONFIG } from './config.js?v=114';
-import { APP_TZ } from './server-time.js?v=114';
-import './num-input.js?v=114';   // v106: خانات الأرقام بتقبل ٠-٩ (بيتشغّل لوحده)
+import { CONFIG } from './config.js?v=115';
+import { APP_TZ } from './server-time.js?v=115';
+import './num-input.js?v=115';   // v106: خانات الأرقام بتقبل ٠-٩ (بيتشغّل لوحده)
 
 /** أرقام عربية/فارسية (٠١٢ / ۰۱۲) ← أرقام إنجليزية. كيبوردات كتير في مصر بتكتب الأرقام العربي افتراضيًا */
 export function toLatinDigits(value) {
