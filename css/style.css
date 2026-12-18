@@ -211,6 +211,15 @@ input:focus, textarea:focus, select:focus {
 }
 .trial-banner-btn:hover { background: var(--bg-secondary); }
 .trial-banner-expired { background: linear-gradient(135deg, var(--danger) 0%, #C97878 100%); }
+/* v112: تذكير الدفع في آخر 3 أيام */
+.trial-banner.tm-renew { background: linear-gradient(135deg, #B4532A 0%, #D9822B 100%); }
+.trial-banner.tm-renew-wait { background: linear-gradient(135deg, #2F7D6D 0%, #4FA08D 100%); }
+.trial-banner.tm-renew .trial-banner-btn { min-height: 40px; display: inline-flex; align-items: center; }
+@media (max-width: 600px) {
+    .trial-banner.tm-renew { padding: .8rem .9rem; gap: .6rem; }
+    .trial-banner.tm-renew .trial-banner-text { min-width: 0; flex-basis: calc(100% - 52px); }
+    .trial-banner.tm-renew .trial-banner-btn { width: 100%; justify-content: center; }
+}
 
 /* ============================================================
    بوابة قفل الاشتراك (paywall) — تظهر فوق كل الصفحات ما عدا صفحة الاشتراك

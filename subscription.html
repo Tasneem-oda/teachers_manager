@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=111">
+    <link rel="stylesheet" href="css/style.css?v=112">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -101,9 +101,9 @@
             .pricing-card { padding: 1.5rem; }
         }
     </style>
-    <link rel="stylesheet" href="css/v29.css?v=111">
-    <link rel="stylesheet" href="css/ui.css?v=111">
-    <link rel="stylesheet" href="css/pay.css?v=111">
+    <link rel="stylesheet" href="css/v29.css?v=112">
+    <link rel="stylesheet" href="css/ui.css?v=112">
+    <link rel="stylesheet" href="css/pay.css?v=112">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -177,16 +177,16 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=111"></script>
+    <script type="module" src="js/config.js?v=112"></script>
     <script type="module">
-        import { Auth } from './js/auth.js?v=111';
-        import { renderSidebar, renderTopHeader, getSubscriptionCached } from './js/sidebar.js?v=111';
+        import { Auth } from './js/auth.js?v=112';
+        import { renderSidebar, renderTopHeader, getSubscriptionCached } from './js/sidebar.js?v=112';
         const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-        import { icon } from './js/icons.js?v=111';
-        import { CONFIG } from './js/config.js?v=111';
-        import { offerActive, offerDaysLeft, offerUntilLabel, annualAvailable, priceFor, planById, money, subscribeMessage, waUrl, currentUserInfo } from './js/pricing.js?v=111';
-        import { payInAppReady, openPaySheet, loadMyRequests, renderPayStatus, hasPending } from './js/pay-manual.js?v=111';
-        import { renderSubHero } from './js/sub-hero.js?v=111';
+        import { icon } from './js/icons.js?v=112';
+        import { CONFIG } from './js/config.js?v=112';
+        import { offerActive, offerDaysLeft, offerUntilLabel, annualAvailable, priceFor, planById, money, subscribeMessage, waUrl, currentUserInfo } from './js/pricing.js?v=112';
+        import { payInAppReady, openPaySheet, loadMyRequests, renderPayStatus, hasPending } from './js/pay-manual.js?v=112';
+        import { renderSubHero } from './js/sub-hero.js?v=112';
         const payReady = payInAppReady();
 
         renderSidebar('settings');
@@ -390,7 +390,7 @@
             try {
                 const [sub, academy] = await Promise.all([
                     getSubscriptionCached(),
-                    import('./js/academy-nav.js?v=111').then(({ readAcademy }) => { const c = readAcademy(); return (c && c.m && c.m.academy) || null; }).catch(() => null)
+                    import('./js/academy-nav.js?v=112').then(({ readAcademy }) => { const c = readAcademy(); return (c && c.m && c.m.academy) || null; }).catch(() => null)
                 ]);
                 applyPhase(renderSubHero(document.getElementById('sub-hero'), { sub, academy, onPay: startPay, onShowPlans: () => setPlansOpen(true, true) }));
             } catch (error) {
@@ -398,6 +398,6 @@
             }
         });
     </script>
-    <script src="js/pwa-install.js?v=111" defer></script>
+    <script src="js/pwa-install.js?v=112" defer></script>
 </body>
 </html>
