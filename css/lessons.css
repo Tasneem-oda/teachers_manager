@@ -341,7 +341,6 @@ button.sp-stat:hover { border-color: var(--primary); }
 .ob-welcome-list { list-style: none; padding: 0; margin: 0 auto; text-align: start; display: grid; gap: 0.5rem; max-width: 280px; }
 .ob-welcome-list li { display: flex; align-items: center; gap: 0.6rem; font-weight: 600; }
 .ob-welcome-list span { width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0; }
-.wa-community.ob-dimmed { display: none; }
 @media (max-width: 560px) {
     .ob-card { padding: 1rem 1rem 0.7rem; }
     .ob-step { flex-wrap: wrap; row-gap: 0.5rem; }
@@ -649,6 +648,7 @@ textarea[readonly]#f-homework { background: var(--bg-secondary, #F5F2F8); color:
 .ls-quick button:hover { border-style: solid; border-color: var(--primary); color: var(--primary); }
 .ls-quick:empty { display: none; }
 .lh-rate-acts { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.ls-hint { margin: .4rem 0 0; font-size: .78rem; line-height: 1.6; color: var(--text-secondary); }
 /* v54.1: رابط متابعة الطالب مع التقرير كصورة */
 .rpi-cap { background: #EEF6FA; border: 1px solid #CFE3EC; border-radius: 12px; padding: .6rem .75rem; margin: .3rem 0 .6rem; font-size: .85rem; line-height: 1.7; }
 .rpi-cap p { margin: 0 0 .35rem; display: flex; gap: .35rem; align-items: center; flex-wrap: wrap; }

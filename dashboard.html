@@ -17,9 +17,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=114">
-    <link rel="stylesheet" href="css/lessons.css?v=114">
-    <link rel="stylesheet" href="css/groups.css?v=114">
+    <link rel="stylesheet" href="css/style.css?v=115">
+    <link rel="stylesheet" href="css/lessons.css?v=115">
+    <link rel="stylesheet" href="css/groups.css?v=115">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -64,7 +64,13 @@
         .wa-cta:hover { background: #2fe374; transform: translateY(-2px); box-shadow: 0 10px 22px rgba(0, 0, 0, 0.28); }
         .wa-cta:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
         .wa-cta svg { flex-shrink: 0; }
-        .wa-note { font-size: 0.72rem; color: rgba(255, 255, 255, 0.78); }
+        .wa-community[hidden] { display: none !important; }
+        .wa-later {
+            min-height: 44px; padding: 0 1rem; border: 0; background: transparent; color: rgba(255, 255, 255, 0.85);
+            font: inherit; font-size: 0.85rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; border-radius: 10px;
+        }
+        .wa-later:hover { color: #fff; }
+        .wa-later:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
         @media (max-width: 640px) {
             .wa-community { padding: 1.1rem 1rem; }
             .wa-cta-wrap { width: 100%; }
@@ -78,9 +84,11 @@
         body.tm-dash-nolesson #dash-search, body.tm-dash-nolesson #stats-row, body.tm-dash-nolesson .wa-community, body.tm-dash-nolesson #trial-banner-root:not(.tm-urgent),
         body.tm-dash-nolesson #due-root, body.tm-dash-nolesson #income-root, body.tm-dash-nolesson #test-card,
         body.tm-dash-nolesson .dashboard-grid > :not(:first-child) { display: none !important; }
+        /* v115 (P1-6): دعوة واحدة في المرة: بانر التجربة بيستنى لحد ما كارت الخطوات/الإنجاز يخلص (تذكير آخر 3 أيام بيفضل ظاهر) */
+        body:has(#onboarding-root .ob-card) #trial-banner-root:not(.tm-urgent) { display: none !important; }
     </style>
-    <link rel="stylesheet" href="css/v29.css?v=114">
-    <link rel="stylesheet" href="css/ui.css?v=114">
+    <link rel="stylesheet" href="css/v29.css?v=115">
+    <link rel="stylesheet" href="css/ui.css?v=115">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -175,11 +183,11 @@
                     <nav class="stats-mini" id="stats-row" aria-label="ملخص سريع"></nav>
 
                     <!-- مجتمع واتساب الحصري لمشتركي البرنامج -->
-                    <section class="wa-community" aria-labelledby="wa-title">
+                    <section class="wa-community" aria-labelledby="wa-title" hidden>
                         <div class="wa-community-body">
                             <span class="wa-badge">⭐ حصري لمستخدمي Teachers Manager</span>
-                            <h3 id="wa-title">انضم لمجتمع المعلمين المشتركين على واتساب</h3>
-                            <p class="wa-sub">مجموعة خاصة بمستخدمي البرنامج فقط: تواصل مباشر مع فريق البرنامج لمساعدتك في أي مشكلة، وتقدر تطلب المزايا اللي محتاجها وتشارك أفكارك للتحديثات القادمة — رأيك بيفرق في تطوير البرنامج.</p>
+                            <h3 id="wa-title">مجتمع المعلمين على واتساب</h3>
+                            <p class="wa-sub">سؤال سريع، ومزايا بتتطلب من هناك، وأفكارك بتوصلنا.</p>
                             <ul class="wa-perks">
                                 <li>مساعدة سريعة لأي مشكلة</li>
                                 <li>اطلب المزايا اللي تحتاجها</li>
@@ -189,9 +197,9 @@
                         <div class="wa-cta-wrap">
                             <a class="wa-cta" href="https://chat.whatsapp.com/LRWtf3mTrmBK6CA0FBwg3I?s=cl&amp;p=a&amp;mlu=4&amp;ilr=4" target="_blank" rel="noopener noreferrer" aria-label="انضم لمجموعة واتساب الحصرية لمستخدمي البرنامج (يفتح في نافذة جديدة)">
                                 <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
-                                انضم للمجموعة الآن
+                                انضم للمجموعة
                             </a>
-                            <span class="wa-note">مجموعة خاصة بالمشتركين فقط</span>
+                            <button type="button" class="wa-later" id="wa-later">مش دلوقتي</button>
                         </div>
                     </section>
 
@@ -204,34 +212,34 @@
     <div id="success-toast" style="display:none;"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=114"></script>
+    <script type="module" src="js/config.js?v=115"></script>
     <script type="module">
-        import { normalizeLink, installMeetLinks } from './js/meet-link.js?v=114';
-        import { Auth } from './js/auth.js?v=114';
-        import { api } from './js/api.js?v=114';
-        import { isTrial, trialState, trialDate, bindTrialActions } from './js/trial.js?v=114';
-        import { ErrorHandler, Formatters, TimeUtils, firstName } from './js/utils.js?v=114';
-        import { renderSidebar, renderTopHeader, renderTrialBanner } from './js/sidebar.js?v=114';
-        import { icon } from './js/icons.js?v=114';
-        import { renderOnboarding, onboardingCollapsed } from './js/onboarding.js?v=114';
-        import { openAttendanceModal } from './js/attendance.js?v=114';
-        import { ATTENDANCE } from './js/lesson-utils.js?v=114';
-        import { computeBilling, openReminder, lessonsText, buildReminder, parentPhone, openBulkReminders } from './js/billing.js?v=114';
-        import { showTips } from './js/tips.js?v=114';
-        import { renderIncomeCard, openIncomeModal } from './js/income.js?v=114';
-        import { eventItem, itemsOn, formatRange, EVENT_COLORS } from './js/calendar-utils.js?v=114';
-        import { LiveLesson, notifyLiveLessonChanged } from './js/live-lesson.js?v=114';
-        import { mountReminderSetupCard } from './js/reminder-settings.js?v=114';
-        import { requestPermission } from './js/notifications.js?v=114';
-        import { groupTitle, groupColorClass, membersText, monthLabel } from './js/groups-utils.js?v=114';
-        import { searchFeatures, featureHtml, runFeatureAction, ensureSearchCss, normAr } from './js/feature-search.js?v=114';
-        import { whatsappUrl } from './js/billing.js?v=114';
-        import { once, dayAfterFirstLesson, ensureLessonFlag } from './js/guide.js?v=114';
+        import { normalizeLink, installMeetLinks } from './js/meet-link.js?v=115';
+        import { Auth } from './js/auth.js?v=115';
+        import { api } from './js/api.js?v=115';
+        import { isTrial, trialState, trialDate, bindTrialActions } from './js/trial.js?v=115';
+        import { ErrorHandler, Formatters, TimeUtils, firstName } from './js/utils.js?v=115';
+        import { renderSidebar, renderTopHeader, renderTrialBanner } from './js/sidebar.js?v=115';
+        import { icon } from './js/icons.js?v=115';
+        import { renderOnboarding, onboardingCollapsed } from './js/onboarding.js?v=115';
+        import { openAttendanceModal } from './js/attendance.js?v=115';
+        import { ATTENDANCE } from './js/lesson-utils.js?v=115';
+        import { computeBilling, openReminder, lessonsText, buildReminder, parentPhone, openBulkReminders } from './js/billing.js?v=115';
+        import { showTips } from './js/tips.js?v=115';
+        import { renderIncomeCard, openIncomeModal } from './js/income.js?v=115';
+        import { eventItem, itemsOn, formatRange, EVENT_COLORS } from './js/calendar-utils.js?v=115';
+        import { LiveLesson, notifyLiveLessonChanged } from './js/live-lesson.js?v=115';
+        import { mountReminderSetupCard } from './js/reminder-settings.js?v=115';
+        import { requestPermission } from './js/notifications.js?v=115';
+        import { groupTitle, groupColorClass, membersText, monthLabel } from './js/groups-utils.js?v=115';
+        import { searchFeatures, featureHtml, runFeatureAction, ensureSearchCss, normAr } from './js/feature-search.js?v=115';
+        import { whatsappUrl } from './js/billing.js?v=115';
+        import { once, dayAfterFirstLesson, ensureLessonFlag } from './js/guide.js?v=115';
 
         renderSidebar('dashboard');
         installMeetLinks();   // v52: «ابدأ الحصة» للمجموعة بيفتح رابطها
         // v47: كارت اختبار الشهر + مزامنة التفضيلات (المواد/المواعيد/التذكير)
-        import('./js/monthly-test.js?v=114').then((mt) => { mt.mountTestCard(document.getElementById('test-card')); if (new URLSearchParams(location.search).get('test') === '1') setTimeout(() => mt.openMonthlyTest(), 500); import('./js/prefs.js?v=114').then((p) => p.getPrefs()).catch(() => {}); }).catch(() => {});
+        import('./js/monthly-test.js?v=115').then((mt) => { mt.mountTestCard(document.getElementById('test-card')); if (new URLSearchParams(location.search).get('test') === '1') setTimeout(() => mt.openMonthlyTest(), 500); import('./js/prefs.js?v=115').then((p) => p.getPrefs()).catch(() => {}); }).catch(() => {});
 
         // بيانات آخر تحميل للوحة التحكم - نحتفظ بيها هنا عشان زرار
         // "فتح المساعد الذكي" يقدر يقرر يوديك على شات حصة النهاردة مباشرة
@@ -698,14 +706,14 @@
                 onLayoutChange: () => { refreshOnboarding().catch(() => { /* تجاهل */ }); },
                 teacherName: firstName((dashboardData && dashboardData.teacher && dashboardData.teacher.name) || '')
             });
-            // أثناء الدليل: كارت مجموعة واتساب بيستخبى مؤقتًا عشان التركيز يبقى على الخطوات
-            const wa = document.querySelector('.wa-community');
-            if (wa) wa.classList.toggle('ob-dimmed', !!(res && res.active));
             document.body.dataset.obReady = '1';   // v106: بانر التثبيت بيستنى لحد هنا (js/pwa-install.js)
 
             // الفترة التجريبية بتتكلم عن اللي المعلم عمله مش العدّ التنازلي بس
             const st = res && res.status;
             window.__tmObStatus = st || null;
+            // v115 (P0-1): دعوة المجتمع بعد أول حصة بس (من السيرفر) ومش وقت الخطوات
+            const wa = document.querySelector('.wa-community');
+            if (wa) wa.hidden = !(canInviteCommunity(st) && !waLater.snoozed() && !(res && res.active));
             const lessonsN = st ? Number(st.lessons) || 0 : 0;
             const studentsN = st ? Number(st.students) || 0 : 0;
             if (st) setDashStage(studentsN, lessonsN);
@@ -731,6 +739,17 @@
             document.body.classList.toggle('tm-dash-nolesson', calm && studentsN > 0 && lessonsKnown === 0);
         }
 
+        /** v115 (P0-1): دعوة مجتمع واتساب بتظهر بس بعد أول حصة مسجّلة (العدد من السيرفر، مش من التخزين المحلي) */
+        function canInviteCommunity(status) { return Number(status && status.lessons) > 0; }
+        const waLater = {
+            KEY: 'tm_wa_later_until', DAYS: 30,
+            snoozed() { try { return Number(localStorage.getItem(this.KEY) || 0) > Date.now(); } catch (e) { return false; } },
+            snooze() { try { localStorage.setItem(this.KEY, String(Date.now() + this.DAYS * 864e5)); } catch (e) { /* تجاهل */ } }
+        };
+        document.getElementById('wa-later').addEventListener('click', () => {
+            waLater.snooze();
+            document.querySelector('.wa-community').hidden = true;
+        });
         const WA_LINK = 'https://chat.whatsapp.com/LRWtf3mTrmBK6CA0FBwg3I?s=cl&p=a&mlu=4&ilr=4';
         function guideCard(root, { key, icon: ic, title, text, cta, href, onCta }) {
             root.innerHTML = `<div class="gd-card" role="region" aria-label="${Formatters.escapeHtml(title)}">
@@ -760,8 +779,8 @@
                 // v107: كارت مجموعة واتساب الكبير ظاهر في الصفحة ← مفيش داعي لدعوة صغيرة تانية لنفس المجموعة
                 const waBig = document.querySelector('.wa-community');
                 const waBigShown = waBig && waBig.offsetParent !== null;
-                if (dayAfterFirstLesson() && !once.seen('wa_invite') && !waBigShown) {
-                    guideCard(root, { key: 'wa_invite', icon: 'messageCircle', title: 'مجتمع المعلمين على واتساب', text: 'مساعدة سريعة، وتطلب المزايا اللي محتاجها، وتشارك أفكارك للتحديثات.', cta: 'انضم للمجموعة', href: WA_LINK });
+                if (canInviteCommunity(window.__tmObStatus) && dayAfterFirstLesson() && !once.seen('wa_invite') && !waLater.snoozed() && !waBigShown) {
+                    guideCard(root, { key: 'wa_invite', icon: 'messageCircle', title: 'مجتمع المعلمين على واتساب', text: 'سؤال سريع، ومزايا بتتطلب من هناك، وأفكارك بتوصلنا.', cta: 'انضم للمجموعة', href: WA_LINK });
                     return;
                 }
                 if (document.getElementById('reminder-setup').firstElementChild) return;
@@ -873,16 +892,16 @@
         }
         window.addEventListener('tm:schedules-changed', () => { loadDashboard(); });
         // v29.8: لو اتسجّلت حصة من جهاز تاني (أو المدرس رجع للبرنامج) الرئيسية تتحدّث لوحدها
-        import('./js/auto-refresh.js?v=114').then((m) => m.onAppResume(() => loadDashboard())).catch(() => { /* تجاهل */ });
+        import('./js/auto-refresh.js?v=115').then((m) => m.onAppResume(() => loadDashboard())).catch(() => { /* تجاهل */ });
 
         (async () => {
             const authInfo = await Auth.requireAuth();
             if (!authInfo) return;
             // v29: أول دخول بحساب جوجل: سؤال المادة + الموبايل
-            try { const { maybeCompleteProfile } = await import('./js/complete-profile.js?v=114'); maybeCompleteProfile(authInfo.profile, authInfo.session); } catch (e) { /* تجاهل */ }
+            try { const { maybeCompleteProfile } = await import('./js/complete-profile.js?v=115'); maybeCompleteProfile(authInfo.profile, authInfo.session); } catch (e) { /* تجاهل */ }
             await loadDashboard();
         })();
     </script>
-    <script src="js/pwa-install.js?v=114" defer></script>
+    <script src="js/pwa-install.js?v=115" defer></script>
 </body>
 </html>

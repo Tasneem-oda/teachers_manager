@@ -4,7 +4,7 @@
  *  Livre 1 : « Le tajwid pour les enfants — Premiers pas » · Livre 2 : « Les règles du tajwid — Guide complet » (lecture de Hafs d'après 'Asim)
  *  Texte écrit pour l'application (aucun texte extérieur n'est reproduit).
  */
-import { A, exs, letters, tip, signs } from './tajweed-html.js?v=114';
+import { A, exs, letters, tip, signs } from './tajweed-html.js?v=115';
 
 export const BOOKS = [
     {

@@ -33,10 +33,10 @@
  * كل جزء بيفشل بصمت (من غير ما يكسر باقي الصفحة) لو لسه معمولش الإعداد بتاعه.
  * ============================================================================
  */
-import { CONFIG } from './config.js?v=114';
-import { Auth } from './auth.js?v=114';
-import { api } from './api.js?v=114';
-import { ErrorHandler } from './utils.js?v=114';
+import { CONFIG } from './config.js?v=115';
+import { Auth } from './auth.js?v=115';
+import { api } from './api.js?v=115';
+import { ErrorHandler } from './utils.js?v=115';
 
 const PROMPT_DISMISS_KEY = 'tm_notif_prompt_dismissed';
 const BADGE_CACHE_KEY = 'tm_notif_badge_cache_v1';
@@ -77,10 +77,18 @@ function loadOneSignalSdk() {
     document.head.appendChild(script);
 }
 
+/** v115 (P0-4): الإشعارات بتشتغل على الدومين الرسمي بس (OneSignal بيرفض أي دومين تاني) */
+export const PUSH_HOST_MSG = 'الإشعارات بتشتغل على الدومين الرسمي بس. جرّبها هناك.';
+export function pushHostSupported() {
+    const hosts = (CONFIG.PUSH_NOTIFICATIONS && CONFIG.PUSH_NOTIFICATIONS.OFFICIAL_HOSTS) || [];
+    return !hosts.length || hosts.includes(location.hostname);
+}
+
 /**
  * تهيئة OneSignal وربط الجهاز الحالي بمعرّف المعلم المسجّل دخوله
  */
 async function initAndLinkTeacher() {
+    if (!pushHostSupported()) return null;
     const appId = CONFIG.PUSH_NOTIFICATIONS?.ONESIGNAL_APP_ID;
     if (!appId || appId === 'REPLACE_WITH_YOUR_ONESIGNAL_APP_ID') {
         // لسه محدّش حط الـ App ID الحقيقي - منعملش حاجة عشان منطلعش أخطاء
@@ -145,7 +153,7 @@ async function initAndLinkTeacher() {
             // v32: لو الاشتراك اتغيّر بعدين (اتلغى/رجع) السيرفر يعرف على طول
             if (ps && typeof ps.addEventListener === 'function') {
                 ps.addEventListener('change', () => {
-                    import('./push-health.js?v=114').then(async (m) => m.reportPushStatus(await m.checkPushHealth())).catch(() => { /* تجاهل */ });
+                    import('./push-health.js?v=115').then(async (m) => m.reportPushStatus(await m.checkPushHealth())).catch(() => { /* تجاهل */ });
                 });
             }
         } catch (e) { /* تجاهل */ }
@@ -162,7 +170,7 @@ async function initAndLinkTeacher() {
                         return;
                     }
                     if (data.tm_sound === true || data.tm_sound === 'true') {
-                        import('./reminder-settings.js?v=114').then((m) => m.playReminderSound()).catch(() => { /* تجاهل */ });
+                        import('./reminder-settings.js?v=115').then((m) => m.playReminderSound()).catch(() => { /* تجاهل */ });
                     }
                 } catch (e) { /* تجاهل */ }
             });
@@ -195,12 +203,20 @@ function promptKind() {
     }
     return 'default';
 }
+const OB_WAIT_MAX = 20;
+let obWaitTries = 0;
+// كارت البداية/الاحتفال اتقفل ← نعرض البانر على طول (بعد لحظة عشان كارت الإرشاد اللي بعده يلحق يتحسب)
+window.addEventListener('tm:guide-free', () => { setTimeout(showEnablePrompt, 1200); });
 function showEnablePrompt() {
     if (document.getElementById('tm-notif-banner')) return;
     if (NO_PROMPT_PAGES.test(PAGE_NAME())) return;   // مانقاطعش الحصة نفسها
     // v53.11 (P0-1): بانر التنبيهات بعد أول حصة محفوظة بس (العلامة دي بتتكتب من عدد الحصص في قاعدة البيانات أو بعد حفظ حصة)
     // v92: التذكير لكل المدرسين (اللي إشعاراتهم واقفة يرجعوا يفعّلوها)، بس مش فوق كارت خطوات البداية (فيه خطوة الإشعارات)
-    if (document.querySelector('.ob-card')) return;
+    // v115 (P0-2): الكارت ممكن يتقفل في نفس الجلسة ← نحاول تاني كل 15 ثانية (بحد أقصى) بدل ما نستنى ريفريش
+    if (document.querySelector('.ob-card')) {
+        if (obWaitTries < OB_WAIT_MAX) { obWaitTries += 1; setTimeout(showEnablePrompt, 15000); }
+        return;
+    }
     // v106: الرئيسية لسه بتحمّل خطوات البداية ← نستنى عشان مايظهروش الاتنين مع بعض
     if (document.getElementById('onboarding-root') && document.body.dataset.obReady !== '1') { setTimeout(showEnablePrompt, 3000); return; }
     // v106: رسالة إرشاد واحدة في المرة: كارت التذكير/الإرشاد ظاهر ← نستنى
@@ -213,6 +229,7 @@ function showEnablePrompt() {
     } catch (e) { /* تجاهل */ }
     // رسالة إرشاد واحدة بس في المرة: لو فيه نافذة أو كارت خطوة ظاهر نستنى شوية
     if (document.querySelector('.modal.active, .tm-confirm, .onb-welcome, #tm-welcome, .tm-sheet')) { setTimeout(showEnablePrompt, 8000); return; }
+    if (!pushHostSupported()) return;   // v115: رابط الاختبار ← مفيش بانر بزرار مش هيشتغل
     const kind = promptKind();
     if (!kind) return;
 
@@ -368,6 +385,7 @@ function afterPageSettles() {
 }
 
 export async function requestPermission() {
+    if (!pushHostSupported()) { ErrorHandler.showError(PUSH_HOST_MSG, 7000); return; }
     try { startPush().catch(() => { /* fallback تحت بيتعامل */ }); } catch (e) { /* تجاهل */ }
     if (!('Notification' in window)) {
         const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
@@ -446,7 +464,7 @@ async function afterEnableCheck() {
     if (enableCheckBusy) return;
     enableCheckBusy = true;
     try {
-        const m = await import('./push-health.js?v=114');
+        const m = await import('./push-health.js?v=115');
         let h = await m.checkPushHealth({ waitSdkMs: 8000 });
         for (let i = 0; i < 6 && h.state === 'not-subscribed'; i++) {
             await new Promise((r) => setTimeout(r, 1000));
@@ -1077,10 +1095,11 @@ export async function initPushNotifications() {
         // ومكتبة OneSignal التقيلة مابتتحمّلش غير في الرئيسية/الإعدادات أو لما يدوس «فعّل»
         // v92: متصفح جوه فيسبوك/ماسنجر (مفيش إشعارات): شريط «افتح في Chrome/Safari» من غير ما نحمّل OneSignal
         if (perm === 'unsupported') {
-            import('./push-health.js?v=114').then((m) => (m.devicePlatform().inApp ? m.runPushHealth({ requestPermission }) : null)).catch(() => { /* تجاهل */ });
+            import('./push-health.js?v=115').then((m) => (m.devicePlatform().inApp ? m.runPushHealth({ requestPermission }) : null)).catch(() => { /* تجاهل */ });
             return;
         }
         if (perm === 'denied') return;
+        if (!pushHostSupported()) return;   // v115 (P0-4): مانحمّلش OneSignal ولا فحص الإشعارات على دومين الاختبار
         if (perm === 'granted' && pushSyncFresh()) return;
         if (perm !== 'granted' && !/^(dashboard|settings)?$/.test((location.pathname.split('/').pop() || '').replace(/\.html$/, ''))) return;
         const teacherId = await startPush();
@@ -1089,7 +1108,7 @@ export async function initPushNotifications() {
         // v114: «متزامن» بيتسجّل بس لو الفحص لقى الجهاز متسجّل (قبل كده كان بيتسجّل قبل الفحص، فالجهاز اللي
         // اشتراكه واقع كان بيتساب 6 ساعات من غير ما نحاول نصلّحه)
         setTimeout(() => {
-            import('./push-health.js?v=114').then((m) => m.runPushHealth({ requestPermission })).then((h) => {
+            import('./push-health.js?v=115').then((m) => m.runPushHealth({ requestPermission })).then((h) => {
                 if (perm === 'granted' && h && !['not-subscribed', 'unlinked', 'sw-broken'].includes(h.state)) markPushSynced(teacherId);
             }).catch(() => { /* تجاهل */ });
         }, 5000);

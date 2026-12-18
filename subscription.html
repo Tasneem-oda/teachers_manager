@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=114">
+    <link rel="stylesheet" href="css/style.css?v=115">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -100,10 +100,19 @@
             .price-table th, .price-table td { padding: 0.6rem 0.5rem; font-size: 0.85rem; }
             .pricing-card { padding: 1.5rem; }
         }
+            .faq-list { max-width: 600px; margin: 1rem auto 0; display: flex; flex-direction: column; gap: .6rem; }
+        details.faq { border: 1px solid var(--border); border-radius: 12px; background: var(--card-bg); }
+        details.faq[hidden] { display: none; }
+        details.faq summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 48px; padding: .7rem 1rem; font-weight: 700; color: var(--primary); border-radius: 12px; }
+        details.faq summary::-webkit-details-marker { display: none; }
+        details.faq summary::after { content: '+'; font-size: 1.3rem; font-weight: 600; line-height: 1; color: var(--text-secondary); flex-shrink: 0; transition: transform .2s; }
+        details.faq[open] summary::after { transform: rotate(45deg); }
+        details.faq summary:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+        details.faq p { margin: 0; padding: 0 1rem 1rem; color: #716A74; line-height: 1.8; }
     </style>
-    <link rel="stylesheet" href="css/v29.css?v=114">
-    <link rel="stylesheet" href="css/ui.css?v=114">
-    <link rel="stylesheet" href="css/pay.css?v=114">
+    <link rel="stylesheet" href="css/v29.css?v=115">
+    <link rel="stylesheet" href="css/ui.css?v=115">
+    <link rel="stylesheet" href="css/pay.css?v=115">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -144,31 +153,31 @@
 
         <div style="background: var(--card-bg); padding: 2rem; border-radius: 12px; margin-top: 3rem; border: 1px solid var(--border); max-width: 640px; margin-inline: auto;">
             <h2 style="color: var(--primary); text-align: center;">الأسئلة الشائعة</h2>
-            <div style="max-width: 600px; margin: 0 auto;">
-                <div style="margin-bottom: 1.5rem;">
-                    <h4 style="color: var(--primary);">هل البرنامج مجاني فعلًا دلوقتي؟</h4>
-                    <p style="color: #716A74;" id="faq-free">أيوه، كل مدرس جديد بياخد 30 يوم مجانًا بكل مزايا الاحترافية من يوم ما يسجّل، من غير ما يدخل أي بيانات دفع.</p>
-                </div>
-                <div style="margin-bottom: 1.5rem;">
-                    <h4 style="color: var(--primary);">هل بيتخصم مني فلوس لوحدها؟</h4>
-                    <p style="color: #716A74;">لا. البرنامج مش بيطلب بيانات بطاقة، والاشتراك بيتفعّل بس لما تدفع بنفسك.</p>
-                </div>
-                <div style="margin-bottom: 1.5rem;">
-                    <h4 style="color: var(--primary);">إيه الفرق بين الباقتين؟</h4>
-                    <p style="color: #716A74;" id="faq-diff">البداية فيها كل اللي تحتاجه عشان تتابع لحد 10 طلاب: الحصص والحضور والفلوس وتقرير ولي الأمر. الاحترافية طلابها بلا حد، وفيها المجموعات و«مكتبتي» وأدوات الشرح والسبورة و«حضّرلي الحصة» والألعاب التعليمية والتقرير كصورة. الجدول اللي فوق فيه الفرق بالتفصيل.</p>
-                </div>
-                <div style="margin-bottom: 1.5rem;">
-                    <h4 style="color: var(--primary);">إزاي أشترك؟</h4>
-                    <p style="color: #716A74;" id="faq-how">اختار شهري أو سنوي، واضغط "ادفع واشترك" على الباقة اللي تناسبك. هتلاقي المبلغ ورقم فودافون كاش وإنستاباي وزرار نسخ. حوّل من تطبيقك، واكتب الرقم أو الاسم اللي حوّلت منه (صورة التحويل اختيارية)، واشتراكك بيتفعّل ويوصلك إشعار. ولو تحب، تقدر تشترك عبر واتساب برسالة جاهزة فيها الباقة والسعر وإيميل حسابك.</p>
-                </div>
-                <div style="margin-bottom: 1.5rem;" id="faq-offer-wrap">
-                    <h4 style="color: var(--primary);">العرض ده إيه بالظبط؟</h4>
-                    <p style="color: #716A74;" id="faq-offer"></p>
-                </div>
-                <div>
-                    <h4 style="color: var(--primary);">لو مااشتركتش بعد الفترة المجانية، بياناتي هتروح؟</h4>
-                    <p style="color: #716A74;">لا. كل طلابك وحصصك بتفضل محفوظة، وتقدر تشوفها. بس تسجيل حصص جديدة بيحتاج اشتراك.</p>
-                </div>
+            <div class="faq-list">
+                <details class="faq" open>
+                    <summary>هل فيه فترة مجانية؟</summary>
+                    <p id="faq-free">أيوه، كل مدرس جديد بياخد 30 يوم مجانًا بكل مزايا الاحترافية من يوم ما يسجّل، من غير ما يدخل أي بيانات دفع.</p>
+                </details>
+                <details class="faq">
+                    <summary>هل بيتخصم مني فلوس لوحدها؟</summary>
+                    <p>لا. البرنامج مش بيطلب بيانات بطاقة، والاشتراك بيتفعّل بس لما تدفع بنفسك.</p>
+                </details>
+                <details class="faq">
+                    <summary>إيه الفرق بين البداية والاحترافية؟</summary>
+                    <p id="faq-diff">البداية فيها كل اللي تحتاجه عشان تتابع لحد 10 طلاب: الحصص والحضور والفلوس وتقرير ولي الأمر. الاحترافية طلابها بلا حد، وفيها المجموعات و«مكتبتي» وأدوات الشرح والسبورة و«حضّرلي الحصة» والألعاب التعليمية والتقرير كصورة. الجدول اللي فوق فيه الفرق بالتفصيل.</p>
+                </details>
+                <details class="faq">
+                    <summary>إزاي أشترك؟</summary>
+                    <p id="faq-how">اختار شهري أو سنوي، واضغط "ادفع واشترك" على الباقة اللي تناسبك. هتلاقي المبلغ ورقم فودافون كاش وإنستاباي وزرار نسخ. حوّل من تطبيقك، واكتب الرقم أو الاسم اللي حوّلت منه (صورة التحويل اختيارية)، واشتراكك بيتفعّل ويوصلك إشعار. ولو تحب، تقدر تشترك عبر واتساب برسالة جاهزة فيها الباقة والسعر وإيميل حسابك.</p>
+                </details>
+                <details class="faq" id="faq-offer-wrap">
+                    <summary>إيه عرض الشهر؟</summary>
+                    <p id="faq-offer"></p>
+                </details>
+                <details class="faq">
+                    <summary>لو مااشتركتش بعد الفترة المجانية، بياناتي هتروح؟</summary>
+                    <p>لا. كل طلابك وحصصك بتفضل محفوظة، وتقدر تشوفها. بس تسجيل حصص جديدة بيحتاج اشتراك.</p>
+                </details>
             </div>
         </div>
     </div>
@@ -177,16 +186,16 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=114"></script>
+    <script type="module" src="js/config.js?v=115"></script>
     <script type="module">
-        import { Auth } from './js/auth.js?v=114';
-        import { renderSidebar, renderTopHeader, getSubscriptionCached } from './js/sidebar.js?v=114';
+        import { Auth } from './js/auth.js?v=115';
+        import { renderSidebar, renderTopHeader, getSubscriptionCached } from './js/sidebar.js?v=115';
         const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-        import { icon } from './js/icons.js?v=114';
-        import { CONFIG } from './js/config.js?v=114';
-        import { offerActive, offerDaysLeft, offerUntilLabel, annualAvailable, priceFor, planById, money, subscribeMessage, waUrl, currentUserInfo } from './js/pricing.js?v=114';
-        import { payInAppReady, openPaySheet, loadMyRequests, renderPayStatus, hasPending } from './js/pay-manual.js?v=114';
-        import { renderSubHero } from './js/sub-hero.js?v=114';
+        import { icon } from './js/icons.js?v=115';
+        import { CONFIG } from './js/config.js?v=115';
+        import { offerActive, offerDaysLeft, offerUntilLabel, offerTitle, annualAvailable, priceFor, planById, money, subscribeMessage, waUrl, currentUserInfo } from './js/pricing.js?v=115';
+        import { payInAppReady, openPaySheet, loadMyRequests, renderPayStatus, hasPending } from './js/pay-manual.js?v=115';
+        import { renderSubHero } from './js/sub-hero.js?v=115';
         const payReady = payInAppReady();
 
         renderSidebar('settings');
@@ -204,7 +213,7 @@
             const box = document.getElementById('offer-card');
             box.hidden = false;
             box.innerHTML = `
-                <div class="offer-head"><h2>🎁 ${OFFER.TITLE}: الاحترافية بسعر البداية سنة كاملة</h2>
+                <div class="offer-head"><h2>🎁 ${offerTitle()}: الاحترافية بسعر البداية سنة كاملة</h2>
                     <span class="offer-days">لحد ${offerUntilLabel()} · ${left === 1 ? 'آخر يوم!' : `فاضل ${left} يوم`}</span></div>
                 <ul>
                     <li data-emo="📅"><b>شهري:</b> الاحترافية بـ <b>${money(OFFER.PRO_MONTHLY)}</b> في الشهر بدل ${money(pro.price)}، والسعر ده <b>ثابت لك ${OFFER.PRO_MONTHLY_MONTHS} شهر</b>.</li>
@@ -390,7 +399,7 @@
             try {
                 const [sub, academy] = await Promise.all([
                     getSubscriptionCached(),
-                    import('./js/academy-nav.js?v=114').then(({ readAcademy }) => { const c = readAcademy(); return (c && c.m && c.m.academy) || null; }).catch(() => null)
+                    import('./js/academy-nav.js?v=115').then(({ readAcademy }) => { const c = readAcademy(); return (c && c.m && c.m.academy) || null; }).catch(() => null)
                 ]);
                 applyPhase(renderSubHero(document.getElementById('sub-hero'), { sub, academy, onPay: startPay, onShowPlans: () => setPlansOpen(true, true) }));
             } catch (error) {
@@ -398,6 +407,6 @@
             }
         });
     </script>
-    <script src="js/pwa-install.js?v=114" defer></script>
+    <script src="js/pwa-install.js?v=115" defer></script>
 </body>
 </html>
