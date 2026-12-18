@@ -755,7 +755,10 @@
                     await mountReminderSetupCard(rs, { onEnablePush: requestPermission });
                     if (rs.firstElementChild) return;
                 }
-                if (dayAfterFirstLesson() && !once.seen('wa_invite')) {
+                // v107: كارت مجموعة واتساب الكبير ظاهر في الصفحة ← مفيش داعي لدعوة صغيرة تانية لنفس المجموعة
+                const waBig = document.querySelector('.wa-community');
+                const waBigShown = waBig && waBig.offsetParent !== null;
+                if (dayAfterFirstLesson() && !once.seen('wa_invite') && !waBigShown) {
                     guideCard(root, { key: 'wa_invite', icon: 'messageCircle', title: 'مجتمع المعلمين على واتساب', text: 'مساعدة سريعة، وتطلب المزايا اللي محتاجها، وتشارك أفكارك للتحديثات.', cta: 'انضم للمجموعة', href: WA_LINK });
                     return;
                 }

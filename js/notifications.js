@@ -397,7 +397,10 @@ export async function requestPermission() {
         } catch (e) { perm = Notification.permission; }
         if (perm !== 'granted') {
             try { localStorage.setItem('tm_push_want', '1'); } catch (e) { /* تجاهل */ }
-            if (perm === 'denied') showUnblockGuide();
+            // v107: المتصفح رد «رفض» من غير ما يسأل المدرس (الإذن لسه default — متصفح اختبار أو كاتم الطلبات)
+            // ← مانقولش إنه «مقفول» ونوريه علامة القفل؛ نقوله يجرّب تاني أو يفعّلها من إعدادات الموقع
+            if (perm === 'denied' && Notification.permission !== 'denied') ErrorHandler.showError('المتصفح ماعرضش طلب الإذن. دوس «تفعيل» تاني، ولو ماظهرش حاجة فعّلها من إعدادات الموقع (علامة القفل جنب العنوان).', 9000);
+            else if (perm === 'denied') showUnblockGuide();
             // v53.7: Chrome الجديد على أندرويد بيطلّع شريط صغير تحت بيختفي لوحده — ولو اتداس «سماح» بعدين بنكمّل لوحدنا
             else ErrorHandler.showError('دوس «سماح» في الشريط اللي ظهر تحت الشاشة — ولو اختفى دوس «تفعيل» تاني.', 9000);
             return;

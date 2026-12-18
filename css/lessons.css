@@ -327,6 +327,13 @@ button.sp-stat:hover { border-color: var(--primary); }
 .ob-party { font-size: 2.4rem; line-height: 1; margin-bottom: 0.4rem; text-align: center; }
 .ob-done h3 { margin: 0 0 0.3rem; color: var(--primary); }
 .ob-done p { margin: 0 auto; color: var(--text-secondary); font-size: 0.9rem; max-width: 480px; }
+.ob-phone { max-width: 420px; margin: 0.4rem auto 1rem; text-align: start; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 0.75rem 0.85rem; }
+.ob-phone label { font-weight: 700; font-size: 0.9rem; }
+.ob-phone label small { font-weight: 400; color: var(--text-secondary); }
+.ob-phone .ob-phone-why { margin: 0.15rem 0 0.55rem; font-size: 0.8rem; max-width: none; }
+.ob-phone-row { display: flex; gap: 0.5rem; align-items: flex-start; flex-wrap: wrap; }
+.ob-phone-row > :first-child { flex: 1 1 200px; min-width: 0; }
+.ob-phone-ok { margin: 0; color: var(--success-text); font-weight: 700; text-align: center; }
 .ob-next { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; margin: 1rem 0; }
 .ob-next a { border: 1px solid var(--secondary-btn-border); background: #fff; border-radius: 999px; padding: 0.45rem 0.9rem; font-size: 0.85rem; color: var(--primary); text-decoration: none; font-weight: 600; }
 .ob-welcome .modal-content { max-width: 420px; text-align: center; }

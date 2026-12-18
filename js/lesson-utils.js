@@ -249,6 +249,26 @@ export const LessonDraft = {
     }
 };
 
+/**
+ * v107: علامة «الحصة دي اتسجلت» مشتركة بين التابات (localStorage).
+ * لو نفس الحصة مفتوحة في تابين واتحفظت من واحد، التاني بيعرف قبل ما يحفظ ويحدّث نفس الحصة
+ * (بنفس client_request_id ← الخادم بيحدّث نفس الصف) بدل ما يعمل حصة مكررة.
+ */
+const SAVED_PREFIX = 'tm_lesson_saved_';
+export const LessonSaveMark = {
+    KEY_PREFIX: SAVED_PREFIX,
+    set(studentId, { requestId, lessonId, date }) {
+        try { localStorage.setItem(SAVED_PREFIX + studentId, JSON.stringify({ requestId, lessonId: lessonId || null, date, at: Date.now() })); } catch (e) { /* تجاهل */ }
+    },
+    /** آخر حفظ للطالب ده في آخر 12 ساعة (أو null) */
+    get(studentId) {
+        try {
+            const m = JSON.parse(localStorage.getItem(SAVED_PREFIX + studentId) || 'null');
+            return m && m.at && Date.now() - m.at < 12 * 3600000 ? m : null;
+        } catch (e) { return null; }
+    }
+};
+
 // هل الحصة فيها أي بيانات مكتوبة؟
 export function lessonHasContent(fields) {
     return Object.entries(fields || {}).some(([k, v]) => k !== 'current_topic' && v && String(v).trim());

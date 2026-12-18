@@ -34,7 +34,7 @@
 .acad-status.wait { background: rgba(212,165,116,.16); color: #7A5A1E; }
 
 .acad-tabs { display: flex; gap: .35rem; background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: .3rem; overflow-x: auto; }
-.acad-tabs button { flex: 1; min-height: 40px; border: 0; background: transparent; border-radius: 9px; font: inherit; font-weight: 700; color: var(--text-secondary); cursor: pointer; white-space: nowrap; padding: 0 .8rem; }
+.acad-tabs button { flex: 1; min-height: 44px; border: 0; background: transparent; border-radius: 9px; font: inherit; font-weight: 700; color: var(--text-secondary); cursor: pointer; white-space: nowrap; padding: 0 .8rem; }
 .acad-tabs button.on { background: var(--primary); color: #fff; }
 
 .acad-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: .6rem; margin-bottom: .8rem; }

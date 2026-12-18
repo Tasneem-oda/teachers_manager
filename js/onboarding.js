@@ -190,8 +190,44 @@ function celebrationHtml(status) {
             ${st ? `<a href="student.html?id=${encodeURIComponent(st.id)}#billing">💳 تابع حصص ودفع ${esc(st.name || 'طالب')}</a>` : ''}
             <a href="settings.html">🔔 فعّل تنبيهات الحصص</a>
         </div>
+        ${teacherPhoneMissing() ? `<form class="ob-phone" data-ob-phone novalidate>
+            <label for="ob-phone-in">رقم واتسابك <small>(اختياري)</small></label>
+            <p class="ob-phone-why">عشان لو حصلت أي مشكلة في حسابك نوصلك بسرعة. مش هيظهر لحد.</p>
+            <div class="ob-phone-row"><input type="tel" id="ob-phone-in" dir="ltr" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx"><button type="submit" class="btn btn-sm btn-outline">احفظ الرقم</button></div>
+        </form>` : ''}
         <button type="button" class="btn btn-sm" data-ob-close>تمام، يلا بينا</button>
     </div>`;
+}
+
+/** v107: رقم واتساب المدرس (اختياري في التسجيل) — بيتسأل مرة واحدة في رسالة الإنجاز بعد أول حصة */
+function teacherProfile() { try { return JSON.parse(localStorage.getItem('user_profile') || 'null') || {}; } catch (e) { return {}; } }
+function teacherPhoneMissing() { return !String(teacherProfile().phone || '').trim() && !LS.get('tm_ob_phone_asked'); }
+async function wirePhoneForm(root) {
+    const form = root.querySelector('[data-ob-phone]');
+    if (!form) return;
+    LS.set('tm_ob_phone_asked', '1');   // بيتسأل مرة واحدة بس، حتى لو سابه فاضي
+    const input = form.querySelector('input');
+    const ph = await import('./phone.js?v=107');
+    const fe = await import('./field-errors.js?v=107');
+    const field = ph.mountPhoneField(input);
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        fe.clearFieldError(input);
+        const r = field ? field.check() : ph.phoneForSave(input.value);
+        if (!input.value.trim() || !r.ok || !r.value) { fe.setFieldError(input, 'اكتب رقم واتساب صحيح', { after: input.closest('.ph-row') || input }); input.focus(); return; }
+        const btn = form.querySelector('button[type="submit"]');
+        btn.disabled = true; btn.textContent = 'جاري الحفظ...';
+        const prof = teacherProfile();
+        try {
+            await api.updateProfile({ name: prof.name || '', phone: r.value, teaching_type: prof.teaching_type || 'private', subject: prof.subject || LS.get('tm_teacher_subject') || '' });
+            try { localStorage.setItem('user_profile', JSON.stringify({ ...prof, phone: r.value })); sessionStorage.removeItem('tm_profile_cache_v1'); } catch (x) { /* تجاهل */ }
+            form.innerHTML = '<p class="ob-phone-ok" role="status">✓ اتحفظ رقمك</p>';
+            track('teacher_phone');
+        } catch (err) {
+            btn.disabled = false; btn.textContent = 'احفظ الرقم';
+            fe.setFieldError(input, 'مقدرناش نحفظه دلوقتي. جرّب تاني بعد شوية.', { after: input.closest('.ph-row') || input });
+        }
+    });
 }
 
 /**
@@ -218,6 +254,7 @@ export async function renderOnboarding({ root, dashboardData = null, teacherName
         if (!LS.get('tm_ob_seen')) LS.set('tm_ob_celebrated', '1');
         if (LS.get('tm_ob_celebrated')) { root.innerHTML = ''; return { active: false, status }; }
         root.innerHTML = celebrationHtml(status);
+        wirePhoneForm(root).catch(() => { /* الخانة اختيارية */ });
         track('all_done');
         root.querySelector('[data-ob-close]').addEventListener('click', () => { LS.set('tm_ob_celebrated', '1'); root.innerHTML = ''; try { window.dispatchEvent(new CustomEvent('tm:guide-free')); } catch (e) { /* تجاهل */ } });
         return { active: false, celebrating: true, status };
@@ -287,9 +324,13 @@ export async function renderOnboarding({ root, dashboardData = null, teacherName
                 requestPermission().catch(() => { /* هيتكمّل لوحده في الفتحة الجاية */ });
                 return;
             }
-            showPushNote(root, perm === 'denied'
+            // v107: الإذن لسه default بعد الطلب = المتصفح ماعرضش السؤال أصلًا (مش إن المدرس رفض)
+            const asked = notifPerm() !== 'default';
+            showPushNote(root, perm === 'denied' && asked
                 ? 'المتصفح رفض الإشعارات. تقدر تفتحها من إعدادات المتصفح (علامة القفل 🔒 جنب العنوان)، وتقدر تكمل من غيرها.'
-                : 'مااخترتش «سماح». دوس «فعّل التنبيهات» تاني واختار «سماح»، أو كمّل من غيرها.');
+                : perm === 'denied'
+                    ? 'المتصفح ماعرضش طلب الإذن. جرّب «فعّل التنبيهات» تاني، أو فعّلها من إعدادات الموقع (علامة القفل 🔒 جنب العنوان)، وتقدر تكمل من غيرها.'
+                    : 'مااخترتش «سماح». دوس «فعّل التنبيهات» تاني واختار «سماح»، أو كمّل من غيرها.');
             btn.disabled = false; btn.textContent = perm === 'denied' ? 'جرّب تاني' : 'فعّل التنبيهات';
             return;
         }

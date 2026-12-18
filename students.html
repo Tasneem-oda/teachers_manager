@@ -78,6 +78,12 @@
         .student-card .trial-line.decide { color: #B3261E; }
         .trial-strip { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; background: #FFFBF2; border: 1.5px solid #F0D49A; border-radius: 12px; padding: 0.6rem 0.85rem; margin: 0 0 1rem; font-size: 0.9rem; }
         @media (max-width: 480px) { .trial-box .g-grid { grid-template-columns: 1fr; } }
+        /* v107: المادة المعروفة سطر صغير بدل قايمة */
+        .add-draft-note { margin: -0.4rem 0 1rem; padding: 0.55rem 0.8rem; border-radius: 10px; background: #F3EFF8; color: var(--text-primary); font-size: 0.86rem; }
+        .add-draft-note button { background: none; border: 0; padding: 0.3rem 0.35rem; min-height: 44px; font: inherit; font-weight: 700; color: var(--primary); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+        .subject-line { margin: -0.3rem 0 1rem; font-size: 0.88rem; color: var(--text-secondary); }
+        .subject-line b { color: var(--text-primary); }
+        .subject-change { background: none; border: 0; padding: 0.3rem 0.4rem; min-height: 44px; font: inherit; font-weight: 700; color: var(--primary); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
         .guardian-box > p { margin: 0 0 0.6rem; font-size: 0.82rem; color: var(--text-secondary); line-height: 1.6; }
         .guardian-box .g-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
         .guardian-box .form-group { margin-bottom: 0.7rem; }
@@ -207,6 +213,8 @@
                 <button type="button" class="add-mode-btn" data-mode="trial" role="tab" aria-selected="false"><span class="ic-inl" data-ic="target"></span> حصة تجريبية الأول</button>
             </div>
             <p class="muted" id="add-hint" style="margin:0 0 1rem; font-size:0.88rem; line-height:1.7;">الاسم بس يكفي — باقي البيانات تقدر تكمّلها بعدين.</p>
+            <!-- v107: مسودة الإضافة (زي فورم الحصة): اللي اتكتب مايضيعش لو النافذة اتقفلت أو الصفحة اتقفلت -->
+            <p class="add-draft-note" id="add-draft-note" role="status" hidden>رجّعنالك اللي كنت كاتبه. <button type="button" id="add-draft-clear">ابدأ من الأول</button></p>
             <form id="add-student-form" novalidate>
                 <div class="trial-box" id="trial-box" hidden>
                     <p><b>ميعاد الحصة التجريبية</b> — هتظهر في حصص اليوم ده وفي الجدول. بعدها تقرّر: يكمل معاك (وتحدد مواعيده والباقة) ولا لأ.</p>
@@ -255,6 +263,8 @@
                         <option value="other">أخرى</option>
                     </select>
                 </div>
+                <!-- v107: مادة المدرس معروفة ← سطر صغير بدل ما نسأله يختارها تاني -->
+                <p class="subject-line" id="subject-line" hidden>المادة: <b id="subject-line-v"></b> <button type="button" class="subject-change" id="subject-change">غيّر</button></p>
                 <!-- v28: لينك الحصة أونلاين ظاهر وواضح (كان مستخبّي في "بيانات إضافية") -->
                 <div class="form-group link-field">
                     <label for="student-link"><span class="lf-icon" id="ic-link-field"></span> لينك الحصة أونلاين <small class="muted">(Zoom / Google Meet / Teams)</small></label>
@@ -370,8 +380,13 @@
             try {
                 // من الرئيسية، أو من بيانات الحساب (لو المدرس جه على صفحة الطلاب مباشرة بعد التسجيل)
                 const prof = JSON.parse(localStorage.getItem('user_profile') || 'null') || {};
-                return localStorage.getItem('tm_teacher_subject') || prof.subject || (prof.teacher && prof.teacher.subject) || '';
-            } catch (e) { return ''; }
+                const known = localStorage.getItem('tm_teacher_subject') || prof.subject || (prof.teacher && prof.teacher.subject) || '';
+                if (known) return known;
+            } catch (e) { /* تجاهل */ }
+            // v107: مادة طلابه الموجودين (الأكتر) بدل ما نسأله تاني
+            const count = {};
+            (allStudents || []).forEach((s) => { if (s && s.subject) count[s.subject] = (count[s.subject] || 0) + 1; });
+            return Object.keys(count).sort((a, b) => count[b] - count[a])[0] || '';
         }
         function presetSubject(select) {
             const sub = teacherSubject();
@@ -399,9 +414,18 @@
         function setupTeacherSubjectAsk() {
             askTeacherSubject = !teacherSubject();
             document.getElementById('ts-ask').hidden = !askTeacherSubject;
-            document.getElementById('student-subject-group').hidden = askTeacherSubject;
+            // v107: المادة معروفة ← سطر «المادة: … · غيّر» بس (القايمة بتظهر لو داس «غيّر»)
+            const known = !askTeacherSubject;
+            document.getElementById('student-subject-group').hidden = askTeacherSubject || known;
+            document.getElementById('subject-line').hidden = !known;
+            if (known) document.getElementById('subject-line-v').textContent = subjectLabel(teacherSubject());
             document.querySelectorAll('#ts-ask [data-ts]').forEach((b) => b.setAttribute('aria-checked', 'false'));
         }
+        document.getElementById('subject-change').addEventListener('click', () => {
+            document.getElementById('subject-line').hidden = true;
+            document.getElementById('student-subject-group').hidden = false;
+            document.getElementById('student-subject').focus();
+        });
         document.querySelectorAll('#ts-ask [data-ts]').forEach((b) => b.addEventListener('click', () => {
             document.querySelectorAll('#ts-ask [data-ts]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
             const sel = document.getElementById('student-subject');
@@ -415,6 +439,51 @@
             api.updateProfile({ name: prof.name || '', phone: prof.phone || '', teaching_type: prof.teaching_type || 'private', subject })
                 .catch(() => { /* المادة اتحفظت على الجهاز، وهتتسأل تاني لو ماتحفظتش على السيرفر */ try { localStorage.removeItem('tm_teacher_subject'); } catch (e) { /* تجاهل */ } });
         }
+        // ---------------- v107: مسودة «إضافة طالب» على الجهاز (بتتمسح بعد الحفظ أو «ابدأ من الأول»)
+        const ADD_DRAFT_KEY = 'tm_add_student_draft';
+        const ADD_DRAFT_FIELDS = ['student-name', 'student-phone', 'guardian-name', 'guardian-phone', 'student-subject', 'student-link', 'student-topic', 'student-email', 'trial-date', 'trial-time', 'trial-dur'];
+        const AddDraft = {
+            load() {
+                try {
+                    const d = JSON.parse(localStorage.getItem(ADD_DRAFT_KEY) || 'null');
+                    return d && d.at && Date.now() - d.at < 7 * 86400000 && d.fields && Object.values(d.fields).some((v) => String(v || '').trim()) ? d : null;
+                } catch (e) { return null; }
+            },
+            save() {
+                const fields = {};
+                ADD_DRAFT_FIELDS.forEach((id) => { const el = document.getElementById(id); if (el) fields[id] = el.value; });
+                // المادة لوحدها (متحددة تلقائي) مش مسودة
+                const typed = ['student-name', 'student-phone', 'guardian-name', 'guardian-phone', 'student-link', 'student-topic', 'student-email'].some((id) => String(fields[id] || '').trim());
+                try { if (typed) localStorage.setItem(ADD_DRAFT_KEY, JSON.stringify({ at: Date.now(), mode: addMode, fields })); else localStorage.removeItem(ADD_DRAFT_KEY); } catch (e) { /* تجاهل */ }
+            },
+            clear() { try { localStorage.removeItem(ADD_DRAFT_KEY); } catch (e) { /* تجاهل */ } }
+        };
+        let addDraftTimer = null;
+        document.getElementById('add-student-form').addEventListener('input', () => { clearTimeout(addDraftTimer); addDraftTimer = setTimeout(() => AddDraft.save(), 400); });
+        document.getElementById('add-student-form').addEventListener('change', () => AddDraft.save());
+        document.getElementById('add-draft-clear').addEventListener('click', () => {
+            AddDraft.clear();
+            openAdd(addMode);
+        });
+        function restoreAddDraft() {
+            const d = AddDraft.load();
+            document.getElementById('add-draft-note').hidden = !d;
+            if (!d) return false;
+            Object.entries(d.fields).forEach(([id, v]) => {
+                const el = document.getElementById(id);
+                if (!el || v == null || v === '') return;
+                el.value = v;
+                if (el.__ph) el.__ph.refresh();
+            });
+            // المادة في المسودة غير مادة المدرس ← القايمة تبان
+            const sel = document.getElementById('student-subject');
+            if (!askTeacherSubject && sel.value && sel.value !== teacherSubject()) {
+                document.getElementById('subject-line').hidden = true;
+                document.getElementById('student-subject-group').hidden = false;
+            }
+            return d.mode;
+        }
+
         function openAdd(mode = 'normal') {
             document.getElementById('add-student-form').reset();
             // v53.9: خانة الرقم بقايمة الدولة (كل البلاد) + بيقول هيتبعت على أي رقم
@@ -422,6 +491,8 @@
             document.getElementById('link-error').hidden = true;
             setupTeacherSubjectAsk();
             presetSubject(document.getElementById('student-subject'));
+            const draftMode = restoreAddDraft();
+            if (draftMode === 'trial' && mode === 'normal') mode = 'trial';
             setAddMode(typeof mode === 'string' ? mode : 'normal');
             modal.classList.add('active');
             setTimeout(() => document.getElementById('student-name').focus(), 60);
@@ -799,6 +870,7 @@
             saveBtn.disabled = true;
             try {
                 const res = await api.createStudent(studentData);
+                AddDraft.clear();   // v107: اتحفظ ← المسودة مالهاش لازمة
                 if (askTeacherSubject) { saveTeacherSubject(subject); askTeacherSubject = false; }
                 try { (window.dataLayer = window.dataLayer || []).push({ event: 'student_added', students_count: 1, method: trialSlot ? 'trial' : 'single' }); } catch (e) { /* تجاهل */ }
                 modal.classList.remove('active');

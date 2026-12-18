@@ -330,7 +330,7 @@
         import { icon } from './js/icons.js?v=107';
         import {
             subjectLabel, ratingFieldLabels, RATINGS, HOMEWORK_STATUS, relativeDay, localDateISO, localTimeISO,
-            formatDuration, minutesText, LessonDraft, lessonHasContent, lessonDetailsHtml, nextOccurrence, formatNextOccurrence,
+            formatDuration, minutesText, LessonDraft, LessonSaveMark, lessonHasContent, lessonDetailsHtml, nextOccurrence, formatNextOccurrence,
             normalizeLesson, isAbsenceRow, attendanceInfo, lessonDay, deviceMsToDateISO, serverTimeToDateISO
         } from './js/lesson-utils.js?v=107';
         import { openAttendanceModal } from './js/attendance.js?v=107';
@@ -1206,15 +1206,32 @@
             const fields = getFields();
             // v34: معلومات أساسية إجبارية (المحتوى + التقييم + الواجب) عشان تقرير آخر الشهر يطلع كامل
             if (!validateRequired(fields)) return;
+            // الحصة اللي بدأت 11:40 بالليل وخلصت بعد 12 تتسجل بيوم بدايتها
+            const localDate = editingLesson ? editingLesson.date : (mode === 'manual' ? ($('f-date').value || localDateISO()) : (lesson.startedAt ? deviceMsToDateISO(lesson.startedAt) : localDateISO()));
+            // v107: نفس الحصة اتحفظت من تاب/نافذة تانية بعد ما الصفحة دي اتفتحت ← نسأل بدل ما تتسجل مرتين
+            let sameAs = null;
+            if (!editingLesson) {
+                const mark = LessonSaveMark.get(studentIdParam);
+                if (mark && mark.date === localDate && mark.at > formOpenedAt) {
+                    const ch = await askChoice({
+                        title: 'الحصة دي اتسجلت قبل كده',
+                        message: `اتسجلت حصة لـ${firstName(student && student.name, 'الطالب')} النهارده من تاب أو نافذة تانية من شوية. تحدّث نفس الحصة باللي مكتوب هنا، ولا دي حصة تانية فعلًا؟`,
+                        choices: [{ label: 'حدّث نفس الحصة', value: 'same' }, { label: 'دي حصة تانية', value: 'new' }],
+                        cancelLabel: 'رجوع'
+                    });
+                    if (!ch) return;
+                    if (ch === 'same') sameAs = mark;
+                    else formOpenedAt = Date.now();
+                }
+            }
             const payload = {
                 action: 'complete',
                 student_id: studentIdParam,
-                lesson_id: editingLesson ? editingLesson.id : lesson.id,
+                lesson_id: editingLesson ? editingLesson.id : (sameAs ? sameAs.lessonId : lesson.id),
                 ...fields,
-                // الحصة اللي بدأت 11:40 بالليل وخلصت بعد 12 تتسجل بيوم بدايتها
-                local_date: editingLesson ? editingLesson.date : (mode === 'manual' ? ($('f-date').value || localDateISO()) : (lesson.startedAt ? deviceMsToDateISO(lesson.startedAt) : localDateISO())),
+                local_date: localDate,
                 // رقم ثابت لكل مسودة: لو الطلب اتأخر واتبعت تاني، الخادم يقدر يعرف إنه نفس الحفظ
-                client_request_id: editingLesson ? uuidv4() : draftRequestId(),
+                client_request_id: editingLesson ? uuidv4() : (sameAs ? sameAs.requestId : draftRequestId()),
                 local_time: mode === 'manual' ? null : localTimeISO(),
                 current_topic: $('f-set-topic').checked && fields.next_assignment ? fields.next_assignment.slice(0, 300) : null
             };
@@ -1244,7 +1261,12 @@
                     window.location.href = `student.html?id=${encodeURIComponent(studentIdParam)}&edited=1#lessons`;
                     return;
                 }
-                firstLessonNow = markLessonSaved();   // v36: أول حصة للمدرس؟ (قبل ما نعلّم إنه سجّل)
+                // v107: التابات التانية تعرف إن الحصة دي اتسجلت (بنفس رقم الطلب ← الخادم يحدّث نفس الصف)
+                LessonSaveMark.set(studentIdParam, { requestId: payload.client_request_id, lessonId: (saveRes && saveRes.lesson_id) || payload.lesson_id, date: payload.local_date });
+                formOpenedAt = Date.now();
+                // الحصة الجارية في التاب ده بقت زيادة (اتحدّثت الحصة اللي اتسجلت من التاب التاني)
+                if (sameAs && lesson.id && lesson.id !== payload.lesson_id) api.saveLesson({ action: 'discard', student_id: studentIdParam, lesson_id: lesson.id }).catch(() => { /* تجاهل */ });
+                firstLessonNow = !sameAs && markLessonSaved();   // v36: أول حصة للمدرس؟ (قبل ما نعلّم إنه سجّل)
                 try {
                     // غِنى التسجيل (من غير المحتوى نفسه): بيورّينا المدرسين بيملوا إيه فعلًا وإيه اللي بيتجاهلوه
                     const filled = Object.entries(fields).filter(([, v]) => v && String(v).trim()).map(([k]) => k);
@@ -1313,6 +1335,13 @@
             if (e.target.checked) { t.dataset.prev = t.value; t.value = 'لا يوجد واجب'; t.readOnly = true; }
             else { t.readOnly = false; t.value = t.dataset.prev && t.dataset.prev !== 'لا يوجد واجب' ? t.dataset.prev : ''; }
             t.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+
+        // v107: إمتى الفورم ده اتفتح (عشان نعرف لو نفس الحصة اتحفظت من تاب تاني بعدها)
+        let formOpenedAt = Date.now();
+        window.addEventListener('storage', (e) => {
+            if (e.key !== LessonSaveMark.KEY_PREFIX + studentIdParam || !e.newValue) return;
+            if (lessonHasContent(getFields())) ErrorHandler.showSuccess('الحصة دي اتسجلت من تاب تاني. لو حفظت هنا هنسألك تحدّثها ولا تسجّل حصة جديدة.', 8000);
         });
 
         function draftRequestId() {
