@@ -7,9 +7,9 @@
  * في كل مكان (وليس window.supabase، لأن هذا الأخير هو مكتبة supabase-js
  * الخام القادمة من الـ CDN وليس عميلاً مهيّأً، وليس لديه خاصية .auth).
  */
-import { CONFIG } from './config.js?v=115';
-import { APIUtils, Storage, ErrorHandler, Validators, toLatinDigits } from './utils.js?v=115';
-import { getFreshSession } from './session.js?v=115';
+import { CONFIG } from './config.js?v=116';
+import { APIUtils, Storage, ErrorHandler, Validators, toLatinDigits } from './utils.js?v=116';
+import { getFreshSession } from './session.js?v=116';
 
 /** fetch بمهلة: على النت الضعيف الدخول/التسجيل مايفضلش يلف للأبد */
 async function fetchWithTimeout(url, options = {}, ms = 12000) {
@@ -489,14 +489,15 @@ export const Auth = {
         try { localStorage.removeItem('tm_shell_v1'); } catch (e) { /* تجاهل */ }
         // v29.5: اللي مستني يتبعت يتبعت الأول (بحد أقصى 4 ثواني)، وبعدين نمسح بيانات المدرس المحفوظة للعرض من غير نت
         try {
-            const m = await import('./api.js?v=115');
+            const m = await import('./api.js?v=116');
             if (m.Outbox && m.Outbox.count()) await Promise.race([m.Outbox.flush(), new Promise((r) => setTimeout(r, 4000))]);
             if (m.OfflineCache) m.OfflineCache.clear();
             ['tm_outbox_v1', 'tm_rem_sched_v1', 'tm_rem_shown_v1'].forEach((k) => localStorage.removeItem(k));
         } catch (e) { /* تجاهل */ }
         // من غير نت: الخروج من الخادم بيفشل، فبنخرج من الجهاز ده على الأقل (وإلا صفحة الدخول ترجّعه للرئيسية)
         try {
-            const { error } = await window.supabaseClient.auth.signOut();
+            // v116: الخروج العادي من الجهاز ده بس (زرار «اخرج من كل الأجهزة» في الإعدادات هو اللي بيقفل الكل)
+            const { error } = await window.supabaseClient.auth.signOut({ scope: 'local' });
             if (error) throw error;
         } catch (error) {
             try { await window.supabaseClient.auth.signOut({ scope: 'local' }); } catch (e) { /* تجاهل */ }
