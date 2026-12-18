@@ -975,12 +975,33 @@ function watchPermission() {
     if (wanted && Notification.permission === 'granted') setTimeout(onPermissionGranted, 2500);
 }
 
+/**
+ * المدرس فتح الصفحة من ضغطة على تذكير (src=nudge_... أو src=step_...) على الموبايل:
+ * نفس التذكير موجود في الجرس كـ«غير مقروء»، فبنعلّمه مقروء عشان الجرس مايفضلش منوّر
+ * وعشان أرقام التذكيرات في المونيتور تبيّن مين فتح التذكير فعلًا
+ */
+async function markOpenedReminderRead() {
+    let src = '';
+    try { src = new URLSearchParams(location.search).get('src') || ''; } catch (e) { return; }
+    if (!/^(nudge|step)_[a-z_]{2,40}$/.test(src)) return;
+    const data = await api.getNotifications();
+    const unread = Array.isArray(data?.unread) ? data.unread : [];
+    const hit = unread
+        .filter((n) => n && n.id && String(n.url || '').includes('src=' + src))
+        .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))[0];
+    if (!hit) return;
+    await api.markNotificationsRead(hit.id);
+    try { sessionStorage.removeItem(BADGE_CACHE_KEY); } catch (e) { /* تجاهل */ }
+    refreshUnreadBadge();
+}
+
 export async function initPushNotifications() {
     // مركز الإشعارات (نافذة الجرس): يشتغل دايمًا بغض النظر عن حالة إعداد
     // OneSignal أو إذن الإشعارات - لأنه بس بيعرض سجل إشعارات مخزّن عندنا
     try {
         wireBellButton();
         refreshUnreadBadge();
+        markOpenedReminderRead().catch(() => { /* تجاهل */ });
     } catch (e) {
         console.warn('تعذّر تهيئة مركز الإشعارات:', e);
     }
