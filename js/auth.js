@@ -496,7 +496,8 @@ export const Auth = {
         } catch (e) { /* تجاهل */ }
         // من غير نت: الخروج من الخادم بيفشل، فبنخرج من الجهاز ده على الأقل (وإلا صفحة الدخول ترجّعه للرئيسية)
         try {
-            const { error } = await window.supabaseClient.auth.signOut();
+            // v116: الخروج العادي من الجهاز ده بس (زرار «اخرج من كل الأجهزة» في الإعدادات هو اللي بيقفل الكل)
+            const { error } = await window.supabaseClient.auth.signOut({ scope: 'local' });
             if (error) throw error;
         } catch (error) {
             try { await window.supabaseClient.auth.signOut({ scope: 'local' }); } catch (e) { /* تجاهل */ }
