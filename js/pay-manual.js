@@ -207,6 +207,8 @@ export function openPaySheet(o) {
         wrap.remove(); document.body.style.overflow = prevOverflow; sheet = null;
         if (pushed) { pushed = false; try { history.back(); } catch (e) { /* تجاهل */ } }
         try { if (opener && opener.focus) opener.focus(); } catch (e) { /* تجاهل */ }
+        // اتفعّل على طول: نحمّل الصفحة من جديد عشان حالة الاشتراك (والقفل لو كان خلصان) تتحدّث في كل حتة
+        if (s.done && s.done.status === 'approved') { setTimeout(() => location.replace(location.pathname), 200); return; }
         if (s.done && o.onDone) o.onDone(s.done);
     }
     const onKey = (e) => {
@@ -230,7 +232,13 @@ export function openPaySheet(o) {
 
     function render() {
         const plan = planById(s.planId); const pr = priceFor(s.planId, s.period); const m = METHODS[s.method];
-        if (s.done) {
+        if (s.done && s.done.status === 'approved') {   // الفلوس كانت وصلت فعلًا ← اتفعّل على طول
+            box.innerHTML = `${head('اشتراكك اتفعّل')}
+                <div class="pay-done"><div class="pay-done-ic">${icon('checkCircle', { size: 44 })}</div>
+                    <h3>اشتراكك اتفعّل على طول 🎉</h3>
+                    <p>لقينا تحويلك وفعّلنا لك <b>${esc(plan ? plan.name : '')}</b>. شكرًا لثقتك 🌷</p>
+                    <button type="button" class="btn btn-primary pay-main" data-close>يلا نكمّل</button></div>`;
+        } else if (s.done) {
             box.innerHTML = `${head('استلمنا طلبك')}
                 <div class="pay-done"><div class="pay-done-ic">${icon('checkCircle', { size: 44 })}</div>
                     <h3>تمام! طلبك وصلنا ✓</h3>
@@ -334,6 +342,7 @@ export function openPaySheet(o) {
             writeDraft(null);
             try { (window.dataLayer = window.dataLayer || []).push({ event: 'payment_request_sent', plan: s.planId, period: s.period, method: s.method }); } catch (e) { /* تجاهل */ }
             await loadMyRequests().catch(() => { state.requests = [r.request, ...(state.requests || [])]; });
+            if (r.request && r.request.status === 'approved') { try { sessionStorage.removeItem(SUB_CACHE_KEY); } catch (e) { /* تجاهل */ } }
             s.busy = false; s.done = r.request; render();
         } catch (e) {
             s.busy = false;
