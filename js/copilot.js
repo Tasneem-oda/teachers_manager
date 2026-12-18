@@ -11,12 +11,12 @@
  *  وأي أمر للتطبيق بيتكتب فيه (ضيف طالب/دفعة/مين مادفعش/جدولي…) بيتنفذ هنا (runInline).
  *  وبره الحصة: الطلبات التعليمية لطالب معيّن (أسئلة/تحضير/شرح) بتروح لمساعد الطالب بذاكرته (delegate).
  */
-import { api } from './api.js?v=108';
-import { CONFIG } from './config.js?v=108';
-import { icon } from './icons.js?v=108';
-import { ErrorHandler, uuidv4, firstName } from './utils.js?v=108';
-import { track } from './track.js?v=108';
-import { isAcademyStudentCached } from './academy-student.js?v=108';
+import { api } from './api.js?v=109';
+import { CONFIG } from './config.js?v=109';
+import { icon } from './icons.js?v=109';
+import { ErrorHandler, uuidv4, firstName } from './utils.js?v=109';
+import { track } from './track.js?v=109';
+import { isAcademyStudentCached } from './academy-student.js?v=109';
 
 const MAX_REC_MS = 60000;
 const HISTORY_KEY = 'tm_copilot_hist_v1';
@@ -368,7 +368,7 @@ async function render(r) {
         addMsg(r.text || 'حصلت مشكلة، جرّب تاني.', 'err');
         if (r.code === 'PLAN_LIMIT_COPILOT' || r.code === 'COPILOT_DAILY') {
             const b = chips(['شوف الباقات 👑'], () => {
-                import('./plan.js?v=108').then((m) => m.openUpgrade({ code: 'PLAN_LIMIT_COPILOT', message: r.text })).catch(() => { location.href = 'subscription.html'; });
+                import('./plan.js?v=109').then((m) => m.openUpgrade({ code: 'PLAN_LIMIT_COPILOT', message: r.text })).catch(() => { location.href = 'subscription.html'; });
             });
             if (r.code === 'COPILOT_DAILY') b.remove();
         }
@@ -412,7 +412,7 @@ function navButton(key) {
     chips([`افتح ${label} ←`], () => go(key));
 }
 function go(key) {
-    if (key === 'income') { import('./income.js?v=108').then((m) => { closeCopilot(); m.openIncomeModal(new Date().getDate() <= 5 ? -1 : 0); }).catch(() => { location.href = 'dashboard.html'; }); return; }
+    if (key === 'income') { import('./income.js?v=109').then((m) => { closeCopilot(); m.openIncomeModal(new Date().getDate() <= 5 ? -1 : 0); }).catch(() => { location.href = 'dashboard.html'; }); return; }
     const url = PAGES[key];
     if (url) location.href = url;
 }
@@ -459,7 +459,7 @@ export async function runInline(text, { container, scroller, classes } = {}) {
 async function clientQuery(r) {
     const typing = addNode(el('<div class="cp-typing"><i></i><i></i><i></i></div>'));
     try {
-        const [{ computeBilling, buildReminder, parentPhone, openBulkReminders, openReminder }, due] = await Promise.all([import('./billing.js?v=108'), api.getBillingDue()]);
+        const [{ computeBilling, buildReminder, parentPhone, openBulkReminders, openReminder }, due] = await Promise.all([import('./billing.js?v=109'), api.getBillingDue()]);
         typing.remove();
         const list = ((due && due.students) || []).map((s) => ({
             student: { id: s.id, name: s.name, phone: s.phone, guardian_name: s.guardian_name, guardian_phone: s.guardian_phone, report_to: s.report_to },
@@ -713,7 +713,7 @@ const EXEC = {
             }
         }
         if (!occ) occ = ymd(new Date());
-        const { saveWithConflictCheck } = await import('./groups-utils.js?v=108');
+        const { saveWithConflictCheck } = await import('./groups-utils.js?v=109');
         const res = await saveWithConflictCheck((force) => api.postponeLesson({ student_id: r.student.id, schedule_id: row ? row.id : undefined, occ_date: occ, occ_time: row ? sch2(row.start_time) : undefined, new_date: r.new_date, new_time: r.new_time, mode: 'once', note: r.note || '', force }));
         if (!res) { addMsg('تمام، ماأجّلتش 👍'); return; }
         if (res.invalid) throw { error: { message: 'مقدرتش ألاقي الحصة دي في الجدول. قولّي يومها بالظبط.' } };
@@ -914,7 +914,7 @@ const EXEC = {
     },
 
     async set_student_status(r) {
-        const { setStudentStatus } = await import('./student-actions.js?v=108');
+        const { setStudentStatus } = await import('./student-actions.js?v=109');
         const before = r.student.status || 'active';
         const ok = await setStudentStatus({ id: r.student.id, name: r.student.name }, r.status);
         if (!ok) throw { error: { message: 'ماتغيرتش الحالة' } };
@@ -975,7 +975,7 @@ const EXEC = {
         const ph = st && (st.guardian_phone || st.phone);
         const links = [];
         if (ph) {
-            const { whatsappUrl } = await import('./billing.js?v=108').catch(() => ({}));
+            const { whatsappUrl } = await import('./billing.js?v=109').catch(() => ({}));
             const wa = typeof whatsappUrl === 'function' ? whatsappUrl(ph, body) : `https://wa.me/${String(ph).replace(/\D/g, '')}?text=${encodeURIComponent(body)}`;
             links.push({ label: 'ابعته واتساب كمان 💬', go: () => { window.open(wa, '_blank', 'noopener'); } });
         }
@@ -1014,7 +1014,7 @@ function guide(r) {
 
 async function openReport(r, fields) {
     try {
-        const [{ openLessonReport }, data] = await Promise.all([import('./report.js?v=108'), api.getStudent(r.student.id)]);
+        const [{ openLessonReport }, data] = await Promise.all([import('./report.js?v=109'), api.getStudent(r.student.id)]);
         const st = (data && (data.student || data.data || data)) || { id: r.student.id, name: r.student.name };
         if (!st.name) st.name = r.student.name;
         const [y, m, d] = String(r.date).split('-').map(Number);

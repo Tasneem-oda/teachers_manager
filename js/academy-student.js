@@ -3,7 +3,7 @@
  *  - فلوس الطالب وأرقامه مع الأكاديمية (السيرفر مابيبعتهاش أصلًا) — هنا بنعرض مكانها «نصيبك» وبنخبّي اللي مش من حق المدرس.
  *  - المدرس الفردي: مفيش أي طلب ولا تغيير (من غير عضوية في أكاديمية الدالة بترجع null على طول).
  */
-import { readAcademy, writeAcademy, refreshAcademy } from './academy-nav.js?v=108';
+import { readAcademy, writeAcademy, refreshAcademy } from './academy-nav.js?v=109';
 
 const cache = new Map();
 const money = (n) => `${Math.round(Number(n) * 100) / 100} جنيه`;
@@ -20,7 +20,7 @@ export async function academyStudent(studentId) {
     if (cache.has(studentId)) return cache.get(studentId);
     const p = (async () => {
         try {
-            const { api } = await import('./api.js?v=108');
+            const { api } = await import('./api.js?v=109');
             const r = await api.academy('my_student', { student_id: studentId });
             if (r && r.academy && !listed) {
                 // القايمة المحفوظة قديمة (طالب جديد اتضاف): نضيفه عشان باقي الشاشات تعرف على طول

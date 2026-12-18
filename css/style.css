@@ -243,6 +243,9 @@ input:focus, textarea:focus, select:focus {
     padding: 0.8rem 1rem; border-radius: 10px; margin: 0 0 0.9rem;
 }
 .sub-lock-whatsapp:hover { background: var(--whatsapp-hover); }
+/* v109: الدفع من جوه البرنامج */
+.sub-lock-whatsapp.sub-lock-pay { background: var(--primary); }
+.sub-lock-whatsapp.sub-lock-pay:hover { background: #3A2C47; }
 .sub-lock-link {
     display: block; color: var(--text-secondary); font-size: 0.82rem; text-decoration: none;
     margin-top: 0.5rem; background: none; border: none; cursor: pointer; width: 100%; font-family: inherit;

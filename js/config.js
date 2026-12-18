@@ -41,6 +41,16 @@ export const CONFIG = {
             PRO_MONTHLY: 99,          // الاحترافية بسعر البداية…
             PRO_MONTHLY_MONTHS: 12,   // …لمدة 12 شهر
             PRO_ANNUAL: 799           // أو سنة كاملة مرة واحدة
+        },
+        // v109: الدفع من جوه البرنامج (صفحة الاشتراك). طريقة رقمها فاضي مابتظهرش للمدرس.
+        // الأسعار نفسها لازم تطابق payreq_price في قاعدة البيانات (DB_payment_requests.sql)
+        PAY: {
+            VODAFONE_CASH: '01118074929',
+            INSTAPAY_PHONE: '01118074929',
+            INSTAPAY_ADDRESS: 'tasneemahmedmohammed@instapay',
+            INSTAPAY_LINK: 'https://ipn.eg/S/tasneemahmedmohammed/instapay/4Ujbpx',
+            PROOF_BUCKET: 'payment-proofs',
+            MAX_IMAGE_MB: 15
         }
     },
     SUPPORT_WHATSAPP: '201037728764',
@@ -186,6 +196,8 @@ export const CONFIG = {
         },
         // v99: الأكاديميات (مشرف/صاحب أكاديمية يتابع مدرسينه) — كل الصلاحيات بتتأكد في القاعدة
         ACADEMY: '/academy',
+        // v109: طلبات الدفع اليدوي (المدرس يبعت إثبات التحويل، وصاحبة البرنامج تأكّد من لوحة المتابعة)
+        PAYMENT_REQUEST: '/payment-request',
         // v101: اختبارات الطالب — المدرس يشوف/يعدّل/يمسح ويشوف الإجابات، والطالب بيبعت إجاباته
         STUDENT_TESTS: '/student-tests',
         STUDENT_TEST_ANSWER: '/student-test-answer',
