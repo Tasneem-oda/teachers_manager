@@ -7,12 +7,12 @@
  * بعد الثلاثة: رسالة احتفال مرة واحدة + اقتراحات اختيارية.
  */
 
-import { api } from './api.js?v=107';
-import { Formatters } from './utils.js?v=107';
-import { openStudentAppointments } from './student-appointments.js?v=107';
-import { setLessonsCount } from './guide.js?v=107';
-import { requestPermission } from './notifications.js?v=107';
-import { pickerSupported, pickFromDevice } from './contacts-import.js?v=107';
+import { api } from './api.js?v=108';
+import { Formatters } from './utils.js?v=108';
+import { openStudentAppointments } from './student-appointments.js?v=108';
+import { setLessonsCount } from './guide.js?v=108';
+import { requestPermission } from './notifications.js?v=108';
+import { pickerSupported, pickFromDevice } from './contacts-import.js?v=108';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 const SS = {
@@ -207,8 +207,8 @@ async function wirePhoneForm(root) {
     if (!form) return;
     LS.set('tm_ob_phone_asked', '1');   // بيتسأل مرة واحدة بس، حتى لو سابه فاضي
     const input = form.querySelector('input');
-    const ph = await import('./phone.js?v=107');
-    const fe = await import('./field-errors.js?v=107');
+    const ph = await import('./phone.js?v=108');
+    const fe = await import('./field-errors.js?v=108');
     const field = ph.mountPhoneField(input);
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -336,7 +336,7 @@ export async function renderOnboarding({ root, dashboardData = null, teacherName
         }
         if (step.action === 'install') {
             try {
-                const ph = await import('./push-health.js?v=107');
+                const ph = await import('./push-health.js?v=108');
                 if (ph.devicePlatform().inApp) { ph.openInBrowser(); return; }
             } catch (e) { /* تجاهل */ }
             try {
