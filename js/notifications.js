@@ -386,7 +386,11 @@ function afterPageSettles() {
 
 export async function requestPermission() {
     if (!pushHostSupported()) { ErrorHandler.showError(PUSH_HOST_MSG, 7000); return; }
-    try { startPush().catch(() => { /* fallback تحت بيتعامل */ }); } catch (e) { /* تجاهل */ }
+    // v118: مكتبة OneSignal بتتحمّل بعد «سماح» بس. لو اتحمّلت والإذن لسه مااتاخدش، إعدادات لوحة OneSignal
+    // بتطلّع نافذتها الإنجليزي («Subscribe / Later») فوق نافذتنا العربي. كده نافذة إذن واحدة بس: بتاعة المتصفح
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        try { startPush().catch(() => { /* fallback تحت بيتعامل */ }); } catch (e) { /* تجاهل */ }
+    }
     if (!('Notification' in window)) {
         const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
         ErrorHandler.showError(ios
@@ -426,6 +430,7 @@ export async function requestPermission() {
     }
 
     // الإذن موجود: نربط الجهاز بحساب المدرس في OneSignal (لو المكتبة ماتحمّلتش خلال 10 ثواني مانعلّقش الزرار)
+    try { startPush().catch(() => { /* fallback تحت بيتعامل */ }); } catch (e) { /* تجاهل */ }
     let settled = false;
     const fallback = new Promise((resolve) => setTimeout(() => {
         if (!settled) ErrorHandler.showError('خدمة التنبيهات ماردّتش (ممكن النت ضعيف). هنكمّل التفعيل لوحدنا أول ما النت يتحسن.');
@@ -1101,7 +1106,8 @@ export async function initPushNotifications() {
         if (perm === 'denied') return;
         if (!pushHostSupported()) return;   // v115 (P0-4): مانحمّلش OneSignal ولا فحص الإشعارات على دومين الاختبار
         if (perm === 'granted' && pushSyncFresh()) return;
-        if (perm !== 'granted' && !/^(dashboard|settings)?$/.test((location.pathname.split('/').pop() || '').replace(/\.html$/, ''))) return;
+        // v118: الإذن لسه مااتاخدش ← مانحمّلش OneSignal خالص (نافذته الإنجليزي بتطلع لوحدها). البانر/خطوة البداية بيطلبوه بالعربي
+        if (perm !== 'granted') return;
         const teacherId = await startPush();
         if (!teacherId) return; // مفيش App ID متضبط أو مفيش جلسة دخول
         // v32: فحص إن الإشعارات واصلة فعلًا (مش بس إن الإذن متاح) + إصلاح تلقائي + تبليغ السيرفر

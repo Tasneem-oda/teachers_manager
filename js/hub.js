@@ -285,6 +285,12 @@ export function openContact() {
 
 // ------------------------------------------------------------------ البداية
 let started = false;
+/** عدد الحصص من السيرفر (app-hub)، ولو مش موجود من علامة الجهاز اللي بتتكتب بعد حفظ أول حصة */
+function firstLessonDone(data) {
+    const n = data && data.counts ? Number(data.counts.lessons) : NaN;
+    if (Number.isFinite(n)) return n > 0;
+    try { return localStorage.getItem('tm_has_lesson') === '1'; } catch (e) { return false; }
+}
 export async function initHub() {
     if (started) return; started = true;
     const qs = new URLSearchParams(location.search);
@@ -308,6 +314,9 @@ export async function initHub() {
         if (a) { showAnnouncement(a); try { history.replaceState(null, '', location.pathname); } catch (e) { /* تجاهل */ } return; }
     }
     if (onLesson()) return;
+    // v118: المدرس الجديد (لسه ماسجّلش أول حصة): مفيش أي نافذة من هنا (إشعارات الفريق ولا دعوة الجروب) —
+    // التركيز على خطوات البداية بس، والإشعارات اللي لسه ماتشافتش بتظهر بعد أول حصة
+    if (!firstLessonDone(data)) return;
     // v50: رسالة المجموعة أول ما يدخل (خامس مرة + خلّص أول حصة) — قبل الإشعارات
     if (!sessionStorage.getItem('tm_nudge_done')) {
         const pn = pickNudge(data, true);
