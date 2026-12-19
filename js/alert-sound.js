@@ -31,7 +31,7 @@ function unlock() {
     const c = getCtx();
     if (!c) return;
     try {
-        if (c.state !== 'running') c.resume().catch(() => { /* تجاهل */ });
+        if (c.state !== 'running') Promise.resolve(c.resume()).catch(() => { /* تجاهل */ });
         const b = c.createBuffer(1, 1, 22050);
         const s = c.createBufferSource();
         s.buffer = b; s.connect(c.destination); s.start(0);
@@ -44,11 +44,14 @@ export function armAlertSound() {
     if (armed || !AudioCtor()) return;
     armed = true;
     UNLOCK_EVENTS.forEach((ev) => document.addEventListener(ev, unlock, { capture: true, passive: true }));
-    document.addEventListener('visibilitychange', () => {
+    // أندرويد بيوقف الصوت في الخلفية، وآيفون بيحطه «interrupted» بعد مكالمة أو قفل الشاشة
+    const wake = () => {
         if (document.visibilityState === 'visible' && ctx && ctx.state !== 'running' && ctx.state !== 'closed' && hasActivation()) {
-            ctx.resume().catch(() => { /* تجاهل */ });
+            try { Promise.resolve(ctx.resume()).catch(() => { /* تجاهل */ }); } catch (e) { /* تجاهل */ }
         }
-    });
+    };
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('pageshow', wake);   // رجوع للصفحة من الكاش (زرار الرجوع)
 }
 
 function vibrate(pattern) {
@@ -80,7 +83,7 @@ export async function playReminderSound() {
     try {
         if (c.state !== 'running') {
             // من غير لمسة سابقة المتصفح بيرفض: مانستناش للأبد
-            await Promise.race([c.resume(), new Promise((r) => setTimeout(r, 600))]);
+            await Promise.race([Promise.resolve(c.resume()).catch(() => { /* تجاهل */ }), new Promise((r) => setTimeout(r, 600))]);
         }
         if (c.state !== 'running') return false;
         chime(c);

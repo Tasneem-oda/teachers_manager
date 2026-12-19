@@ -4,10 +4,10 @@
  *  - mountReminderSetupCard: كارت في الرئيسية بيسأل المدرس مرة واحدة (3 أسئلة سريعة)
  *  - playReminderSound: جرس التذكير لما البرنامج يكون مفتوح (من alert-sound.js)
  */
-import { api } from './api.js?v=119';
-import { ErrorHandler } from './utils.js?v=119';
-import { icon } from './icons.js?v=119';
-import { playReminderSound } from './alert-sound.js?v=119';
+import { api } from './api.js?v=120';
+import { ErrorHandler } from './utils.js?v=120';
+import { icon } from './icons.js?v=120';
+import { playReminderSound } from './alert-sound.js?v=120';
 
 export const BEFORE_OPTIONS = [
     { value: null, label: 'لأ' },
@@ -25,7 +25,8 @@ const STYLE = `
 .rm-fixed { display: flex; align-items: center; gap: 0.5rem; background: #FCF7E0; border-radius: 12px; padding: 0.6rem 0.8rem; font-size: 0.88rem; color: #6B4E12; line-height: 1.6; }
 .rm-saved { font-size: 0.8rem; color: var(--success-text, #2E7D32); margin-top: 0.4rem; min-height: 1.1em; }
 .rm-help summary { cursor: pointer; color: var(--primary); font-weight: 600; font-size: 0.88rem; margin-top: 0.8rem; min-height: 36px; display: inline-flex; align-items: center; }
-.rm-help ol { margin: 0.4rem 0 0; padding-inline-start: 1.3rem; font-size: 0.86rem; line-height: 1.9; color: var(--text-secondary); }
+.rm-help ol { margin: 0.4rem 0 0; padding-inline-start: 1.3rem; font-size: 0.86rem; line-height: 1.9; color: var(--text-secondary); overflow-wrap: anywhere; }
+.rm-help li { margin-bottom: 0.35rem; }
 .rm-card { background: linear-gradient(135deg, #F7F3FA 0%, #FFFFFF 100%); border: 1px solid #DCCFE6; border-radius: 16px; padding: 1rem 1.1rem; margin-bottom: 1.2rem; position: relative; }
 .rm-card h3 { margin: 0 0 0.25rem; font-size: 1.02rem; color: var(--primary); display: flex; align-items: center; gap: 0.4rem; }
 .rm-card .rm-x { position: absolute; top: 0.5rem; left: 0.5rem; background: none; border: 0; color: var(--text-secondary); font-size: 1.1rem; cursor: pointer; min-width: 40px; min-height: 40px; }
@@ -69,9 +70,14 @@ export function mountReminderControls(root, settings) {
             <ol>
                 <li><b>أندرويد:</b> الإعدادات ← التطبيقات ← Chrome (أو Teachers Manager لو مثبّت) ← الإشعارات ← اختار "تنبيه بصوت" أو "أولوية عالية"، وشيل "صامت".</li>
                 <li><b>شاومي / ريدمي / بوكو:</b> الإعدادات ← التطبيقات ← إدارة التطبيقات ← Chrome (أو Teachers Manager) ← الإشعارات ← افتح قسم teachers-manager.online وشغّل "الصوت" و"إشعارات عائمة" و"شاشة القفل". وبعدين من نفس صفحة التطبيق: "توفير البطارية" ← "بدون قيود"، وشغّل "التشغيل التلقائي".</li>
+                <li><b>سامسونج:</b> الإعدادات ← الإشعارات ← إشعارات التطبيقات ← Chrome (أو Teachers Manager) ← افتح قسم الموقع واختار "تنبيه" مع الصوت. وبعدين الإعدادات ← البطارية ← حدود استخدام الخلفية: شيل Chrome من "التطبيقات في وضع السكون".</li>
+                <li><b>أوبو / ريلمي / ون بلس:</b> الإعدادات ← الإشعارات والحالة ← Chrome (أو Teachers Manager) ← شغّل "السماح بالإشعارات" و"الصوت" و"لافتة". وبعدين صفحة التطبيق ← استخدام البطارية ← شغّل "السماح بالنشاط في الخلفية".</li>
+                <li><b>فيفو:</b> الإعدادات ← الإشعارات والحالة ← Chrome ← شغّل "الصوت" و"إشعارات عائمة"، ومن البطارية ← استهلاك الطاقة في الخلفية ← "السماح".</li>
+                <li><b>هواوي (من غير خدمات جوجل):</b> إشعارات المتصفح مابتوصلش والبرنامج مقفول. خلّي البرنامج مفتوح وقت الحصص، والتذكير هيرن من البرنامج نفسه.</li>
                 <li><b>آيفون:</b> لازم البرنامج يكون مثبّت على الشاشة الرئيسية، وبعدين الإعدادات ← الإشعارات ← Teachers Manager ← شغّل "الأصوات".</li>
-                <li>اتأكد إن الموبايل مش على "عدم الإزعاج" أو "صامت".</li>
-                <li>لما البرنامج يكون مفتوح، الجرس بيرن من البرنامج نفسه كمان.</li>
+                <li><b>اللابتوب:</b> ويندوز: الإعدادات ← النظام ← الإشعارات ← Chrome (أو Edge) ← شغّل "تشغيل صوت"، واقفل "مساعد التركيز / عدم الإزعاج". ماك: إعدادات النظام ← الإشعارات ← Chrome ← شغّل "تشغيل صوت"، واقفل "التركيز".</li>
+                <li>اتأكد إن الموبايل مش على "عدم الإزعاج" أو "صامت" (على آيفون زرار الصامت بيكتم جرس البرنامج كمان).</li>
+                <li>لما البرنامج يكون مفتوح، الجرس بيرن من البرنامج نفسه كمان (المس الشاشة مرة بعد ما تفتحه عشان المتصفح يسمح بالصوت).</li>
             </ol>
         </details>`;
     const saved = root.querySelector('.rm-saved');
@@ -110,8 +116,8 @@ export function mountReminderControls(root, settings) {
                         ? 'التنبيه ماوصلش: الجهاز ده مش متسجل لاستقبال الإشعارات. بنصلّحه دلوقتي...'
                         : 'خدمة الإشعارات رفضت الإرسال دلوقتي. جرّب كمان شوية.', 7000);
                     if (push.status === 'not_subscribed') {
-                        const ph = await import('./push-health.js?v=119');
-                        const { requestPermission } = await import('./notifications.js?v=119');
+                        const ph = await import('./push-health.js?v=120');
+                        const { requestPermission } = await import('./notifications.js?v=120');
                         const h = await ph.checkPushHealth({ waitSdkMs: 8000 });
                         const after = await ph.fixNow(h.state === 'subscribed' ? { ...h, state: 'not-subscribed' } : h, requestPermission);
                         if (after.state === 'subscribed') ErrorHandler.showSuccess('اتصلّحت ✓ جرّب التنبيه تاني.', 6000);

@@ -9,8 +9,8 @@
  * - parseBookGame(): تحويل رد المساعد لمحتوى ألعاب (دالة صافية، بتتحمّل أي شكل غلط من المساعد)
  * - openBookGame(): النافذة نفسها (تجهيز ← معاينة ← العب / احفظ / لينك للطالب)
  */
-import { openGame, templateOf, gi } from './games/engine.js?v=119';
-import { ErrorHandler } from './utils.js?v=119';
+import { openGame, templateOf, gi } from './games/engine.js?v=120';
+import { ErrorHandler } from './utils.js?v=120';
 
 const DEFAULT_TOAST = { ok: (m) => ErrorHandler.showSuccess(m), err: (e) => ErrorHandler.showError(typeof e === 'string' ? e : ErrorHandler.getErrorMessage(e)) };
 
@@ -381,7 +381,7 @@ export function openBookGame(book, o = {}) {
             if (!s || !s.id || sh.disabled) return;
             sh.disabled = true;
             try {
-            const ui = await import('./games/ui.js?v=119');
+            const ui = await import('./games/ui.js?v=120');
             ui.setupGamesUi({ api, toast });
             ui.ensureUiCss();
             await ui.shareGame(s);
