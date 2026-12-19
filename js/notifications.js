@@ -33,10 +33,10 @@
  * كل جزء بيفشل بصمت (من غير ما يكسر باقي الصفحة) لو لسه معمولش الإعداد بتاعه.
  * ============================================================================
  */
-import { CONFIG } from './config.js?v=117';
-import { Auth } from './auth.js?v=117';
-import { api } from './api.js?v=117';
-import { ErrorHandler } from './utils.js?v=117';
+import { CONFIG } from './config.js?v=118';
+import { Auth } from './auth.js?v=118';
+import { api } from './api.js?v=118';
+import { ErrorHandler } from './utils.js?v=118';
 
 const PROMPT_DISMISS_KEY = 'tm_notif_prompt_dismissed';
 const BADGE_CACHE_KEY = 'tm_notif_badge_cache_v1';
@@ -153,7 +153,7 @@ async function initAndLinkTeacher() {
             // v32: لو الاشتراك اتغيّر بعدين (اتلغى/رجع) السيرفر يعرف على طول
             if (ps && typeof ps.addEventListener === 'function') {
                 ps.addEventListener('change', () => {
-                    import('./push-health.js?v=117').then(async (m) => m.reportPushStatus(await m.checkPushHealth())).catch(() => { /* تجاهل */ });
+                    import('./push-health.js?v=118').then(async (m) => m.reportPushStatus(await m.checkPushHealth())).catch(() => { /* تجاهل */ });
                 });
             }
         } catch (e) { /* تجاهل */ }
@@ -170,7 +170,7 @@ async function initAndLinkTeacher() {
                         return;
                     }
                     if (data.tm_sound === true || data.tm_sound === 'true') {
-                        import('./reminder-settings.js?v=117').then((m) => m.playReminderSound()).catch(() => { /* تجاهل */ });
+                        import('./reminder-settings.js?v=118').then((m) => m.playReminderSound()).catch(() => { /* تجاهل */ });
                     }
                 } catch (e) { /* تجاهل */ }
             });
@@ -386,7 +386,11 @@ function afterPageSettles() {
 
 export async function requestPermission() {
     if (!pushHostSupported()) { ErrorHandler.showError(PUSH_HOST_MSG, 7000); return; }
-    try { startPush().catch(() => { /* fallback تحت بيتعامل */ }); } catch (e) { /* تجاهل */ }
+    // v118: مكتبة OneSignal بتتحمّل بعد «سماح» بس. لو اتحمّلت والإذن لسه مااتاخدش، إعدادات لوحة OneSignal
+    // بتطلّع نافذتها الإنجليزي («Subscribe / Later») فوق نافذتنا العربي. كده نافذة إذن واحدة بس: بتاعة المتصفح
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        try { startPush().catch(() => { /* fallback تحت بيتعامل */ }); } catch (e) { /* تجاهل */ }
+    }
     if (!('Notification' in window)) {
         const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
         ErrorHandler.showError(ios
@@ -426,6 +430,7 @@ export async function requestPermission() {
     }
 
     // الإذن موجود: نربط الجهاز بحساب المدرس في OneSignal (لو المكتبة ماتحمّلتش خلال 10 ثواني مانعلّقش الزرار)
+    try { startPush().catch(() => { /* fallback تحت بيتعامل */ }); } catch (e) { /* تجاهل */ }
     let settled = false;
     const fallback = new Promise((resolve) => setTimeout(() => {
         if (!settled) ErrorHandler.showError('خدمة التنبيهات ماردّتش (ممكن النت ضعيف). هنكمّل التفعيل لوحدنا أول ما النت يتحسن.');
@@ -464,7 +469,7 @@ async function afterEnableCheck() {
     if (enableCheckBusy) return;
     enableCheckBusy = true;
     try {
-        const m = await import('./push-health.js?v=117');
+        const m = await import('./push-health.js?v=118');
         let h = await m.checkPushHealth({ waitSdkMs: 8000 });
         for (let i = 0; i < 6 && h.state === 'not-subscribed'; i++) {
             await new Promise((r) => setTimeout(r, 1000));
@@ -1095,20 +1100,21 @@ export async function initPushNotifications() {
         // ومكتبة OneSignal التقيلة مابتتحمّلش غير في الرئيسية/الإعدادات أو لما يدوس «فعّل»
         // v92: متصفح جوه فيسبوك/ماسنجر (مفيش إشعارات): شريط «افتح في Chrome/Safari» من غير ما نحمّل OneSignal
         if (perm === 'unsupported') {
-            import('./push-health.js?v=117').then((m) => (m.devicePlatform().inApp ? m.runPushHealth({ requestPermission }) : null)).catch(() => { /* تجاهل */ });
+            import('./push-health.js?v=118').then((m) => (m.devicePlatform().inApp ? m.runPushHealth({ requestPermission }) : null)).catch(() => { /* تجاهل */ });
             return;
         }
         if (perm === 'denied') return;
         if (!pushHostSupported()) return;   // v115 (P0-4): مانحمّلش OneSignal ولا فحص الإشعارات على دومين الاختبار
         if (perm === 'granted' && pushSyncFresh()) return;
-        if (perm !== 'granted' && !/^(dashboard|settings)?$/.test((location.pathname.split('/').pop() || '').replace(/\.html$/, ''))) return;
+        // v118: الإذن لسه مااتاخدش ← مانحمّلش OneSignal خالص (نافذته الإنجليزي بتطلع لوحدها). البانر/خطوة البداية بيطلبوه بالعربي
+        if (perm !== 'granted') return;
         const teacherId = await startPush();
         if (!teacherId) return; // مفيش App ID متضبط أو مفيش جلسة دخول
         // v32: فحص إن الإشعارات واصلة فعلًا (مش بس إن الإذن متاح) + إصلاح تلقائي + تبليغ السيرفر
         // v114: «متزامن» بيتسجّل بس لو الفحص لقى الجهاز متسجّل (قبل كده كان بيتسجّل قبل الفحص، فالجهاز اللي
         // اشتراكه واقع كان بيتساب 6 ساعات من غير ما نحاول نصلّحه)
         setTimeout(() => {
-            import('./push-health.js?v=117').then((m) => m.runPushHealth({ requestPermission })).then((h) => {
+            import('./push-health.js?v=118').then((m) => m.runPushHealth({ requestPermission })).then((h) => {
                 if (perm === 'granted' && h && !['not-subscribed', 'unlinked', 'sw-broken'].includes(h.state)) markPushSynced(teacherId);
             }).catch(() => { /* تجاهل */ });
         }, 5000);
