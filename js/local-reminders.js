@@ -9,10 +9,10 @@
  *    أو النت يرجع، طالما الحصة لسه ماخلصتش ولسه ماتسجلتش.
  * كل تذكير بيظهر مرة واحدة بس.
  */
-import { api, OfflineCache } from './api.js?v=118';
-import { CONFIG } from './config.js?v=118';
+import { api, OfflineCache } from './api.js?v=119';
+import { CONFIG } from './config.js?v=119';
 // v29.7: الوقت الحقيقي بتوقيت المدرس (APP_TZ، نفس توقيت تذكيرات السيرفر) مش ساعة الجهاز
-import { appParts, clockOffset } from './server-time.js?v=118';
+import { appParts, clockOffset } from './server-time.js?v=119';
 
 const SCHED_KEY = 'tm_rem_sched_v1';
 const SHOWN_KEY = 'tm_rem_shown_v1';
@@ -181,7 +181,7 @@ function show(r) {
     if (!st || !st.remind_sound || document.visibilityState !== 'visible') return;
     // v119: إشعار السيرفر بيتلغي لما البرنامج مفتوح (notifications.js) ← لو المتصفح منع جرس الصفحة
     // (الصفحة ماتلمستش من ساعة ما اتفتحت) نطلّع إشعار الموبايل عشان يرن بصوت الموبايل نفسه
-    import('./alert-sound.js?v=118').then((m) => m.playReminderSound()).catch(() => false)
+    import('./alert-sound.js?v=119').then((m) => m.playReminderSound()).catch(() => false)
         .then((ok) => { if (!ok) systemNotify(r, t); });
 }
 

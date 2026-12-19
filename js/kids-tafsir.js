@@ -3,10 +3,10 @@
  *  الرئيسية: ٣٠ جزء ← الجزء: سوره (أو جزء من السورة) ← السورة: تعريف بسيط + كل آية ومعناها
  *  التنقل بالـ hash (#j=30&s=112) عشان زرار الرجوع يشتغل، والطالب يقدر يفتح لينك مباشر
  */
-import { KIDS, JUZ_START, JUZ_NAMES, SURAH_NAMES, AYAHS } from './kids-tafsir-data.js?v=118';
-import { surahTafsir, surahText } from './tafsir.js?v=118';
-import { CARD_SURAHS } from './kids-cards-data.js?v=118';
-import { promoHtml, withMyRef, captureRef } from './promo-line.js?v=118';
+import { KIDS, JUZ_START, JUZ_NAMES, SURAH_NAMES, AYAHS } from './kids-tafsir-data.js?v=119';
+import { surahTafsir, surahText } from './tafsir.js?v=119';
+import { CARD_SURAHS } from './kids-cards-data.js?v=119';
+import { promoHtml, withMyRef, captureRef } from './promo-line.js?v=119';
 captureRef();
 
 const ar = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
