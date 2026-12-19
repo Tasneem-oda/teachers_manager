@@ -4,15 +4,15 @@
  *   - الألعاب الجاهزة
  *   - محرّر الألعاب (المدرس يعمل لعبته) + مشاركة لينك مع الطالب
  */
-import { TEMPLATES, templateOf, openGame, gi } from './engine.js?v=118';
-import { PACKS, packGame } from './packs.js?v=118';
-import { surahList, surahAyahs, surahMeaningsEn, QURAN_GAMES, buildQuranGame } from './quran.js?v=118';
-import { SURAH_EN } from '../kids-tafsir-en-data.js?v=118';
-import { withMyRef } from '../promo-line.js?v=118';
+import { TEMPLATES, templateOf, openGame, gi } from './engine.js?v=120';
+import { PACKS, packGame } from './packs.js?v=120';
+import { surahList, surahAyahs, surahMeaningsEn, QURAN_GAMES, buildQuranGame } from './quran.js?v=120';
+import { SURAH_EN } from '../kids-tafsir-en-data.js?v=120';
+import { withMyRef } from '../promo-line.js?v=120';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let api = null;
-let toast = { ok: (m) => import('../utils.js?v=118').then((u) => u.ErrorHandler.showSuccess(m)), err: (m) => import('../utils.js?v=118').then((u) => u.ErrorHandler.showError(m)) };
+let toast = { ok: (m) => import('../utils.js?v=120').then((u) => u.ErrorHandler.showSuccess(m)), err: (m) => import('../utils.js?v=120').then((u) => u.ErrorHandler.showError(m)) };
 export function setupGamesUi(o) { api = o.api; if (o.toast) toast = o.toast; }
 
 let cssDone = false;
