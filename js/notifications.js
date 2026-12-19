@@ -170,7 +170,7 @@ async function initAndLinkTeacher() {
                         return;
                     }
                     if (data.tm_sound === true || data.tm_sound === 'true') {
-                        import('./reminder-settings.js?v=118').then((m) => m.playReminderSound()).catch(() => { /* تجاهل */ });
+                        import('./alert-sound.js?v=118').then((m) => m.playReminderSound()).catch(() => { /* تجاهل */ });
                     }
                 } catch (e) { /* تجاهل */ }
             });

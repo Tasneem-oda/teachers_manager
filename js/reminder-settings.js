@@ -2,11 +2,12 @@
  * reminder-settings.js — v28: اختيارات التذكير (قبل الحصة / وقت الحصة / بصوت)
  *  - mountReminderControls: نفس الأزرار في الإعدادات (بتتحفظ أول ما تتغير)
  *  - mountReminderSetupCard: كارت في الرئيسية بيسأل المدرس مرة واحدة (3 أسئلة سريعة)
- *  - playReminderSound: جرس التذكير لما البرنامج يكون مفتوح
+ *  - playReminderSound: جرس التذكير لما البرنامج يكون مفتوح (من alert-sound.js)
  */
 import { api } from './api.js?v=118';
 import { ErrorHandler } from './utils.js?v=118';
 import { icon } from './icons.js?v=118';
+import { playReminderSound } from './alert-sound.js?v=118';
 
 export const BEFORE_OPTIONS = [
     { value: null, label: 'لأ' },
@@ -67,6 +68,7 @@ export function mountReminderControls(root, settings) {
             <summary>التنبيه بيوصل من غير صوت؟</summary>
             <ol>
                 <li><b>أندرويد:</b> الإعدادات ← التطبيقات ← Chrome (أو Teachers Manager لو مثبّت) ← الإشعارات ← اختار "تنبيه بصوت" أو "أولوية عالية"، وشيل "صامت".</li>
+                <li><b>شاومي / ريدمي / بوكو:</b> الإعدادات ← التطبيقات ← إدارة التطبيقات ← Chrome (أو Teachers Manager) ← الإشعارات ← افتح قسم teachers-manager.online وشغّل "الصوت" و"إشعارات عائمة" و"شاشة القفل". وبعدين من نفس صفحة التطبيق: "توفير البطارية" ← "بدون قيود"، وشغّل "التشغيل التلقائي".</li>
                 <li><b>آيفون:</b> لازم البرنامج يكون مثبّت على الشاشة الرئيسية، وبعدين الإعدادات ← الإشعارات ← Teachers Manager ← شغّل "الأصوات".</li>
                 <li>اتأكد إن الموبايل مش على "عدم الإزعاج" أو "صامت".</li>
                 <li>لما البرنامج يكون مفتوح، الجرس بيرن من البرنامج نفسه كمان.</li>
@@ -84,6 +86,7 @@ export function mountReminderControls(root, settings) {
             saved.textContent = 'جاري الحفظ...';
             try {
                 await api.saveTeacherSettings({ [name]: value, reminders_configured: true });
+                st[name] = value;
                 saved.textContent = '✓ اتحفظ';
                 if (name === 'remind_sound' && value) playReminderSound();
                 setTimeout(() => { if (saved.textContent === '✓ اتحفظ') saved.textContent = ''; }, 2500);
@@ -96,6 +99,8 @@ export function mountReminderControls(root, settings) {
         const t = e.target.closest('[data-test]');
         if (t) {
             t.disabled = true;
+            // v119: نفس الضغطة بتفتح صوت البرنامج ← المدرس يسمع الجرس على طول (لو مختار «بصوت»)
+            if (st.remind_sound !== false) playReminderSound();
             try {
                 const res = await api.testReminder();
                 const push = res && res.push;
@@ -189,26 +194,5 @@ export async function mountReminderSetupCard(root, { onEnablePush } = {}) {
     });
 }
 
-/** جرس قصير (3 نغمات) + اهتزاز. بيشتغل لما البرنامج مفتوح */
-export function playReminderSound() {
-    try { if (navigator.vibrate) navigator.vibrate([180, 90, 180]); } catch (e) { /* تجاهل */ }
-    try {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return;
-        const ctx = new Ctx();
-        const notes = [880, 1175, 1568];
-        notes.forEach((f, i) => {
-            const o = ctx.createOscillator();
-            const g = ctx.createGain();
-            o.type = 'sine';
-            o.frequency.value = f;
-            const t0 = ctx.currentTime + i * 0.22;
-            g.gain.setValueAtTime(0.0001, t0);
-            g.gain.exponentialRampToValueAtTime(0.35, t0 + 0.02);
-            g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.4);
-            o.connect(g); g.connect(ctx.destination);
-            o.start(t0); o.stop(t0 + 0.42);
-        });
-        setTimeout(() => { try { ctx.close(); } catch (e) { /* تجاهل */ } }, 1500);
-    } catch (e) { /* المتصفح منع الصوت */ }
-}
+// v119: الجرس اتنقل لـ alert-sound.js (بيتفتح مع أول لمسة عشان المتصفح مايمنعوش)
+export { playReminderSound };

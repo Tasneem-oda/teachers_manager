@@ -692,6 +692,8 @@ export function renderTopHeader({ title = '', subtitle = '', showSearch = false,
 // على الموبايلات الضعيفة ده كان بيعلّق التطبيق أول ما يفتح
 function idle(fn, t) { if ('requestIdleCallback' in window) requestIdleCallback(() => fn(), { timeout: t }); else setTimeout(fn, Math.min(t, 1500)); }
 function startBackground() {
+    // v119: جرس التذكير لازم يتفتح مع أول لمسة في الصفحة (المتصفح بيمنع الصوت قبلها)
+    import('./alert-sound.js?v=118').then((m) => m.armAlertSound()).catch(() => { /* تجاهل */ });
     import('./net-status.js?v=118').then((m) => m.initNetStatus()).catch(() => { /* تجاهل */ });
     idle(() => {
     // v29.7: الوقت الصح من السيرفر (لو ساعة الجهاز غلط التذكيرات وتاريخ الحصص بيمشوا على الوقت الحقيقي)
