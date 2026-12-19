@@ -9,10 +9,10 @@
  *    أو النت يرجع، طالما الحصة لسه ماخلصتش ولسه ماتسجلتش.
  * كل تذكير بيظهر مرة واحدة بس.
  */
-import { api, OfflineCache } from './api.js?v=118';
-import { CONFIG } from './config.js?v=118';
+import { api, OfflineCache } from './api.js?v=119';
+import { CONFIG } from './config.js?v=119';
 // v29.7: الوقت الحقيقي بتوقيت المدرس (APP_TZ، نفس توقيت تذكيرات السيرفر) مش ساعة الجهاز
-import { appParts, clockOffset } from './server-time.js?v=118';
+import { appParts, clockOffset } from './server-time.js?v=119';
 
 const SCHED_KEY = 'tm_rem_sched_v1';
 const SHOWN_KEY = 'tm_rem_shown_v1';
@@ -160,7 +160,7 @@ async function systemNotify(r, t) {
     try {
         if (!('Notification' in window) || Notification.permission !== 'granted' || !('serviceWorker' in navigator)) return;
         const reg = await navigator.serviceWorker.ready;
-        await reg.showNotification(t.title, { body: t.body, tag: r.key, icon: 'assets/icons/icon-192.png', badge: 'assets/icons/favicon-32.png', lang: 'ar', dir: 'rtl', data: { tmLocal: true, url: r.url }, renotify: false });
+        await reg.showNotification(t.title, { body: t.body, tag: r.key, icon: 'assets/icons/icon-192.png', badge: 'assets/icons/favicon-32.png', lang: 'ar', dir: 'rtl', data: { tmLocal: true, url: r.url }, renotify: true, silent: false, vibrate: [200, 100, 200, 100, 200], requireInteraction: r.type === 'start' });
     } catch (e) { /* تجاهل */ }
 }
 function show(r) {
@@ -174,9 +174,15 @@ function show(r) {
     stack().appendChild(box);
     setTimeout(() => { if (box.isConnected) box.remove(); }, 10 * 60 * 1000);
     const st = settings();
-    if (st && st.remind_sound && document.visibilityState === 'visible') import('./reminder-settings.js?v=118').then((m) => m.playReminderSound()).catch(() => { /* تجاهل */ });
+    const offline = navigator.onLine === false || window.__tmNetDown === true;
     // من غير نت إشعار n8n مش هيوصل: نطلّع إشعار الموبايل من الجهاز نفسه
-    if (navigator.onLine === false || window.__tmNetDown === true) systemNotify(r, t);
+    if (offline) { systemNotify(r, t); return; }
+    // الصفحة في الخلفية: إشعار السيرفر هو اللي بيرن (زي الأول)
+    if (!st || !st.remind_sound || document.visibilityState !== 'visible') return;
+    // v119: إشعار السيرفر بيتلغي لما البرنامج مفتوح (notifications.js) ← لو المتصفح منع جرس الصفحة
+    // (الصفحة ماتلمستش من ساعة ما اتفتحت) نطلّع إشعار الموبايل عشان يرن بصوت الموبايل نفسه
+    import('./alert-sound.js?v=119').then((m) => m.playReminderSound()).catch(() => false)
+        .then((ok) => { if (!ok) systemNotify(r, t); });
 }
 
 export function checkNow() {
