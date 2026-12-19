@@ -7,10 +7,10 @@
  *  - اتجاه واحد (أمان الأطفال): الطالب بيشوف ويقرا بس، مابيبعتش رسايل
  *  - ملاحظات المدرس الخاصة على الحصص مابتظهرش هنا
  */
-import { CONFIG } from './config.js?v=117';
-import { normalizeLink } from './meet-link.js?v=117';
-import { subjectRatingLabels } from './lesson-subject.js?v=117';
-import { localize, toInstant, deviceTz, tzName, sameClockAsSource, clock12, setSourceTz, sourceName, SRC_TZ } from './tz.js?v=117';
+import { CONFIG } from './config.js?v=118';
+import { normalizeLink } from './meet-link.js?v=118';
+import { subjectRatingLabels } from './lesson-subject.js?v=118';
+import { localize, toInstant, deviceTz, tzName, sameClockAsSource, clock12, setSourceTz, sourceName, SRC_TZ } from './tz.js?v=118';
 
 const API = `${CONFIG.N8N_WEBHOOK_BASE}/student-public`;
 // v101: إجابات الاختبارات بتتبعت للمدرس (وبنجيب تصحيحه)
@@ -268,14 +268,9 @@ async function enablePush() {
     writeJSON(`tm_sd_push_want_${TOKEN}`, true);
     if (Notification.permission === 'denied') { refreshPushUi(); openSheet('unblock'); return; }
     try {
-        const osP = oneSignal().catch(() => null);
+        // v118: OneSignal بيتحمّل بعد إذن المتصفح بس (قبلها نافذته الإنجليزي بتطلع فوق نافذتنا) — نافذة إذن واحدة
         let perm = Notification.permission === 'granted' ? 'granted' : await askPermission();
-        if (perm !== 'granted') {
-            const OS = await osP;
-            if (OS && Notification.permission === 'default') { try { await OS.Notifications.requestPermission(); } catch (e) { /* تجاهل */ } }
-            perm = Notification.permission;
-        }
-        if (perm === 'granted') { await finishSubscribe(await osP); return; }
+        if (perm === 'granted') { await finishSubscribe(await oneSignal().catch(() => null)); return; }
         if (perm === 'denied') { refreshPushUi(); openSheet('unblock'); return; }
         // Chrome الجديد على أندرويد: شريط صغير تحت بيختفي لوحده لو ماتداسش عليه
         toast('دوس «سماح» في الشريط اللي ظهر تحت — ولو اختفى دوس «فعّل» تاني');
