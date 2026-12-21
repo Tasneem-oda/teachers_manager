@@ -64,7 +64,7 @@ const lack = need.filter((x) => !ai.includes(x));
 lack.length ? bad(`.assetsignore ناقصه: ${lack.join(', ')}`) : ok('.assetsignore بيمنع نشر ملفات التشغيل والأسرار');
 let jk = '';
 try { jk = read('_config.yml'); } catch { /* */ }
-const jNeed = ['scripts', 'ops', 'worker.js', 'wrangler.jsonc'];
+const jNeed = ['scripts', 'ops', 'worker.js', 'wrangler.jsonc', 'docs', 'ARCHITECTURE.md', 'AGENTS.md', 'CLAUDE.md'];
 const jLack = jNeed.filter((x) => !new RegExp('^\\s*-\\s*' + x.replace('.', '\\.') + '\\s*$', 'm').test(jk));
 jLack.length ? bad(`_config.yml (GitHub Pages = الإنتاج) ناقصه exclude: ${jLack.join(', ')}`) : ok('_config.yml بيمنع نشر ملفات التشغيل على GitHub Pages (الإنتاج)');
 const envTracked = files.filter((f) => /(^|\/)\.env($|\.)/.test(f) && !f.endsWith('.env.example') || /\.dev\.vars/.test(f));

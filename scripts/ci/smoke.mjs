@@ -66,7 +66,7 @@ try {
 } catch (e) { bad('فحص الرؤوس/الأرشفة: ' + e.message); }
 
 // 3) ملفات التشغيل مش لازم تكون متاحة على الرابط
-for (const p of ['/worker.js', '/wrangler.jsonc', '/.env.example', '/.gitignore', '/scripts/ci/smoke.mjs', '/.github/workflows/app-ci.yml', '/ops/INTEGRATION_CONTRACT.md', '/ops/INTEGRATION_CONTRACT.html', '/ops/READINESS.html']) {
+for (const p of ['/worker.js', '/wrangler.jsonc', '/.env.example', '/.gitignore', '/scripts/ci/smoke.mjs', '/ARCHITECTURE.html', '/AGENTS.html', '/docs/ADR/001-baseline.html', '/.github/workflows/app-ci.yml', '/ops/INTEGRATION_CONTRACT.md', '/ops/INTEGRATION_CONTRACT.html', '/ops/READINESS.html']) {
     try {
         const r = await get(p);
         const body = r.status === 200 ? await r.text() : '';

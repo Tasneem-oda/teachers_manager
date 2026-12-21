@@ -8,4 +8,8 @@ exclude:
   - worker.js
   - wrangler.jsonc
   - tests
+  - docs
+  - ARCHITECTURE.md
+  - AGENTS.md
+  - CLAUDE.md
   - node_modules
