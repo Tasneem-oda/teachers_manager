@@ -36,7 +36,7 @@ n8n (jobs) ──▶ OneSignal / Telegram / OpenAI (المفاتيح في n8n Cr
 | تليجرام | tm-telegram-admin | chat id الأدمن بس | تجاهل |
 
 ملاحظات:
-- **HMAC:** مفيش طرف خارجي بيدعم توقيع HMAC هنا (تطبيق SMS Forwarder بيبعت هيدر ثابت بس). الحماية = مفتاح مشترك + مطابقة الطلب. المطلوب: نقل المفتاحين (`X-TM-Gate`، `X-TM-Key`) لـ n8n Credentials (READINESS.md ← يدوي 1).
+- **HMAC:** مفيش طرف خارجي بيدعم توقيع HMAC هنا (تطبيق SMS Forwarder بيبعت هيدر ثابت بس). الحماية = مفتاح مشترك + مطابقة الطلب. المفاتيح موجودة جوه n8n بس ومش في أي مستودع.
 - آخر تحقق (من غير تسجيل دخول): 16 endpoint برنامج + 9 مونيتور كلهم رفضوا (401/403). `app-smoke` و `monitor-smoke` و TM Health Watch بيعيدوا الفحص ده تلقائي.
 
 ## 4) الأحداث الحرجة وفين بتتسجّل
@@ -44,13 +44,13 @@ n8n (jobs) ──▶ OneSignal / Telegram / OpenAI (المفاتيح في n8n Cr
 |---|---|---|
 | تفعيل/تجديد/إلغاء اشتراك يدوي | `subscription_payments` | ✅ created_by / cancelled_by + القيم القديمة (prev_*) |
 | مراجعة طلب دفع | `payment_requests` | ✅ reviewed_by / reviewed_at |
-| أي تغيير مباشر في `subscriptions` (wallet-sms، jobs، الأدمن) | `audit_log` | ✅ بعد تشغيل `ops/sql/06` (**لسه مستني الموافقة**) |
-| إضافة/شيل أدمن | `audit_log` | ✅ بعد 06 |
-| حذف حساب | `account_deletions` (+ `audit_log` لتغيير الحالة بعد 06) | ✅ |
+| أي تغيير مباشر في `subscriptions` (wallet-sms، jobs، الأدمن) | `audit_log` | ✅ (SQL 06 اتنفذ 2026-12-21) |
+| إضافة/شيل أدمن | `audit_log` | ✅ |
+| حذف حساب | `account_deletions` (+ `audit_log` لتغيير الحالة) | ✅ |
 | عمليات الأكاديمية | `academy_log` | ✅ actor |
 | رفض الباقة / الـ Outbox / استخدام AI | `app_events` (plan_denied، outbox_*، plan_ai_use) | ✅ teacher_id |
 | أعطال n8n | `n8n_errors` + تليجرام | ✅ (TM Error Handler) |
-| صحة النظام كل 15 دقيقة | `ops_health` | ✅ بعد 06 (الـ workflow شغال، الحفظ متوقف لحد 06) |
+| صحة النظام كل 15 دقيقة | `ops_health` | ✅ كل 15 دقيقة |
 
 المونيتور بيقرا كل ده من `owner-ops` (أقسام `errors`، `audit`، `health`…) — قراءة بس.
 
