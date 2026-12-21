@@ -5,14 +5,14 @@
  * الحضور والغياب، مستوى الحفظ/التلاوة/المراجعة، الواجبات، اللي خلصناه، والخطة الجاية.
  */
 
-import { ErrorHandler, firstName } from './utils.js?v=120';
-import { icon } from './icons.js?v=120';
-import { lessonDay, ratingFieldLabels, ratingLabel, normalizeLesson } from './lesson-utils.js?v=120';
-import { openReportImage } from './report-image.js?v=120';
-import { whatsappUrl, recipientChooser, lessonsText, hoursText, money, noPhoneHint, phoneNeedsFix } from './billing.js?v=120';
-import { CONFIG } from './config.js?v=120';
-import { lessonSubject } from './lesson-subject.js?v=120';
-import { isAcademyStudentCached, academySettingsCached, academyStudent, openPortalOnlyNotice } from './academy-student.js?v=120';
+import { ErrorHandler, firstName } from './utils.js?v=121';
+import { icon } from './icons.js?v=121';
+import { lessonDay, ratingFieldLabels, ratingLabel, normalizeLesson } from './lesson-utils.js?v=121';
+import { openReportImage } from './report-image.js?v=121';
+import { whatsappUrl, recipientChooser, lessonsText, hoursText, money, noPhoneHint, phoneNeedsFix } from './billing.js?v=121';
+import { CONFIG } from './config.js?v=121';
+import { lessonSubject } from './lesson-subject.js?v=121';
+import { isAcademyStudentCached, academySettingsCached, academyStudent, openPortalOnlyNotice } from './academy-student.js?v=121';
 
 /** v100: طالب أكاديمية بتبعت التقارير من صفحة المتابعة بس → نافذة توضيح بدل الواتساب */
 function portalOnly(student) {
@@ -46,7 +46,7 @@ export async function studentPortalUrl(studentId) {
     const ssKey = `tm_slink_${id}`;
     try { const c = sessionStorage.getItem(ssKey); if (c) { linkMem.set(id, c); return c; } } catch (e) { /* تجاهل */ }
     const p = (async () => {
-        const [{ api }, { linkUrl }] = await Promise.all([import('./api.js?v=120'), import('./student-link.js?v=120')]);
+        const [{ api }, { linkUrl }] = await Promise.all([import('./api.js?v=121'), import('./student-link.js?v=121')]);
         const d = await api.studentPortal({ action: 'link', student_id: id });
         const tok = d && d.link;
         if (!tok || !/^[0-9a-z]{16,64}$/i.test(String(tok))) throw new Error('no link');
