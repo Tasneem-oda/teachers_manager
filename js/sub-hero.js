@@ -5,8 +5,8 @@
  * بيرجّع قرار الصفحة: الباقات تتقفل ولا تفضل مفتوحة، والعرض يظهر ولا لأ.
  * مابيكلمش السيرفر: بياخد الاشتراك اللي الصفحة جابته.
  */
-import { icon } from './icons.js?v=122';
-import { planById } from './pricing.js?v=122';
+import { icon } from './icons.js?v=123';
+import { planById } from './pricing.js?v=123';
 
 const DAY = 86400000;
 const SOON_DAYS = 7;   // قبلها بأسبوع بنقول «جدّد»
