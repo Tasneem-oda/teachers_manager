@@ -55,7 +55,7 @@
 |---|---|---|---|
 | D1 | المستودعين **عامّين** | معلومة | لازم يفضلوا عامّين عشان GitHub Pages المجاني. مفيش أسرار فيهم، والـ CI بيمنع أي سر جديد |
 | D2 | 3 مفاتيح مكتوبة جوه كود n8n (plan-gate، wallet-sms، بوت تليجرام) | P2 | موجودة في n8n بس ومااتكشفتش ← اتسابت زي ما هي (قرار: مفيش تغيير مفاتيح) |
-| D3 | الإنتاج على **GitHub Pages**: `_headers` مش متطبق ← مفيش nosniff / X-Frame-Options على الموقع الحقيقي | P2 | اختياري أ (Cloudflare connector) |
+| D3 | الإنتاج على **GitHub Pages**: `_headers` مش متطبق هناك | P2 | ✅ اتحل 2026-12-21: Cloudflare Transform Rule «TM security headers» (nosniff + SAMEORIGIN + Referrer-Policy) — Health Watch بينبّه لو اتشالت |
 | D4 | الإنتاج كان بينشر `worker.js` و `wrangler.jsonc` للعامة، وأي `ops/*.md` كان هيتنشر ويتأرشف | P2 | اتحل بـ `_config.yml` (بيتفعّل لما يتنقل على main) |
 | D5 | ثغرة pdfjs-dist 5.6.205 (CVE-2026-16633: JavaScript من PDF) | P2 (محمي) | البرنامج بيفتح الملفات بـ enableScripting:false. الترقية لـ 6.2.108+ قبل 2027-03-31 |
 | D6 | Cloudflare بيضيف robots مُدار (بيمنع بوتات تدريب الذكاء الاصطناعي) | معلومة | جوجل مسموح والـ Sitemap موجود ✅ — الفحوصات بقت تفهم ده |
@@ -65,7 +65,7 @@
 **مفيش حاجة إجبارية.** اختياري:
 | # | الخطوة | ليه |
 |---|---|---|
-| أ | توصيل Cloudflare connector في Claude (زرار واحد) | عشان أضيف رؤوس الحماية للموقع الحقيقي بنفسي (Transform Rule) — GitHub Pages بيتجاهل `_headers` |
+| أ | ~~رؤوس الحماية~~ | ✅ اتعملت من Cloudflare |
 | ب | نسخ احتياطي من GitHub: Secrets `SUPABASE_DB_URL` + `BACKUP_PASSPHRASE` | محتاج كلمة سر قاعدة البيانات، ودي معاكي بس. من غيرها الـ job بيعدّي بتحذير ومابيفشلش |
 
 ## 5) أول خطوات اختبار

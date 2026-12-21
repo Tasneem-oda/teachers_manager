@@ -12,7 +12,7 @@
 | الـ API | https://vmi3639126.contaboserver.net/webhook/* | n8n (Contabo) | يدوي |
 | قاعدة البيانات/الدخول | qdpnupgqvjxlrmwwgmij.supabase.co | Supabase (schema `teachers_manager`) | ملفات SQL في `ops/sql` |
 
-⚠️ الإنتاج على GitHub Pages: ملف `_headers` **مابيتطبقش** هناك (بيتطبق على المعاينة بس). رؤوس الحماية للإنتاج لازم تتظبط من Cloudflare (شوف READINESS.md).
+الإنتاج على GitHub Pages: ملف `_headers` مابيتطبقش هناك، فنفس الرؤوس متظبطة من Cloudflare ← Transform Rules ← «TM security headers» (zone teachers-manager.online). أي تعديل في `_headers` لازم يتعمل في الـ rule كمان.
 
 ## 2) الحدود (مين يكلّم مين)
 ```
