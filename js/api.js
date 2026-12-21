@@ -3,11 +3,11 @@
  * جميع الاتصالات بالخادم تمر من هنا
  */
 
-import { CONFIG } from './config.js?v=121';
-import { notePlanError, APIUtils, Storage } from './utils.js?v=121';
-import { getFreshSession } from './session.js?v=121';
-import { Resume, affectedBySleep, waitAfterResume } from './resume.js?v=121';
-import { currentSyncVersion, syncTrusted } from './realtime-sync.js?v=121';
+import { CONFIG } from './config.js?v=122';
+import { notePlanError, APIUtils, Storage } from './utils.js?v=122';
+import { getFreshSession } from './session.js?v=122';
+import { Resume, affectedBySleep, waitAfterResume } from './resume.js?v=122';
+import { currentSyncVersion, syncTrusted } from './realtime-sync.js?v=122';
 
 /**
  * دالة أساسية لكل الطلبات
@@ -16,6 +16,11 @@ import { currentSyncVersion, syncTrusted } from './realtime-sync.js?v=121';
  * options.fresh     : v30 — تجاهل الكاش القصير وهات من السيرفر
  */
 async function apiCall(endpoint, method = 'GET', body = null, options = {}) {
+    // App Patch v2: الاشتراك خلص = البرنامج واقف بالكامل (قراءة وحفظ) ماعدا الاشتراك والدفع (js/sidebar.js بيحدده)
+    if (isBlockedByLock(endpoint)) {
+        goToSubscriptionLock();
+        throw { error: { code: 'SUBSCRIPTION_LOCKED', message: 'اشتراكك خلص. البرنامج هيرجع يشتغل أول ما تجدّد الاشتراك. بياناتك محفوظة.' } };
+    }
     // وضع "قراءة فقط" بعد نهاية الفترة المجانية/الاشتراك (js/sidebar.js بيحدده):
     // القراءة شغالة عادي، والحفظ الجديد بيفتح نافذة الاشتراك بدل ما يتنفذ.
     if (isBlockedByReadOnly(endpoint, method, body)) {
@@ -166,7 +171,7 @@ async function apiCallOnce(endpoint, method = 'GET', body = null, options = {}) 
         const quiet = isQuiet(body);   // v32/v33: مش تغيير بيانات
         if (method !== 'GET' && !isRead && !quiet && !/track-events|notifications|ai-chat|assistant|ask-sources|prepare-lesson|owner-/i.test(endpoint)) {
             ReadCache.clear();
-            import('./auto-refresh.js?v=121').then((m) => m.announceChange(endpoint)).catch(() => { /* تجاهل */ });
+            import('./auto-refresh.js?v=122').then((m) => m.announceChange(endpoint)).catch(() => { /* تجاهل */ });
         }
         return data;
 
@@ -369,7 +374,7 @@ export const Outbox = (() => {
     const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
     const write = (list) => { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* تجاهل */ } emit(); };
     const emit = () => { try { window.dispatchEvent(new CustomEvent('tm:outbox', { detail: { count: read().length } })); } catch (e) { /* تجاهل */ } };
-    const toast = (msg, ok = true) => import('./utils.js?v=121').then(({ ErrorHandler }) => (ok ? ErrorHandler.showSuccess(msg) : ErrorHandler.showError(msg, 7000))).catch(() => { /* تجاهل */ });
+    const toast = (msg, ok = true) => import('./utils.js?v=122').then(({ ErrorHandler }) => (ok ? ErrorHandler.showSuccess(msg) : ErrorHandler.showError(msg, 7000))).catch(() => { /* تجاهل */ });
     return {
         list: read,
         count: () => read().length,
@@ -394,6 +399,7 @@ export const Outbox = (() => {
                         try { window.dispatchEvent(new CustomEvent('tm:outbox-sent', { detail: it })); } catch (e) { /* تجاهل */ }
                     } catch (err) {
                         if (isNetworkFailure(err)) break;   // النت لسه مش ثابت: نكمّل بعدين
+                        if (err && err.error && err.error.code === 'SUBSCRIPTION_LOCKED') break;   // App Patch v2: مقفول لحد التجديد: الحصص المستنية بتفضل محفوظة على الجهاز وتتبعت بعد التجديد
                         const tries = (it.tries || 0) + 1;
                         const server5xx = err && err.status >= 500;
                         if (server5xx && tries < 5) { write(read().map((x) => (x.id === it.id ? { ...x, tries } : x))); outboxTrack('outbox_retry', it, err, tries); break; }
@@ -424,7 +430,7 @@ let billingDueCache = null;
 let conflictAsk = null;   // سؤال واحد لكل الأيام اللي بتتحفظ مع بعض
 async function askAllowConflict(message) {
     if (conflictAsk) return conflictAsk;
-    conflictAsk = import('./utils.js?v=121').then(({ askChoice }) => askChoice({
+    conflictAsk = import('./utils.js?v=122').then(({ askChoice }) => askChoice({
         title: '⚠️ الميعاد ده فيه حصة تانية',
         message: message || 'الميعاد ده بيتعارض مع حصة تانية متسجلة. لو ده مقصود احفظ الحصتين في نفس الميعاد، وهيظهروا في الجدول بعلامة تعارض.',
         choices: [{ label: 'احفظ الحصتين في نفس الميعاد', value: 'force' }],
@@ -621,6 +627,18 @@ async function getSessionOrRedirect({ force = false, rejected = null } = {}) {
 const READ_ONLY_ALLOWED = ['/check-subscription', '/submit-suggestion', '/mark-notifications-read', '/bootstrap-session', '/initialize-teacher', '/monthly-income', '/get-book-content', '/track-events', '/update-profile', '/export-data', '/teacher-tz', '/payment-request'];
 // v27: طلبات المجموعات كلها POST، فبنسمح بالقراءة بس (عرض المجموعات/الحصة/كشف الاشتراك) في وضع القراءة فقط
 const READ_ONLY_ACTIONS = { '/app-hub': ['videos', 'video_seen', 'hello', 'ann_seen', 'ann_click', 'ann_dismiss', 'journey_mark', 'library', 'public_list', 'games_list', 'public_download', 'game_played', 'book_meta', 'billing_money', 'billing_money_all', 'track', 'profile_save', 'games_public_list', 'game_public_played'], '/groups': ['list', 'get'], '/group-session': ['prepare'], '/group-billing': ['month'], '/teacher-settings': ['get', 'save', 'test', 'push_status'], '/delete-account': ['request', 'cancel', 'status'], '/lesson-tools': ['board_list'], '/teacher-prefs': ['get', 'save'], '/student-portal': ['status', 'msg_list', 'settings_get'] };
+// App Patch v2: الطلبات المسموحة والبرنامج مقفول (صفحة الاشتراك: الدفع + حالة الاشتراك + الجرس عشان رسالة التفعيل يوصل)
+const LOCK_ALLOWED = ['/check-subscription', '/bootstrap-session', '/initialize-teacher', '/payment-request', '/track-events', '/get-notifications', '/mark-notifications-read', '/teacher-tz', '/export-data', '/delete-account'];
+function isBlockedByLock(endpoint) {
+    if (typeof window === 'undefined' || !window.__tmLocked) return false;
+    const path = String(endpoint || '').split('?')[0];
+    return !LOCK_ALLOWED.some((p) => path === p || path.endsWith(p));
+}
+function goToSubscriptionLock() {
+    try {
+        if (!/\/subscription(\.html)?\/?$/.test(window.location.pathname)) window.location.replace(`subscription.html?locked=${encodeURIComponent(window.__tmReadOnlyReason || 'inactive')}`);
+    } catch (e) { /* تجاهل */ }
+}
 function isBlockedByReadOnly(endpoint, method, body = null) {
     if (typeof window === 'undefined' || !window.__tmReadOnly) return false;
     if (String(method || 'GET').toUpperCase() === 'GET') return false;
@@ -699,6 +717,10 @@ export function createJsonStreamSplitter(onObject) {
 async function streamAiChatOnce(studentId, message, onText, signal, extra = {}) {
     // v27: نفس الدالة بتخدم مساعد حصة المجموعة (endpoint + body مختلفين)
     const endpoint = extra.endpoint || CONFIG.API_ENDPOINTS.AI.CHAT;
+    if (isBlockedByLock(endpoint)) {   // App Patch v2
+        goToSubscriptionLock();
+        throw { error: { code: 'SUBSCRIPTION_LOCKED', message: 'اشتراكك خلص. البرنامج هيرجع يشتغل أول ما تجدّد الاشتراك.' } };
+    }
     if (isBlockedByReadOnly(endpoint, 'POST')) {
         try { if (window.tmOpenSubscribePrompt) window.tmOpenSubscribePrompt(window.__tmReadOnlyReason); } catch (e) { /* تجاهل */ }
         throw { error: { code: 'READ_ONLY', message: 'المساعد الذكي محتاج اشتراك. بياناتك كلها محفوظة.' } };
@@ -1473,7 +1495,7 @@ export const api = {
     // download: true أو اسم ملف → الرابط بيفرض تنزيل الملف بدل فتحه في المتصفح
     async getBookFileUrl(storagePath, { expiresIn = 3600, download = false } = {}) {
         // v35: كتاب على جوجل درايف المدرس
-        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=121'); return g.driveFileUrl(storagePath, { download: false }); }
+        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=122'); return g.driveFileUrl(storagePath, { download: false }); }
         // v30: الرابط الموقّع بيتحفظ لحد ما يقرب يخلص (فتح نفس الكتاب تاني بيبقى فوري)
         const ck = `${storagePath}|${download ? String(download) : ''}`;
         const hit = signedUrlCache.get(ck);
@@ -1490,7 +1512,7 @@ export const api = {
 
     // تحميل بايتات الملف الأصلي للعرض/إعادة الفهرسة، مع تقدّم التحميل
     async fetchBookFile(storagePath, { onProgress, signal } = {}) {
-        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=121'); return g.fetchFromDrive(storagePath, { onProgress, signal }); }
+        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=122'); return g.fetchFromDrive(storagePath, { onProgress, signal }); }
         const url = await this.getBookFileUrl(storagePath, { expiresIn: 3600 });
         let res;
         try {
@@ -1532,7 +1554,7 @@ export const api = {
     },
 
     async deleteBookFile(storagePath) {
-        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=121'); return g.deleteFromDrive(storagePath); }
+        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=122'); return g.deleteFromDrive(storagePath); }
         try { await getFreshSession(); } catch (e) { /* تجاهل */ }
         try {
             await window.supabaseClient.storage.from(CONFIG.BOOKS_SETTINGS.BUCKET).remove([storagePath]);

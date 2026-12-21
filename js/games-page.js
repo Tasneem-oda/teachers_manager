@@ -1,14 +1,14 @@
 /**
  * games-page.js — v33: صفحة "ألعاب الحصة"
  */
-import { Auth } from './auth.js?v=121';
-import { renderSidebar, renderTopHeader } from './sidebar.js?v=121';
-import { api } from './api.js?v=121';
-import { ErrorHandler } from './utils.js?v=121';
-import { setupGamesUi, ensureUiCss, mountQuranBuilder, packsHtml, packGame, openEditor, shareGame, openGame, TEMPLATES, templateOf, modal } from './games/ui.js?v=121';
-import { gi } from './games/gicons.js?v=121';
-import { CONFIG } from './config.js?v=121';
-import { catVisible, subjectsLine } from './subjects.js?v=121';
+import { Auth } from './auth.js?v=122';
+import { renderSidebar, renderTopHeader } from './sidebar.js?v=122';
+import { api } from './api.js?v=122';
+import { ErrorHandler } from './utils.js?v=122';
+import { setupGamesUi, ensureUiCss, mountQuranBuilder, packsHtml, packGame, openEditor, shareGame, openGame, TEMPLATES, templateOf, modal } from './games/ui.js?v=122';
+import { gi } from './games/gicons.js?v=122';
+import { CONFIG } from './config.js?v=122';
+import { catVisible, subjectsLine } from './subjects.js?v=122';
 
 // v46: ألعاب مميزة (زي ألعاب «نور البيان») بتظهر الأول
 const FEAT_TITLES = (CONFIG.GAMES && CONFIG.GAMES.FEATURED_TITLES) || [];
@@ -81,7 +81,7 @@ export function initGamesPage() {
             if (!book) return;
             try { localStorage.setItem('tm_book_game_last', book.id); } catch (e) { /* تجاهل */ }
             try {
-                const [{ openBookGame }, { needsAnalysis }] = await Promise.all([import('./book-game.js?v=121'), import('./lib-meta.js?v=121')]);
+                const [{ openBookGame }, { needsAnalysis }] = await Promise.all([import('./book-game.js?v=122'), import('./lib-meta.js?v=122')]);
                 openBookGame(book, { api, needsAnalysis: needsAnalysis(book), onSaved: (g) => { games.unshift(g); renderMine(); } });
                 track('book_game_open', { from: 'games' });
             } catch (err) { ErrorHandler.showError('مقدرناش نفتح الألعاب. اتأكد من النت وجرّب تاني.'); }
