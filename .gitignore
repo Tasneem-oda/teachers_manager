@@ -32,3 +32,25 @@ logs/
 # OS
 Thumbs.db
 _order_test.html
+
+# DevOps (قسم 1): أي ملف ممكن يكون فيه سر مايترفعش أبدًا — المستودع عام
+.dev.vars
+.dev.vars.*
+.wrangler/
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+*.secret
+*.secrets
+credentials*.json
+service-account*.json
+# نسخ قاعدة البيانات الاحتياطية (حتى المشفّرة) مكانها GitHub Artifacts مش المستودع
+backups/
+*.dump
+*.sql.gz
+*.sql.gpg
+*.gpg
+# الاستثناء الوحيد: قالب أسماء المتغيرات بس
+!.env.example

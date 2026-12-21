@@ -1,0 +1,80 @@
+# فرع البرنامج — نسخة احتياطية ليلية لقاعدة البيانات (schema teachers_manager + public.tm_sync).
+# مجاني: المستودع عام فدقائق Actions مفتوحة. النسخة مشفّرة AES-256 قبل ما تترفع، ومحفوظة 14 يوم كـ Artifact.
+# ⚠️ المستودع عام: أي حد عنده حساب GitHub يقدر ينزّل الـ Artifact — عشان كده التشفير إجباري: من غير BACKUP_PASSPHRASE مفيش رفع خالص.
+# لو SUPABASE_DB_URL مش متضاف ← الـ job بيعدّي برسالة تنبيه ومابيفشلش.
+# الاسترجاع: ops/RESTORE.md
+name: app-db-backup
+on:
+  schedule:
+    - cron: '23 0 * * *'   # 02:23 بتوقيت القاهرة
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: app-db-backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+      N8N_API_KEY: ${{ secrets.N8N_API_KEY }}
+      N8N_BASE: ${{ vars.N8N_BASE_URL || 'https://vmi3639126.contaboserver.net' }}
+    steps:
+      - name: التأكد من الأسرار
+        id: cfg
+        run: |
+          if [ -z "$DB_URL" ] || [ -z "$PASS" ]; then
+            echo "::warning::النسخ الاحتياطي متوقف: SUPABASE_DB_URL أو BACKUP_PASSPHRASE مش متضافين (شوف ops/READINESS.md)"
+            echo "run=0" >> "$GITHUB_OUTPUT"
+          elif [ "${#PASS}" -lt 24 ]; then
+            echo "::error::BACKUP_PASSPHRASE لازم يكون 24 حرف على الأقل"; exit 1
+          else
+            echo "run=1" >> "$GITHUB_OUTPUT"
+          fi
+      - name: تثبيت pg_dump 17
+        if: steps.cfg.outputs.run == '1'
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17 >/dev/null
+      - name: Dump + تشفير + التأكد إنها بترجع
+        if: steps.cfg.outputs.run == '1'
+        run: |
+          set -euo pipefail
+          umask 077; mkdir -p out; TS=$(date -u +%Y%m%d-%H%M)
+          /usr/lib/postgresql/17/bin/pg_dump "$DB_URL" -Fc --no-owner --no-privileges \
+            -n teachers_manager -t public.tm_sync -f "out/tm-$TS.dump"
+          N=$(/usr/lib/postgresql/17/bin/pg_restore --list "out/tm-$TS.dump" | grep -c 'TABLE DATA' || true)
+          echo "جداول فيها بيانات: $N"; [ "$N" -ge 20 ] || { echo "::error::النسخة ناقصة ($N جدول)"; exit 1; }
+          printf '%s' "$PASS" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 -o "out/tm-$TS.dump.gpg" "out/tm-$TS.dump"
+          printf '%s' "$PASS" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 -d "out/tm-$TS.dump.gpg" | /usr/lib/postgresql/17/bin/pg_restore --list >/dev/null
+          sha256sum "out/tm-$TS.dump.gpg" > "out/tm-$TS.sha256"
+          shred -u "out/tm-$TS.dump"
+          ls -la out
+      - name: نسخة من workflows الـ n8n (اختياري)
+        if: steps.cfg.outputs.run == '1' && env.N8N_API_KEY != ''
+        run: |
+          set -euo pipefail; umask 077; TS=$(date -u +%Y%m%d-%H%M)
+          curl -fsS -m 60 -H "X-N8N-API-KEY: $N8N_API_KEY" "$N8N_BASE/api/v1/workflows?limit=250" -o out/n8n.json
+          echo "workflows: $(jq '.data|length' out/n8n.json)"
+          printf '%s' "$PASS" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 -o "out/n8n-$TS.json.gpg" out/n8n.json
+          shred -u out/n8n.json
+      - uses: actions/upload-artifact@v4
+        if: steps.cfg.outputs.run == '1'
+        with:
+          name: tm-backup-${{ github.run_id }}
+          path: out/*
+          retention-days: 14
+          if-no-files-found: error
+      - name: تنبيه لو فشل
+        if: failure()
+        env:
+          TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          [ -n "$TG_TOKEN" ] && [ -n "$TG_CHAT" ] && curl -sS -m 15 -o /dev/null "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TG_CHAT}" --data-urlencode "text=🚨 النسخة الاحتياطية الليلية فشلت: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" || true
