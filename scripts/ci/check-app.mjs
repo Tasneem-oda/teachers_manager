@@ -59,7 +59,7 @@ seo.length ? bad(`SEO: ${seo.join(' | ')}`) : ok(`SEO: ${locs.length} صفحة �
 
 // 5) ملفات مش لازم تتنشر على الموقع (assets directory = ".")
 const ai = read('.assetsignore').split('\n').map((s) => s.trim());
-const need = ['*.md', '.env', '.env.*', '.git', 'wrangler.jsonc', 'worker.js', '.github', 'scripts', 'ops', '.env.example'];
+const need = ['*.md', '.env', '.env.*', '.git', 'wrangler.jsonc', 'worker.js', '.github', 'scripts', 'ops', '.env.example', '_config.yml'];
 const lack = need.filter((x) => !ai.includes(x));
 lack.length ? bad(`.assetsignore ناقصه: ${lack.join(', ')}`) : ok('.assetsignore بيمنع نشر ملفات التشغيل والأسرار');
 let jk = '';

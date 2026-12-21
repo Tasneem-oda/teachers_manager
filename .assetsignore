@@ -22,3 +22,4 @@ ops
 .dev.vars
 .dev.vars.*
 .wrangler
+_config.yml
