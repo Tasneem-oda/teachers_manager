@@ -1,0 +1,66 @@
+# فرع البرنامج — بوابة ما بعد النشر (Health check + Smoke + Rollback).
+# بعد أي push على test أو main: يستنى Cloudflare ينشر نفس رقم النسخة، ويشغّل اختبارات الدخان (قراءة بس).
+# الإنتاج = GitHub Pages من main، والمعاينة = Cloudflare Workers من test.
+# لو فشل على main: Issue فيها خطوات الرجوع + تنبيه تليجرام (لو الأسرار موجودة). الرجوع نفسه بقرار بشري (scripts/ops/rollback-app.sh prod)
+# عشان مايحصلش revert تلقائي بسبب عطل مؤقت في الشبكة.
+# كمان بيشتغل كل 6 ساعات على الإنتاج (فحص دوري).
+name: app-smoke
+on:
+  push:
+    branches: [test, main]
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      target: { description: 'test أو main', default: 'test', required: true }
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: app-smoke-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TARGET: ${{ github.event.inputs.target || (github.event_name == 'schedule' && 'main') || github.ref_name }}
+      APP_PROD_URL: ${{ vars.APP_PROD_URL || 'https://teachers-manager.online' }}
+      APP_TEST_URL: ${{ vars.APP_TEST_URL || 'https://test-teachers-manager.tasneemahmed2112005.workers.dev' }}
+      N8N_WEBHOOK_BASE: ${{ vars.N8N_WEBHOOK_BASE || 'https://vmi3639126.contaboserver.net/webhook' }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.event_name == 'schedule' && 'main' || github.ref }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: اختبارات الدخان
+        id: smoke
+        run: |
+          URL=$([ "$TARGET" = "main" ] && echo "$APP_PROD_URL" || echo "$APP_TEST_URL")
+          VER=$(grep -oE 'const APP_VERSION = [0-9]+' sw.js | grep -oE '[0-9]+$')
+          echo "url=$URL" >> "$GITHUB_OUTPUT"; echo "ver=$VER" >> "$GITHUB_OUTPUT"
+          WAIT=$([ "${{ github.event_name }}" = "push" ] && echo 600 || echo 0)
+          node scripts/ci/smoke.mjs --url "$URL" --api "$N8N_WEBHOOK_BASE" --expect-version "$VER" --wait "$WAIT" | tee smoke.log
+      - name: تنبيه تليجرام
+        if: failure()
+        env:
+          TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          [ -z "$TG_TOKEN" ] || [ -z "$TG_CHAT" ] && { echo "مفيش أسرار تليجرام — التنبيه في الـ Issue بس"; exit 0; }
+          MSG=$(printf '🚨 فحص البرنامج فشل (%s)\n%s\n%s' "$TARGET" "$(grep '❌' smoke.log | head -8)" "$RUN_URL")
+          curl -sS -m 15 -o /dev/null "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" --data-urlencode "chat_id=${TG_CHAT}" --data-urlencode "text=${MSG}"
+      - name: Issue بخطة الرجوع
+        if: failure() && env.TARGET == 'main'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const log = fs.existsSync('smoke.log') ? fs.readFileSync('smoke.log', 'utf8') : '';
+            const fails = log.split('\n').filter((l) => l.startsWith('❌')).join('\n') || '(شوف اللوج)';
+            const title = `🚨 فحص الإنتاج فشل — v${{ steps.smoke.outputs.ver }}`;
+            const open = await github.rest.issues.listForRepo({ ...context.repo, state: 'open', labels: 'prod-smoke' });
+            if (open.data.some((i) => i.title === title)) return;
+            await github.rest.issues.create({ ...context.repo, title, labels: ['prod-smoke'], body:
+              `**الرابط:** ${{ steps.smoke.outputs.url }}\n**التشغيل:** ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}\n\n### اللي فشل\n\`\`\`\n${fails}\n\`\`\`\n\n### الرجوع\n1. اتأكد إن العطل مش مؤقت: شغّل app-smoke يدوي (target=main) مرة كمان.\n2. **من الكمبيوتر:** \`bash scripts/ops/rollback-app.sh prod\` (revert لآخر merge على main + push، و GitHub Pages بينشر النسخة القديمة خلال دقايق).\n3. **من GitHub نفسه:** Pull requests ← آخر PR اتدمج على main ← زرار Revert ← Merge.\n\nبعد الرجوع شغّل app-smoke يدوي على main وتأكد إنه أخضر.` });

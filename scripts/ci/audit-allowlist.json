@@ -1,0 +1,12 @@
+{
+  "_comment": "استثناءات ثغرات مؤقتة ومشروطة. كل استثناء لازم: سبب، دليل في الكود (requireInCode)، وتاريخ انتهاء. بعد التاريخ أو لو الدليل اتشال ← الـ CI يقف تاني.",
+  "exceptions": [
+    {
+      "advisory": "GHSA-hq66-cqwq-w95j",
+      "package": "pdfjs-dist",
+      "reason": "CVE-2026-16633: تنفيذ JavaScript من PDF خبيث. البرنامج مابيستخدمش PDFViewer، وبيفتح كل الملفات بـ enableScripting:false و isEvalSupported:false (الحل اللي في التحذير نفسه). الترقية لـ 6.2.108+ نسخة رئيسية جديدة ومحتاجة تجربة لعرض الكتب.",
+      "requireInCode": { "file": "js/book-libs.js", "patterns": ["enableScripting: false", "isEvalSupported: false"] },
+      "expires": "2027-03-31"
+    }
+  ]
+}
