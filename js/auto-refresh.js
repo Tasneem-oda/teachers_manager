@@ -90,6 +90,8 @@ export function onAppResume(refresh, { minHiddenMs = 20000, everyMs = 120000 } =
     if (bc) bc.addEventListener('message', () => { try { window.dispatchEvent(new CustomEvent('tm:cache-invalidate')); } catch (e) { /* تجاهل */ } run('other-tab'); });
     // تغيير من جهاز تاني (js/realtime-sync.js مسح الكاش قبلها)
     window.addEventListener('tm:remote-change', () => run('remote'));
+    // v124: الصفحة اتعرضت من النسخة المحفوظة على الجهاز، والجديد وصل من السيرفر ومختلف ← نعيد الرسم (من الكاش، من غير طلب تاني)
+    window.addEventListener('tm:swr-updated', () => run('swr'));
     window.addEventListener('storage', (e) => { if (e.key === 'tm_data_changed') run('other-tab'); });
     // احتياطي دوري لو المزامنة مش شغالة خالص (ولا القناة ولا فحص الرقم)
     setInterval(() => {

@@ -3,11 +3,12 @@
  * جميع الاتصالات بالخادم تمر من هنا
  */
 
-import { CONFIG } from './config.js?v=123';
-import { notePlanError, APIUtils, Storage } from './utils.js?v=123';
-import { getFreshSession } from './session.js?v=123';
-import { Resume, affectedBySleep, waitAfterResume } from './resume.js?v=123';
-import { currentSyncVersion, syncTrusted } from './realtime-sync.js?v=123';
+import { CONFIG } from './config.js?v=124';
+import { notePlanError, APIUtils, Storage } from './utils.js?v=124';
+import { getFreshSession } from './session.js?v=124';
+import { Resume, affectedBySleep, waitAfterResume } from './resume.js?v=124';
+import { currentSyncVersion, syncTrusted } from './realtime-sync.js?v=124';
+import { OfflineStore, localDay, requestPersistentStorage } from './offline-store.js?v=124';
 
 /**
  * دالة أساسية لكل الطلبات
@@ -34,6 +35,14 @@ async function apiCall(endpoint, method = 'GET', body = null, options = {}) {
             const hit = ReadCache.get(readKey);
             if (hit !== undefined) return hit;
         }
+        // v124 (Offline المرحلة 1): البيانات اليومية بتتفتح فورًا من آخر نسخة على الجهاز، وتتحدّث في الخلفية
+        if (!options.fresh && !options.noOfflineCache && SWR_PATHS.test(readKey.split(/[?#]/)[0])) {
+            const e = await OfflineStore.get(currentUid(), readKey);
+            if (e && swrUsable(readKey, e)) {
+                if (!swrStillFresh(e)) swrRevalidate(readKey, endpoint, method, body, options, e.data);
+                return e.data;
+            }
+        }
         if (inflight.has(readKey)) return inflight.get(readKey);
         const p = apiCallNow(endpoint, method, body, options).then((data) => { ReadCache.put(readKey, data); return data; });
         inflight.set(readKey, p);
@@ -42,6 +51,38 @@ async function apiCall(endpoint, method = 'GET', body = null, options = {}) {
     const data = await apiCallNow(endpoint, method, body, options);
     if (String(method).toUpperCase() !== 'GET' && !readKey && !isQuiet(body)) ReadCache.clear();
     return data;
+}
+
+// ============================================================ v124: Offline المرحلة 1 — «افتح من الجهاز، وحدّث في الخلفية»
+// القراءات اليومية اللي بتتعرض من آخر نسخة محفوظة (IndexedDB — js/offline-store.js) ثم بتتحدّث لوحدها
+const SWR_PATHS = /^\/(get-dashboard|get-students|get-student|student-overview|student-billing|get-schedules|get-today-lessons|get-personal-events|list-books|get-notes|get-lesson-history|billing-due|teacher-settings|groups|group-billing|app-hub|get-teaching-profile)$/;
+// بيانات «النهارده»: النسخة المحفوظة من يوم تاني مابتتعرضش طول ما النت شغال (من غير نت بتتعرض عادي)
+const SWR_TODAY = /^\/(get-dashboard|get-today-lessons|billing-due|get-personal-events|student-billing|group-billing|app-hub)$/;
+const currentUid = () => { try { const p = JSON.parse(localStorage.getItem('user_profile') || 'null'); return (p && p.id) || ''; } catch (e) { return ''; } };
+function swrUsable(readKey, e) {
+    if (SWR_TODAY.test(readKey.split(/[?#]/)[0]) && e.day !== localDay() && navigator.onLine !== false) return false;
+    return true;
+}
+// مفيش داعي نسأل السيرفر: نفس رقم المزامنة (يعني مفيش أي تغيير في بيانات المدرس) ولسه من أقل من 10 دقايق
+function swrStillFresh(e) {
+    const cur = currentSyncVersion();
+    return !!(e.ver && cur && e.ver === cur && syncTrusted() && Date.now() - e.at < 10 * 60 * 1000);
+}
+const swrRunning = new Set();
+let swrTimer = null;
+function swrRevalidate(readKey, endpoint, method, body, options, cached) {
+    if (swrRunning.has(readKey) || inflight.has(readKey)) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    swrRunning.add(readKey);
+    let before = '';
+    try { before = JSON.stringify(cached); } catch (e) { before = ''; }
+    apiCallNow(endpoint, method, body, { ...options, __swr: true }).then((data) => {
+        ReadCache.put(readKey, data);
+        let changed = true;
+        try { changed = JSON.stringify(data) !== before; } catch (e) { changed = true; }
+        // الجديد مختلف عن اللي اتعرض: الصفحة تعيد الرسم (js/auto-refresh.js) — مرة واحدة لكل كذا تحديث مع بعض
+        if (changed) { clearTimeout(swrTimer); swrTimer = setTimeout(() => { try { window.dispatchEvent(new CustomEvent('tm:swr-updated')); } catch (e) { /* تجاهل */ } }, 400); }
+    }).catch(() => { /* من غير نت/عطل: اللي اتعرض من الجهاز كفاية */ }).finally(() => swrRunning.delete(readKey));
 }
 
 /**
@@ -127,6 +168,9 @@ async function apiCallOnce(endpoint, method = 'GET', body = null, options = {}) 
         const send = async (session) => {
             const fetchOptions = { method, headers: APIUtils.buildHeaders(session.access_token), signal: controller.signal };
             if (body && method !== 'GET') fetchOptions.body = JSON.stringify(body);
+            // v124: الطلب يكمّل حتى لو الصفحة اتقفلت/راحت الخلفية (الطابور) — المتصفح بيسمح لحد 64KB
+            if (options.keepalive && (!fetchOptions.body || fetchOptions.body.length < 60000)) fetchOptions.keepalive = true;
+            rememberAuthForSW(session);
             let response;
             let release = null;
             try {
@@ -166,12 +210,14 @@ async function apiCallOnce(endpoint, method = 'GET', body = null, options = {}) 
         }
 
         if ((method === 'GET' || options.offlineCache) && !options.noOfflineCache) OfflineCache.put(cacheKeyOf(endpoint, method, body), data, session.user && session.user.id);
+        // v124: نسخة دايمة على الجهاز للقراءات اليومية (الفتح الفوري + من غير نت)
+        if (isRead && !options.noOfflineCache && SWR_PATHS.test(String(endpoint).split('?')[0])) OfflineStore.put(session.user && session.user.id, cacheKeyOf(endpoint, method, body), data, currentSyncVersion());
         markOnline();
         // v29.8: حفظ حاجة (حصة/موعد/طالب…): التابات والأجهزة التانية تتحدّث على طول
         const quiet = isQuiet(body);   // v32/v33: مش تغيير بيانات
         if (method !== 'GET' && !isRead && !quiet && !/track-events|notifications|ai-chat|assistant|ask-sources|prepare-lesson|owner-/i.test(endpoint)) {
             ReadCache.clear();
-            import('./auto-refresh.js?v=123').then((m) => m.announceChange(endpoint)).catch(() => { /* تجاهل */ });
+            import('./auto-refresh.js?v=124').then((m) => m.announceChange(endpoint)).catch(() => { /* تجاهل */ });
         }
         return data;
 
@@ -203,6 +249,9 @@ async function apiCallOnce(endpoint, method = 'GET', body = null, options = {}) 
         if ((method === 'GET' || options.offlineCache) && isNetworkFailure(error) && !options.noOfflineCache) {
             const cached = OfflineCache.get(cacheKeyOf(endpoint, method, body));
             if (cached !== undefined) { markOffline(true); return cached; }
+            // v124: النسخة الدايمة (IndexedDB) — أكبر وبتفضل بعد قفل البرنامج
+            const stored = await OfflineStore.get(currentUid(), cacheKeyOf(endpoint, method, body));
+            if (stored) { markOffline(true); return stored.data; }
         }
         // v35.6: "الخادم مشغول" أو طلب طويل اتأخر مش معناه إن النت قطع: البانر بيظهر بس لو الطلب ماوصلش أصلًا
         if (error && error.error && (error.error.code === 'NETWORK' || (error.error.code === 'TIMEOUT' && navigator.onLine === false))) markOffline(false);
@@ -213,7 +262,7 @@ async function apiCallOnce(endpoint, method = 'GET', body = null, options = {}) 
         if (timer) clearTimeout(timer);
         if (options.signal) options.signal.removeEventListener('abort', onExternalAbort);
         // تتبع: الطلبات البطيئة/الفاشلة (js/track.js)
-        try { if (window.__tmTrackApi) window.__tmTrackApi(endpoint, Date.now() - t0, failure); } catch (e) { /* تجاهل */ }
+        try { if (window.__tmTrackApi && !options.__swr) window.__tmTrackApi(endpoint, Date.now() - t0, failure); } catch (e) { /* تجاهل */ }
     }
 }
 
@@ -360,6 +409,23 @@ export { OfflineCache };
  * زي تسجيل الحصة والغياب. بيتحفظ على الجهاز، فحتى لو المدرس قفل البرنامج بيتبعت أول ما يفتحه والنت شغال.
  */
 // App Patch v1: اللوحة (تبويب 🛠️ التشغيل) تعرف لما حصة اتسجلت من غير نت وماتحفظتش (js/track.js بيبعتها لـ track-events)
+/** v124: نطلب من المتصفح يصحّي sw.js أول ما النت يرجع (Background Sync — Chrome/Edge/أندرويد؛ Safari مابيدعموش فبيتبعت أول ما البرنامج يتفتح) */
+function registerOutboxSync() {
+    try {
+        if (!navigator.serviceWorker) return;
+        navigator.serviceWorker.ready.then((reg) => (reg.sync ? reg.sync.register('tm-outbox') : null)).catch(() => { /* تجاهل */ });
+    } catch (e) { /* تجاهل */ }
+}
+let swAuthTok = '';
+/** v124: آخر توكن صالح لـ sw.js (بيستخدمه بس قبل ما ينتهي — عمره مابيجدده، التجديد من الصفحة بس) */
+function rememberAuthForSW(session) {
+    try {
+        if (!session || !session.access_token || session.access_token === swAuthTok) return;
+        swAuthTok = session.access_token;
+        OfflineStore.setAuth({ token: session.access_token, exp: session.expires_at || 0, uid: (session.user && session.user.id) || '', base: CONFIG.N8N_WEBHOOK_BASE, at: Date.now() });
+    } catch (e) { /* تجاهل */ }
+}
+
 function outboxTrack(event, it, err, tries) {
     try {
         if (typeof window === 'undefined' || typeof window.__tmTrackEvent !== 'function') return;
@@ -372,9 +438,15 @@ export const Outbox = (() => {
     const KEY = 'tm_outbox_v1';
     let flushing = null;
     const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
-    const write = (list) => { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* تجاهل */ } emit(); };
+    const write = (list) => {
+        try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* تجاهل */ }
+        // v124: نسخة لـ sw.js عشان يبعت الطابور في الخلفية أول ما النت يرجع (حتى لو البرنامج مقفول)
+        OfflineStore.setOutbox(list);
+        if (list.length) registerOutboxSync();
+        emit();
+    };
     const emit = () => { try { window.dispatchEvent(new CustomEvent('tm:outbox', { detail: { count: read().length } })); } catch (e) { /* تجاهل */ } };
-    const toast = (msg, ok = true) => import('./utils.js?v=123').then(({ ErrorHandler }) => (ok ? ErrorHandler.showSuccess(msg) : ErrorHandler.showError(msg, 7000))).catch(() => { /* تجاهل */ });
+    const toast = (msg, ok = true) => import('./utils.js?v=124').then(({ ErrorHandler }) => (ok ? ErrorHandler.showSuccess(msg) : ErrorHandler.showError(msg, 7000))).catch(() => { /* تجاهل */ });
     return {
         list: read,
         count: () => read().length,
@@ -382,18 +454,28 @@ export const Outbox = (() => {
             const list = read();
             const id = item.id || (item.body && item.body.client_request_id) || String(Date.now()) + Math.random().toString(36).slice(2);
             const next = list.filter((x) => x.id !== id);
-            next.push({ id, endpoint: item.endpoint, method: item.method || 'POST', body: item.body, label: item.label || 'التسجيل', at: Date.now(), tries: 0 });
+            next.push({ id, endpoint: item.endpoint, method: item.method || 'POST', body: item.body, label: item.label || 'التسجيل', at: Date.now(), tries: 0, uid: currentUid() });
             write(next);
             return id;
         },
-        async flush() {
+        async flush({ keepalive = false } = {}) {
             if (flushing) return flushing;
-            if (typeof navigator !== 'undefined' && navigator.onLine === false) return 0;
             flushing = (async () => {
                 let sent = 0;
+                // v124: اللي sw.js بعته في الخلفية يتشال من الطابور هنا
+                const bySW = await OfflineStore.takeSentBySW();
+                if (bySW.length) {
+                    const done = read().filter((x) => bySW.includes(x.id));
+                    if (done.length) {
+                        write(read().filter((x) => !bySW.includes(x.id)));
+                        done.forEach((it) => { try { window.dispatchEvent(new CustomEvent('tm:outbox-sent', { detail: it })); } catch (e) { /* تجاهل */ } });
+                        sent += done.length;
+                    }
+                }
+                if (typeof navigator !== 'undefined' && navigator.onLine === false) return sent;
                 for (const it of read()) {
                     try {
-                        await apiCall(it.endpoint, it.method, it.body, { timeoutMs: 25000 });
+                        await apiCall(it.endpoint, it.method, it.body, { timeoutMs: 25000, keepalive });
                         write(read().filter((x) => x.id !== it.id));
                         sent++;
                         try { window.dispatchEvent(new CustomEvent('tm:outbox-sent', { detail: it })); } catch (e) { /* تجاهل */ }
@@ -419,9 +501,22 @@ export const Outbox = (() => {
 if (typeof window !== 'undefined' && !window.__tmOutboxWired) {
     window.__tmOutboxWired = true;
     window.addEventListener('online', () => { setTimeout(() => Outbox.flush(), 1500); });
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Outbox.count()) Outbox.flush(); });
-    setTimeout(() => { if (Outbox.count()) Outbox.flush(); }, 2500);
-    setInterval(() => { if (Outbox.count()) Outbox.flush(); }, 60000);
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') { Outbox.flush(); return; }
+        // v124: البرنامج راح الخلفية (أو الشاشة قفلت): نبعت دلوقتي بطلب بيكمّل لوحده، ونسيب sw.js يكمّل لو فشل
+        if (Outbox.count()) { registerOutboxSync(); Outbox.flush({ keepalive: true }); }
+    });
+    window.addEventListener('pageshow', () => { if (Outbox.count()) Outbox.flush(); });
+    window.addEventListener('focus', () => { if (Outbox.count()) Outbox.flush(); });
+    setTimeout(() => { Outbox.flush(); OfflineStore.setOutbox(Outbox.list()); requestPersistentStorage(); OfflineStore.prune(); }, 2500);
+    setInterval(() => { if (Outbox.count() && document.visibilityState === 'visible') Outbox.flush(); }, 20000);
+    // sw.js بعت حاجة في الخلفية، أو بيطلب من الصفحة المفتوحة تبعت هي (معاها توكن جديد)
+    try {
+        if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', (e) => {
+            const t = e.data && e.data.type;
+            if (t === 'tm:outbox-sw-sent' || t === 'tm:outbox-flush') Outbox.flush();
+        });
+    } catch (e) { /* تجاهل */ }
 }
 
 let billingDueCache = null;
@@ -430,7 +525,7 @@ let billingDueCache = null;
 let conflictAsk = null;   // سؤال واحد لكل الأيام اللي بتتحفظ مع بعض
 async function askAllowConflict(message) {
     if (conflictAsk) return conflictAsk;
-    conflictAsk = import('./utils.js?v=123').then(({ askChoice }) => askChoice({
+    conflictAsk = import('./utils.js?v=124').then(({ askChoice }) => askChoice({
         title: '⚠️ الميعاد ده فيه حصة تانية',
         message: message || 'الميعاد ده بيتعارض مع حصة تانية متسجلة. لو ده مقصود احفظ الحصتين في نفس الميعاد، وهيظهروا في الجدول بعلامة تعارض.',
         choices: [{ label: 'احفظ الحصتين في نفس الميعاد', value: 'force' }],
@@ -1495,7 +1590,7 @@ export const api = {
     // download: true أو اسم ملف → الرابط بيفرض تنزيل الملف بدل فتحه في المتصفح
     async getBookFileUrl(storagePath, { expiresIn = 3600, download = false } = {}) {
         // v35: كتاب على جوجل درايف المدرس
-        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=123'); return g.driveFileUrl(storagePath, { download: false }); }
+        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=124'); return g.driveFileUrl(storagePath, { download: false }); }
         // v30: الرابط الموقّع بيتحفظ لحد ما يقرب يخلص (فتح نفس الكتاب تاني بيبقى فوري)
         const ck = `${storagePath}|${download ? String(download) : ''}`;
         const hit = signedUrlCache.get(ck);
@@ -1512,7 +1607,7 @@ export const api = {
 
     // تحميل بايتات الملف الأصلي للعرض/إعادة الفهرسة، مع تقدّم التحميل
     async fetchBookFile(storagePath, { onProgress, signal } = {}) {
-        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=123'); return g.fetchFromDrive(storagePath, { onProgress, signal }); }
+        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=124'); return g.fetchFromDrive(storagePath, { onProgress, signal }); }
         const url = await this.getBookFileUrl(storagePath, { expiresIn: 3600 });
         let res;
         try {
@@ -1554,7 +1649,7 @@ export const api = {
     },
 
     async deleteBookFile(storagePath) {
-        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=123'); return g.deleteFromDrive(storagePath); }
+        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=124'); return g.deleteFromDrive(storagePath); }
         try { await getFreshSession(); } catch (e) { /* تجاهل */ }
         try {
             await window.supabaseClient.storage.from(CONFIG.BOOKS_SETTINGS.BUCKET).remove([storagePath]);
