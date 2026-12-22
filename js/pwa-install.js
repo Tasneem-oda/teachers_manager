@@ -94,18 +94,36 @@
     function registerServiceWorker() {
         if (!('serviceWorker' in navigator)) return;
         navigator.serviceWorker.register('sw.js').catch((err) => console.warn('تعذّر تسجيل Service Worker:', err));
+        // v124: البرنامج ممكن يفضل مفتوح في الخلفية أيام (موفّر البطارية بيجمّده): كل ما يرجع قدام المدرس أو النت يرجع
+        // بنسأل عن نسخة جديدة (مرة كل 30 دقيقة بالكتير) بدل ما نستنى المتصفح
+        let lastUpd = Date.now();
+        const checkUpdate = (force) => {
+            if (!force && Date.now() - lastUpd < 30 * 60 * 1000) return;
+            lastUpd = Date.now();
+            navigator.serviceWorker.getRegistration().then((r) => (r ? r.update() : null)).catch(() => { /* تجاهل */ });
+        };
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(false); });
+        window.addEventListener('online', () => setTimeout(() => checkUpdate(true), 2000));
+        // v124: لو البرنامج متثبّت على الشاشة الرئيسية: المتصفح يصحّيه من وقت للتاني يبعت أي حاجة مستنية (Chrome بس، وبيقرر هو التوقيت)
+        navigator.serviceWorker.ready.then(async (reg) => {
+            try {
+                if (!reg.periodicSync || !navigator.permissions) return;
+                const st = await navigator.permissions.query({ name: 'periodic-background-sync' });
+                if (st.state === 'granted') await reg.periodicSync.register('tm-outbox-periodic', { minInterval: 12 * 3600 * 1000 });
+            } catch (e) { /* مش مدعوم */ }
+        }).catch(() => { /* تجاهل */ });
         // v29.5: بعد ما الصفحة تخلص، نخلّي الـ Service Worker يجهّز باقي صفحات البرنامج على الجهاز
         // (التنقل بينها يبقى فوري، وتفتح حتى لو النت قطع). مرة كل 6 ساعات بس، ومش على نت ضعيف/موفّر بيانات
         const warm = () => {
             try {
                 const cn = navigator.connection;
                 if (cn && (cn.saveData || /2g/.test(cn.effectiveType || ''))) return;
-                const last = Number(localStorage.getItem('tm_sw_warm_at_v41') || 0);
+                const last = Number(localStorage.getItem('tm_sw_warm_at_v124') || 0);
                 if (Date.now() - last < 6 * 3600 * 1000) return;
                 navigator.serviceWorker.ready.then((reg) => {
                     if (!reg.active) return;
-                    reg.active.postMessage({ type: 'tm:warm', pages: ['dashboard.html', 'students.html', 'student.html', 'schedule.html', 'lesson.html', 'books.html', 'settings.html', 'groups.html', 'group.html', 'group-lesson.html', 'subscription.html', 'games.html', 'reader.html'] });
-                    localStorage.setItem('tm_sw_warm_at_v41', String(Date.now()));
+                    reg.active.postMessage({ type: 'tm:warm', pages: ['dashboard.html', 'students.html', 'student.html', 'schedule.html', 'lesson.html', 'groups.html', 'group.html', 'group-lesson.html', 'settings.html', 'books.html', 'reader.html', 'mushaf.html', 'subscription.html', 'games.html', 'academy.html'] });
+                    localStorage.setItem('tm_sw_warm_at_v124', String(Date.now()));
                 }).catch(() => { /* تجاهل */ });
             } catch (e) { /* تجاهل */ }
         };
@@ -113,7 +131,7 @@
         navigator.serviceWorker.addEventListener('message', (e) => {
             const d = e.data || {};
             if (d.type !== 'tm:sw-updated') return;
-            try { localStorage.removeItem('tm_sw_warm_at_v41'); } catch (er) { /* تجاهل */ }
+            try { localStorage.removeItem('tm_sw_warm_at_v124'); } catch (er) { /* تجاهل */ }
             setTimeout(warm, 3000);
             const page = (location.pathname.split('/').pop() || '').replace(/\.html$/, '');
             // v53.10: الصفحة دي من نسخة أقدم: أي ملف هيتفتح بعد كده هييجي من النسخة الجديدة وممكن يتلخبط معاها.

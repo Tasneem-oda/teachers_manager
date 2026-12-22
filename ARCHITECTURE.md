@@ -13,7 +13,7 @@
 ## 2) البيئات والنشر
 | البيئة | الرابط | الاستضافة | من فرع |
 |---|---|---|---|
-| إنتاج | teachers-manager.online | GitHub Pages ورا Cloudflare · رؤوس الحماية من Cloudflare Transform Rule «TM security headers» | `main` |
+| إنتاج | teachers-manager.online | GitHub Pages ورا Cloudflare · رؤوس الحماية من Cloudflare Transform Rule «TM security headers» · Cache Rule بتمنع تخزين `sw.js`/`OneSignalSDKWorker.js` | `main` |
 | معاينة | test-teachers-manager.tasneemahmed2112005.workers.dev | Cloudflare Workers Builds (`worker.js` + `_headers` + `.assetsignore`) | `test` |
 | API | vmi3639126.contaboserver.net/webhook | n8n (Contabo) | يدوي |
 | بيانات | Supabase `qdpnupgqvjxlrmwwgmij` · schema `teachers_manager` | — | `ops/sql/*` |
@@ -22,7 +22,8 @@
 | الملف | الدور |
 |---|---|
 | `js/config.js` | رابط n8n + Supabase URL + مفتاح anon (عام) |
-| `js/api.js` | `apiCall` (كل الطلبات)، الـ Outbox للأوفلاين، `LOCK_ALLOWED` + `SUBSCRIPTION_LOCKED` |
+| `js/api.js` | `apiCall` (كل الطلبات)، `SWR_PATHS`/`SWR_TODAY` (الفتح من الجهاز — ADR-002)، الـ Outbox للأوفلاين + Background Sync، `LOCK_ALLOWED` + `SUBSCRIPTION_LOCKED` |
+| `js/offline-store.js` | IndexedDB `tm-offline` (data/outbox/meta) مشترك مع `sw.js` — نفس الاسم مكتوب في الملفين |
 | `js/auth.js` · `js/session.js` | تسجيل الدخول وتجديد JWT |
 | `js/sidebar.js` | `enforceSubscriptionLock` · `computeSubscriptionState` (لازم يطابق `tm_sub_locked`) |
 | `js/plan.js` · `js/pricing.js` · `js/pay-manual.js` | الباقات + طلب الدفع ورفع الإيصال (`payment-proofs`) |
@@ -31,7 +32,8 @@
 | `js/track.js` | `track()` و `window.__tmTrackEvent` ← `/track-events` |
 | `js/book-libs.js` | pdf.js بـ `enableScripting:false` و `isEvalSupported:false` (شرط استثناء الثغرة في `scripts/ci/audit-allowlist.json`) |
 | `worker.js` · `404.html` · `s/index.html` · `js/student-portal.js` | رابط الطالب `/s/<32 hex>`: المعاينة بـ `worker.js`، الإنتاج بـ `404.html` ← `/s/?t=` |
-| `sw.js` | `APP_VERSION` = رقم `?v=N` على كل js/css (كاش immutable) |
+| `sw.js` | `APP_VERSION` = رقم `?v=N` على كل js/css (كاش immutable) · الصفحات من الجهاز أولًا · `sync`/`periodicsync` ← إرسال الطابور في الخلفية · `tm:warm` بيخزّن الصفحات وملفاتها |
+| `tests/e2e/` | اختبار Chrome حقيقي للأوفلاين (`bash tests/e2e/run.sh`) |
 | `robots.txt` · `sitemap.xml` · `CNAME` · canonical في الصفحات | أرشفة جوجل — ممنوع تتكسر |
 | `_config.yml` · `.assetsignore` · `_headers` | اللي يتنشر واللي لأ (إنتاج / معاينة) + رؤوس المعاينة |
 | `ops/sql/*.sql` | تغييرات قاعدة البيانات (كل ملف فيه ROLLBACK) |

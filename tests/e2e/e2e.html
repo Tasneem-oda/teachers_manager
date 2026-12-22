@@ -1,0 +1,11 @@
+<!doctype html><html><head><meta charset="utf-8"><title>e2e</title></head><body>
+<script type="module">
+window.__ready = (async () => {
+  const api = await import('./js/api.js?v=124');
+  const st = await import('./js/offline-store.js?v=124');
+  window.T = { api: api.default, Outbox: api.Outbox, store: st.OfflineStore, localDay: st.localDay };
+  window.__swr = 0; window.addEventListener('tm:swr-updated', () => { window.__swr++; });
+  window.__msgs = []; if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', (e) => window.__msgs.push(e.data && e.data.type));
+  return true;
+})();
+</script></body></html>
