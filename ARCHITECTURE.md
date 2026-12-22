@@ -59,6 +59,8 @@
 | `academy_student_private` + `trg_tm_acad_hide_phones` | أرقام طلاب الأكاديمية مابتتخزنش في `students` |
 | `audit_log` + `tm_audit_row()` | subscriptions، app_admins، payment_requests.status، account_deletions.status — مابيوقفش العملية أبدًا |
 | `ops_health` | نتايج TM Health Watch |
+| `owner_ops_api(uid, req)` | قراءة المونيتور (أدمن بس): errors، jobs، plan_denials، push، ai، books، deletions، **deletion_requests**، outbox، links، health، audit · آخر نسخة: `ops/sql/07_deletion_requests.sql` (الرجوع: `02_owner_ops_api.sql`) |
+| `account_deletions` | طلبات حذف الحساب (reason بنفس أكواد `DELETE_REASONS` في `js/account-delete.js`) · المسح: purge-deleted-accounts 3:30 الفجر |
 
 <!-- CONTRACT:BEGIN — الجدول ده لازم يفضل متطابق حرفيًا في ARCHITECTURE.md في الفرعين (check-docs بينبّه لو اختلف) -->
 ## عقد التكامل المشترك (البرنامج ↔ n8n ↔ المونيتور)
@@ -70,6 +72,7 @@
 | الاشتراكات والدفع | `/payment-request` (طلب + إيصال في Storage `payment-proofs`) · `/check-subscription` | `owner-billing`، `payment-request` (مراجعة)، `owner-admin` | المدرس: طلباته بس · المراجعة: `tm_is_admin` | `payment_requests.reviewed_by` · `subscription_payments` (created_by، cancelled_by، prev_*) · `audit_log` |
 | قفل الاشتراك | واجهة: `js/sidebar.js` + `LOCK_ALLOWED` في `js/api.js` · قاعدة: trigger `trg_tm_sub_lock` | `owner-ops` ← health.locked_now | `tm_sub_locked(uid)` = نفس منطق plan-gate | `audit_log` (subscriptions) |
 | الأكاديميات | `/academy` (أرقام الطلاب في `academy_student_private`) | `ACADEMY_ENDPOINT` = `academy` | JWT + دور الأكاديمية / أدمن | `academy_log` |
+| حذف الحسابات | `/delete-account` ← `account_deletions` (السبب، التفاصيل، الأعداد) + `profiles.deletion_scheduled_for` · المسح النهائي: purge-deleted-accounts كل يوم 3:30 الفجر | `owner-ops` ← deletion_requests (قراءة بس) | المدرس: حسابه بس · القراءة: `tm_is_admin` | `account_deletions` (بيفضل من غير بيانات شخصية بعد المسح) · `audit_log` |
 | الأعطال والصحة | — | `owner-ops` ← errors، jobs، health، audit | `tm_is_admin` | `n8n_errors` · `ops_health` (TM Health Watch كل 15 د) |
 | الأدمن | — | كل `owner-*` | جدول `app_admins` + `tm_is_admin()` داخل دوال `owner_*` | `audit_log` (app_admins) |
 
