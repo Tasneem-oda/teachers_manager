@@ -34,7 +34,7 @@
 | `js/*.js` · `css/*` · `*.html` | `node scripts/ci/check-app.mjs` (صياغة، النسخة، الملفات المتنادية، العزل، SEO) |
 | مكتبة CDN | `node scripts/ci/deps-audit.mjs` |
 | `js/api.js` · `js/auth.js` · `js/session.js` · `js/sidebar.js` | + بعد الدمج على test: `app-smoke` (16 endpoint لازم يرفضوا من غير تسجيل) + تجربة حساب مشترك وحساب منتهي على المعاينة |
-| `js/api.js` (القراءة/الطابور) · `js/offline-store.js` · `sw.js` · `js/pwa-install.js` · `js/auto-refresh.js` | + `bash tests/e2e/run.sh` (16 فحص أوفلاين على Chrome) — وأي endpoint يتضاف لـ `SWR_PATHS` أو للطابور يتراجع على ADR-002 |
+| `js/api.js` (القراءة/الطابور) · `js/offline-store.js` · `sw.js` · `js/pwa-install.js` · `js/auto-refresh.js` | + `bash tests/e2e/run.sh` (20 فحص أوفلاين + 4 تحديث النسخة على Chrome) — وأي endpoint يتضاف لـ `SWR_PATHS` أو للطابور يتراجع على ADR-002 |
 | `worker.js` · `404.html` · `s/*` | + `app-smoke` (فحص `/s/`) + فتح رابط طالب حقيقي على المعاينة |
 | `robots.txt` · `sitemap.xml` · canonical/meta | `check-app.mjs` (حراسة SEO) |
 | `_config.yml` · `.assetsignore` · `_headers` | `check-app.mjs` + `app-smoke` (الملفات المخفية) + Health Watch (`app_headers`) |

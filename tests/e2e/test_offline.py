@@ -59,13 +59,13 @@ async def main():
         page = await ctx.new_page()
         page.on('pageerror', lambda e: print('   [pageerror]', str(e)[:160]))
 
-        async def fresh_page():
+        async def fresh_page(q=''):
             # صفحة جديدة = جلسة جديدة (ReadCache في sessionStorage بيتمسح) — زي ما المدرس يفتح البرنامج تاني
             nonlocal page
             await page.close()
             page = await ctx.new_page()
             page.on('pageerror', lambda e: print('   [pageerror]', str(e)[:160]))
-            await page.goto(SITE + '/e2e.html')
+            await page.goto(SITE + '/e2e.html' + q)
             await page.evaluate('window.__ready')
 
         async def timed(expr):
@@ -177,7 +177,7 @@ async def main():
         await page.evaluate("navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage({ type: 'tm:warm', pages: ['students.html'] })")
         await page.wait_for_timeout(2500)
         cached = await page.evaluate("""async () => { const keys = []; for (const n of await caches.keys()) { const c = await caches.open(n); for (const r of await c.keys()) keys.push(r.url); } return keys; }""")
-        page_js = [k for k in cached if '/js/' in k and 'v=124' in k]
+        page_js = [k for k in cached if '/js/' in k and 'v=125' in k]
         ok('تحضير صفحة الطلاب خزّن الصفحة وملفاتها', any(k.rstrip('/').endswith('/students.html') or k.endswith('/students') for k in cached) and len(page_js) >= 3, f"ملفات js={len(page_js)}")
         await ctx.set_offline(True)
         await page.goto(SITE + '/students.html')
@@ -185,7 +185,30 @@ async def main():
         ok('صفحة الطلاب بتفتح من غير نت', 'مفيش نت' not in title and len(title) > 0, title)
         await ctx.set_offline(False)
 
-        # ---------------- 9) تسجيل الخروج بيمسح البيانات المحفوظة
+        # ---------------- 9) بعد حفظ من الجهاز: القراءة الجاية من السيرفر (مش النسخة القديمة)
+        await fresh_page()
+        await timed("T.api.getStudents(1, 20)")          # فوري من الجهاز
+        await page.wait_for_timeout(1500)
+        await timed("T.api.updateStudent ? T.api.updateStudent('s1', { name: 'x' }) : null")
+        await fresh_page()
+        n0 = hits.get('/get-students', 0)
+        r9 = await timed("T.api.getStudents(1, 20)")
+        ok('بعد حفظ: القراءة الجاية بتستنى السيرفر (مابتعرضش القديم)', r9['ms'] >= 1100 and hits.get('/get-students') == n0 + 1, f"{r9['ms']}ms")
+        await fresh_page()
+        r9b = await timed("T.api.getStudents(1, 20)")
+        ok('…وبعدها الفتح الفوري يرجع تاني', r9b['ms'] < 400, f"{r9b['ms']}ms")
+
+        # ---------------- 10) صفحة مابتتحدّثش لوحدها (زي الكتب/الإعدادات): السيرفر الأول، والمحفوظ من غير نت بس
+        await fresh_page('?swr=0')
+        r10 = await timed("T.api.getStudents(1, 20)")
+        ok('صفحة من غير تحديث تلقائي: البيانات من السيرفر', r10['ms'] >= 1100, f"{r10['ms']}ms")
+        await fresh_page('?swr=0')
+        await ctx.set_offline(True)
+        r10b = await timed("T.api.getStudents(1, 20)")
+        ok('…ومن غير نت بتتعرض من الجهاز', r10b['err'] is None and r10b['v'] is not None, f"{r10b['ms']}ms err={r10b['err']}")
+        await ctx.set_offline(False)
+
+        # ---------------- 11) تسجيل الخروج بيمسح البيانات المحفوظة
         await page.goto(SITE + '/e2e.html')
         await page.evaluate('window.__ready')
         await page.evaluate("T.store.clear()")

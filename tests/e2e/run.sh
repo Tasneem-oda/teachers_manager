@@ -8,3 +8,4 @@ cd "$ROOT" && git ls-files -z | xargs -0 -I{} cp --parents {} "$SITE/" && cp tes
 python3 tests/e2e/mock_n8n.py 8766 & M=$!; python3 tests/e2e/site.py "$SITE" 8770 & S=$!
 trap 'kill $M $S 2>/dev/null; rm -rf "$SITE"' EXIT
 sleep 1; NO_PROXY=127.0.0.1,localhost python3 tests/e2e/test_offline.py
+NO_PROXY=127.0.0.1,localhost python3 tests/e2e/test_update.py "$SITE"
