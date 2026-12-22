@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=123">
+    <link rel="stylesheet" href="css/style.css?v=125">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -110,9 +110,9 @@
         details.faq summary:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
         details.faq p { margin: 0; padding: 0 1rem 1rem; color: #716A74; line-height: 1.8; }
     </style>
-    <link rel="stylesheet" href="css/v29.css?v=123">
-    <link rel="stylesheet" href="css/ui.css?v=123">
-    <link rel="stylesheet" href="css/pay.css?v=123">
+    <link rel="stylesheet" href="css/v29.css?v=125">
+    <link rel="stylesheet" href="css/ui.css?v=125">
+    <link rel="stylesheet" href="css/pay.css?v=125">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -186,16 +186,16 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=123"></script>
+    <script type="module" src="js/config.js?v=125"></script>
     <script type="module">
-        import { Auth } from './js/auth.js?v=123';
-        import { renderSidebar, renderTopHeader, getSubscriptionCached } from './js/sidebar.js?v=123';
+        import { Auth } from './js/auth.js?v=125';
+        import { renderSidebar, renderTopHeader, getSubscriptionCached } from './js/sidebar.js?v=125';
         const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-        import { icon } from './js/icons.js?v=123';
-        import { CONFIG } from './js/config.js?v=123';
-        import { offerActive, offerDaysLeft, offerUntilLabel, offerTitle, annualAvailable, priceFor, planById, money, subscribeMessage, waUrl, currentUserInfo } from './js/pricing.js?v=123';
-        import { payInAppReady, openPaySheet, loadMyRequests, renderPayStatus, hasPending } from './js/pay-manual.js?v=123';
-        import { renderSubHero } from './js/sub-hero.js?v=123';
+        import { icon } from './js/icons.js?v=125';
+        import { CONFIG } from './js/config.js?v=125';
+        import { offerActive, offerDaysLeft, offerUntilLabel, offerTitle, annualAvailable, priceFor, planById, money, subscribeMessage, waUrl, currentUserInfo } from './js/pricing.js?v=125';
+        import { payInAppReady, openPaySheet, loadMyRequests, renderPayStatus, hasPending } from './js/pay-manual.js?v=125';
+        import { renderSubHero } from './js/sub-hero.js?v=125';
         const payReady = payInAppReady();
 
         renderSidebar('settings');
@@ -399,7 +399,7 @@
             try {
                 const [sub, academy] = await Promise.all([
                     getSubscriptionCached(),
-                    import('./js/academy-nav.js?v=123').then(({ readAcademy }) => { const c = readAcademy(); return (c && c.m && c.m.academy) || null; }).catch(() => null)
+                    import('./js/academy-nav.js?v=125').then(({ readAcademy }) => { const c = readAcademy(); return (c && c.m && c.m.academy) || null; }).catch(() => null)
                 ]);
                 applyPhase(renderSubHero(document.getElementById('sub-hero'), { sub, academy, onPay: startPay, onShowPlans: () => setPlansOpen(true, true) }));
             } catch (error) {
@@ -407,6 +407,6 @@
             }
         });
     </script>
-    <script src="js/pwa-install.js?v=123" defer></script>
+    <script src="js/pwa-install.js?v=125" defer></script>
 </body>
 </html>

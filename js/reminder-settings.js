@@ -4,10 +4,10 @@
  *  - mountReminderSetupCard: كارت في الرئيسية بيسأل المدرس مرة واحدة (3 أسئلة سريعة)
  *  - playReminderSound: جرس التذكير لما البرنامج يكون مفتوح (من alert-sound.js)
  */
-import { api } from './api.js?v=123';
-import { ErrorHandler } from './utils.js?v=123';
-import { icon } from './icons.js?v=123';
-import { playReminderSound } from './alert-sound.js?v=123';
+import { api } from './api.js?v=125';
+import { ErrorHandler } from './utils.js?v=125';
+import { icon } from './icons.js?v=125';
+import { playReminderSound } from './alert-sound.js?v=125';
 
 export const BEFORE_OPTIONS = [
     { value: null, label: 'لأ' },
@@ -116,8 +116,8 @@ export function mountReminderControls(root, settings) {
                         ? 'التنبيه ماوصلش: الجهاز ده مش متسجل لاستقبال الإشعارات. بنصلّحه دلوقتي...'
                         : 'خدمة الإشعارات رفضت الإرسال دلوقتي. جرّب كمان شوية.', 7000);
                     if (push.status === 'not_subscribed') {
-                        const ph = await import('./push-health.js?v=123');
-                        const { requestPermission } = await import('./notifications.js?v=123');
+                        const ph = await import('./push-health.js?v=125');
+                        const { requestPermission } = await import('./notifications.js?v=125');
                         const h = await ph.checkPushHealth({ waitSdkMs: 8000 });
                         const after = await ph.fixNow(h.state === 'subscribed' ? { ...h, state: 'not-subscribed' } : h, requestPermission);
                         if (after.state === 'subscribed') ErrorHandler.showSuccess('اتصلّحت ✓ جرّب التنبيه تاني.', 6000);

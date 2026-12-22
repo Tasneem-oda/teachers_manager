@@ -1,22 +1,22 @@
 /**
  * sidebar.js - السايدبار الموحّد لكل صفحات البرنامج (مطابق للثيم الجديد)
  */
-import { Auth } from './auth.js?v=123';
-import { icon } from './icons.js?v=123';
-import { initPushNotifications, unlinkOnSignOut } from './notifications.js?v=123';
-import { CONFIG } from './config.js?v=123';
-import { openSuggestionModal } from './suggestions.js?v=123';
-import { mountFloatingLesson } from './live-lesson.js?v=123';
-import { initTracking } from './track.js?v=123';
-import { askChoice, Formatters } from './utils.js?v=123';
-import { applyAiGate, ensureLessonFlag } from './guide.js?v=123';
-import { installPlanUi } from './plan.js?v=123';
+import { Auth } from './auth.js?v=125';
+import { icon } from './icons.js?v=125';
+import { initPushNotifications, unlinkOnSignOut } from './notifications.js?v=125';
+import { CONFIG } from './config.js?v=125';
+import { openSuggestionModal } from './suggestions.js?v=125';
+import { mountFloatingLesson } from './live-lesson.js?v=125';
+import { initTracking } from './track.js?v=125';
+import { askChoice, Formatters } from './utils.js?v=125';
+import { applyAiGate, ensureLessonFlag } from './guide.js?v=125';
+import { installPlanUi } from './plan.js?v=125';
 // v47: المواد (المحتوى بيظهر حسب مواد المدرس) + مزامنة التفضيلات من الخادم
-import { isQuranTeacher, applySubjectClasses } from './subjects.js?v=123';
-import { getPrefs } from './prefs.js?v=123';
-import { priceFor, subscribeMessage, waUrl, currentUserInfo, annualAvailable } from './pricing.js?v=123';
+import { isQuranTeacher, applySubjectClasses } from './subjects.js?v=125';
+import { getPrefs } from './prefs.js?v=125';
+import { priceFor, subscribeMessage, waUrl, currentUserInfo, annualAvailable } from './pricing.js?v=125';
 // v99: الأكاديميات (رابط الأكاديمية + اسمها للمدرس اللي تبعها) — المدرس الفردي مابيتغيّرلوش حاجة
-import { initAcademyNav, academyMoreItem } from './academy-nav.js?v=123';
+import { initAcademyNav, academyMoreItem } from './academy-nav.js?v=125';
 
 const NAV_ITEMS = [
     { key: 'dashboard', href: 'dashboard.html', icon: 'home', label: 'الرئيسية' },
@@ -55,7 +55,7 @@ let subFetchPromise = null;
 function fetchSubscriptionNow() {
     if (subFetchPromise) return subFetchPromise;
     subFetchPromise = (async () => {
-        const { api } = await import('./api.js?v=123');
+        const { api } = await import('./api.js?v=125');
         const data = await api.checkSubscription();
         try {
             sessionStorage.setItem(SUB_CACHE_KEY, JSON.stringify({ ts: Date.now(), data }));
@@ -187,9 +187,9 @@ export function renderSidebar(activeKey) {
     } catch (e) { /* تجاهل */ }
     whenActive(() => { try { initTracking(); } catch (e) { /* التتبع إضافي: لو فشل الصفحة تكمّل عادي */ } });
     // v92: «مساعد تيتشرز مانجر» — زرار عائم في كل صفحات البرنامج (حتى جوه الحصة)
-    whenActive(() => { if (CONFIG.COPILOT && CONFIG.COPILOT.ENABLED === false) return; setTimeout(() => import('./copilot.js?v=123').then((m) => m.mountCopilot()).catch(() => { /* إضافي */ }), 900); });
+    whenActive(() => { if (CONFIG.COPILOT && CONFIG.COPILOT.ENABLED === false) return; setTimeout(() => import('./copilot.js?v=125').then((m) => m.mountCopilot()).catch(() => { /* إضافي */ }), 900); });
     // v35: فيديوهات الشرح للصفحة دي (زرار صغير "▶ شرح" لو فيه فيديو مكانه هنا)
-    whenActive(() => { if (CONFIG.TUTORIALS && CONFIG.TUTORIALS.ENABLED === false) return; setTimeout(() => import('./tutorials.js?v=123').then((m) => m.initTutorials(pageKey())).catch(() => { /* إضافي */ }), 1800); });
+    whenActive(() => { if (CONFIG.TUTORIALS && CONFIG.TUTORIALS.ENABLED === false) return; setTimeout(() => import('./tutorials.js?v=125').then((m) => m.initTutorials(pageKey())).catch(() => { /* إضافي */ }), 1800); });
     installNavGuard();
     const root = document.getElementById('sidebar-root');
     if (!root) return;
@@ -266,11 +266,11 @@ export function renderSidebar(activeKey) {
     });
     document.getElementById('sidebar-contact').addEventListener('click', (e) => {
         e.preventDefault();
-        import('./hub.js?v=123').then((m) => m.openContact()).catch(() => { window.open(`https://wa.me/${CONFIG.SUPPORT_WHATSAPP}`, '_blank', 'noopener'); });
+        import('./hub.js?v=125').then((m) => m.openContact()).catch(() => { window.open(`https://wa.me/${CONFIG.SUPPORT_WHATSAPP}`, '_blank', 'noopener'); });
     });
     // v33: إشعاراتك من المونيتور + الرسايل التلقائية (بعد ما الصفحة تخلص تحميل، من غير ما تأخرها)
     whenActive(() => { try {
-        const startHub = () => import('./hub.js?v=123').then((m) => m.initHub()).catch(() => { /* تجاهل */ });
+        const startHub = () => import('./hub.js?v=125').then((m) => m.initHub()).catch(() => { /* تجاهل */ });
         if ('requestIdleCallback' in window) requestIdleCallback(() => setTimeout(startHub, 600), { timeout: 3000 });
         else setTimeout(startHub, 1500);
     } catch (e) { /* تجاهل */ } });
@@ -311,7 +311,7 @@ export function openMoreSheet(activeKey = '') {
     const installed = (window.tmInstall && window.tmInstall.isInstalled) ? window.tmInstall.isInstalled() : appInstalled();
     const items = [
         { k: 'books', href: 'books.html', ic: 'bookOpen', t: 'مكتبتي' },
-        { k: 'help', ic: 'play', t: 'الشرح', act: () => import('./tutorials.js?v=123').then((m) => m.openPageTutorials(pageKey())).catch(() => { window.location.href = 'learn.html'; }) },
+        { k: 'help', ic: 'play', t: 'الشرح', act: () => import('./tutorials.js?v=125').then((m) => m.openPageTutorials(pageKey())).catch(() => { window.location.href = 'learn.html'; }) },
         { k: 'games', href: 'games.html', ic: 'gamepad', t: 'ألعاب الحصة' },
         { k: 'settings', href: 'settings.html', ic: 'gear', t: 'الإعدادات' },
         (() => { try { return academyMoreItem(); } catch (e) { return null; } })(),
@@ -319,11 +319,11 @@ export function openMoreSheet(activeKey = '') {
         isQuranTeacher() ? { k: 'kids-tafsir', href: 'kids-tafsir.html', ic: 'star', t: 'تفسير للأطفال' } : null,
         { k: 'learn', href: 'learn.html', ic: 'play', t: 'الشروحات' },
         { k: 'whats-new', href: 'whats-new.html', ic: 'sparkles', t: 'اللي جديد' },
-        { k: 'income', ic: 'creditCard', t: 'فلوس الشهر', act: () => import('./income.js?v=123').then((m) => m.openIncomeModal(new Date().getDate() <= 5 ? -1 : 0)) },
+        { k: 'income', ic: 'creditCard', t: 'فلوس الشهر', act: () => import('./income.js?v=125').then((m) => m.openIncomeModal(new Date().getDate() <= 5 ? -1 : 0)) },
         { k: 'subscription', href: 'subscription.html', ic: 'crown', t: 'الاشتراك' },
         installed ? null : { k: 'install', ic: 'download', t: 'ثبّت التطبيق', act: () => openInstall() },
         { k: 'suggest', ic: 'lightbulb', t: 'عندك اقتراح؟', act: () => openSuggestionModal() },
-        { k: 'contact', ic: 'headset', t: 'تواصل مع المطوّر', act: () => import('./hub.js?v=123').then((m) => m.openContact()).catch(() => { window.open(`https://wa.me/${CONFIG.SUPPORT_WHATSAPP}`, '_blank', 'noopener'); }) },
+        { k: 'contact', ic: 'headset', t: 'تواصل مع المطوّر', act: () => import('./hub.js?v=125').then((m) => m.openContact()).catch(() => { window.open(`https://wa.me/${CONFIG.SUPPORT_WHATSAPP}`, '_blank', 'noopener'); }) },
         { k: 'logout', ic: 'logout', t: 'تسجيل الخروج', act: signOutFlow, danger: true }
     ].filter(Boolean);
     const here = pageKey();
@@ -589,13 +589,13 @@ async function renderRenewBanner(root, sub, state) {
     const end = Date.parse(trial ? sub.trial_ends_at : sub.paid_until);
     if (Number.isNaN(end)) return false;
     try {
-        const { readAcademy } = await import('./academy-nav.js?v=123');
+        const { readAcademy } = await import('./academy-nav.js?v=125');
         const c = readAcademy();
         if (c && c.m && c.m.academy) return false;
     } catch (e) { /* نكمّل */ }
     let pendingReq = false;
     try {
-        const pm = await import('./pay-manual.js?v=123');
+        const pm = await import('./pay-manual.js?v=125');
         const reqs = await Promise.race([pm.loadMyRequests(), new Promise((r) => setTimeout(() => r(null), 6000))]);
         pendingReq = Array.isArray(reqs) && reqs.some((x) => x.status === 'pending');
     } catch (e) { /* نكمّل من غير */ }
@@ -689,11 +689,11 @@ export function renderTopHeader({ title = '', subtitle = '', showSearch = false,
     // الرئيسية فيها خانة بحث كبيرة، فعلى الموبايل مش محتاجين الزرار (والترحيب ياخد مساحته)
     if (document.getElementById('dash-search')) document.getElementById('header-search').classList.add('hs-has-box');
     document.getElementById('header-search').addEventListener('click', () => {
-        import('./feature-search.js?v=123').then((m) => m.openSearch()).catch(() => { /* تجاهل */ });
+        import('./feature-search.js?v=125').then((m) => m.openSearch()).catch(() => { /* تجاهل */ });
     });
-    import('./feature-search.js?v=123').then((m) => m.installSearchKeys()).catch(() => { /* تجاهل */ });
+    import('./feature-search.js?v=125').then((m) => m.installSearchKeys()).catch(() => { /* تجاهل */ });
     document.getElementById('header-contact').addEventListener('click', () => {
-        import('./hub.js?v=123').then((m) => m.openContact()).catch(() => { window.open(`https://wa.me/${CONFIG.SUPPORT_WHATSAPP}`, '_blank', 'noopener'); });
+        import('./hub.js?v=125').then((m) => m.openContact()).catch(() => { window.open(`https://wa.me/${CONFIG.SUPPORT_WHATSAPP}`, '_blank', 'noopener'); });
     });
 
     if (showSearch) {
@@ -716,17 +716,17 @@ export function renderTopHeader({ title = '', subtitle = '', showSearch = false,
 function idle(fn, t) { if ('requestIdleCallback' in window) requestIdleCallback(() => fn(), { timeout: t }); else setTimeout(fn, Math.min(t, 1500)); }
 function startBackground() {
     // v119: جرس التذكير لازم يتفتح مع أول لمسة في الصفحة (المتصفح بيمنع الصوت قبلها)
-    import('./alert-sound.js?v=123').then((m) => m.armAlertSound()).catch(() => { /* تجاهل */ });
-    import('./net-status.js?v=123').then((m) => m.initNetStatus()).catch(() => { /* تجاهل */ });
+    import('./alert-sound.js?v=125').then((m) => m.armAlertSound()).catch(() => { /* تجاهل */ });
+    import('./net-status.js?v=125').then((m) => m.initNetStatus()).catch(() => { /* تجاهل */ });
     idle(() => {
     // v29.7: الوقت الصح من السيرفر (لو ساعة الجهاز غلط التذكيرات وتاريخ الحصص بيمشوا على الوقت الحقيقي)
-    import('./server-time.js?v=123').then((m) => m.initServerTime()).catch(() => { /* تجاهل */ });
+    import('./server-time.js?v=125').then((m) => m.initServerTime()).catch(() => { /* تجاهل */ });
     // v54.3: توقيت المدرس (لو برة مصر) ← الجهاز + السيرفر (التذكيرات وصفحة الطالب بتمشي عليه)
-    import('./teacher-tz.js?v=123').then((m) => m.syncTeacherTz()).catch(() => { /* تجاهل */ });
+    import('./teacher-tz.js?v=125').then((m) => m.syncTeacherTz()).catch(() => { /* تجاهل */ });
     // v30: مزامنة لحظية بين أجهزة نفس المدرس (حصة اتسجلت على اللابتوب ← الموبايل يتحدّث فورًا)
     }, 1500);
-    idle(() => import('./realtime-sync.js?v=123').then((m) => m.initRealtimeSync()).catch(() => { /* تجاهل */ }), 2500);
-    const startReminders = () => import('./local-reminders.js?v=123').then((m) => m.initLocalReminders()).catch(() => { /* تجاهل */ });
+    idle(() => import('./realtime-sync.js?v=125').then((m) => m.initRealtimeSync()).catch(() => { /* تجاهل */ }), 2500);
+    const startReminders = () => import('./local-reminders.js?v=125').then((m) => m.initLocalReminders()).catch(() => { /* تجاهل */ });
     idle(startReminders, 3500);
 
     // تفعيل إشعارات Push (تذكير الحصص اليومي) - مرة واحدة بعد رسم الهيدر
@@ -742,7 +742,7 @@ async function loadHeaderProfile() {
         const profile = Auth.cachedProfile(session.user && session.user.id) || await Auth.bootstrapSession();
         // v28: الحساب مجدول للحذف؟ نعرض "رجّع حسابي" قبل أي حاجة
         if (profile && profile.deletion_scheduled_for) {
-            try { const m = await import('./account-delete.js?v=123'); m.showDeletionScheduledGate(profile); } catch (e) { /* تجاهل */ }
+            try { const m = await import('./account-delete.js?v=125'); m.showDeletionScheduledGate(profile); } catch (e) { /* تجاهل */ }
         }
         const nameEl = document.getElementById('header-user-name');
         const avatarEl = document.getElementById('header-avatar-fallback');

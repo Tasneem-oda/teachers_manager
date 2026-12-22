@@ -59,7 +59,7 @@ try {
 // v30: رقم النسخة (لازم يساوي ?v= في الصفحات). لما يتغيّر:
 //  - كاش الصفحات بيتمسح (أول فتحة بعد التحديث بتجيب الصفحات الجديدة من النت)
 //  - ملفات النسخ القديمة جدًا بتتمسح من الجهاز (بنسيب النسخة اللي قبلها بس للتبديل الآمن)
-const APP_VERSION = 123;
+const APP_VERSION = 125;
 const STATIC_CACHE = 'tm-static-v1';
 const PAGE_CACHE = 'tm-pages-v' + APP_VERSION;
 // v53: المصحف كله + التفسير (js/quran-offline-worker.js) — كاش دايم مابيتمسحش مع التحديثات ولا بيتقصّ
@@ -238,11 +238,87 @@ self.addEventListener('message', (event) => {
                 const key = pageKey(url);
                 if (await cache.match(key)) continue;
                 const res = await plain(await fetch(url.href, { credentials: 'same-origin' }));
-                if (res.ok && res.type !== 'opaque') await cache.put(key, res);
+                if (res.ok && res.type !== 'opaque') {
+                    // v124: ملفات الصفحة نفسها (js/css بنفس النسخة) عشان تتفتح من غير نت حتى لو المدرس عمره ما فتحها
+                    let html = '';
+                    try { html = await res.clone().text(); } catch (e) { html = ''; }
+                    await cache.put(key, res);
+                    const files = [...new Set([...html.matchAll(/(?:src|href)="\/?((?:js|css)\/[^"?#]+\?v=\d+)"/g)].map((m) => m[1]))].slice(0, 40);
+                    for (const f of files) { try { await staticFirst(new Request(new URL(f, self.location.origin).href)); } catch (e) { /* تجاهل */ } }
+                }
             } catch (e) { /* تجاهل */ }
         }
     })());
 });
+
+// ============================================================ v124: إرسال الطابور في الخلفية (Background Sync)
+// الصفحة (js/api.js) بتحفظ نسخة من طابور «هيتبعت لما النت يرجع» + آخر توكن صالح في IndexedDB (js/offline-store.js).
+// أول ما النت يرجع المتصفح بيصحّي الملف ده حتى لو البرنامج مقفول، فيبعت الطابور.
+//  - لو فيه صفحة مفتوحة قدام المدرس: هي اللي تبعت (معاها توكن متجدد ورسايل للمدرس)
+//  - التوكن عمره مابيتجدد هنا (التجديد من الصفحة بس، عشان تسجيل الدخول مايبوظش): لو خلص بنستنى البرنامج يتفتح
+//  - أي رفض من السيرفر (مش نت) بيفضل في الطابور والصفحة تعرض السبب للمدرس
+//  - آمن من التكرار: الخادم بيعرف نفس الطلب من client_request_id
+const TM_DB = 'tm-offline';   // نفس الاسم والجداول في js/offline-store.js
+function tmDb() {
+    return new Promise((resolve) => {
+        try {
+            const r = indexedDB.open(TM_DB, 1);
+            r.onupgradeneeded = () => { const d = r.result; ['data', 'outbox', 'meta'].forEach((n) => { if (!d.objectStoreNames.contains(n)) d.createObjectStore(n); }); };
+            r.onsuccess = () => resolve(r.result);
+            r.onerror = () => resolve(null);
+            r.onblocked = () => resolve(null);
+        } catch (e) { resolve(null); }
+    });
+}
+async function tmIdb(store, mode, fn) {
+    const d = await tmDb();
+    if (!d) return undefined;
+    return new Promise((resolve) => {
+        try {
+            const t = d.transaction(store, mode);
+            let out;
+            const q = fn(t.objectStore(store));
+            if (q) q.onsuccess = () => { out = q.result; };
+            t.oncomplete = () => { d.close(); resolve(out); };
+            t.onerror = t.onabort = () => { d.close(); resolve(undefined); };
+        } catch (e) { resolve(undefined); }
+    });
+}
+let tmFlushing = null;
+async function tmFlushOutbox() {
+    if (tmFlushing) return tmFlushing;
+    tmFlushing = (async () => {
+        const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+        if (wins.some((w) => w.visibilityState === 'visible')) { wins.forEach((w) => { try { w.postMessage({ type: 'tm:outbox-flush' }); } catch (e) { /* تجاهل */ } }); return; }
+        const list = (await tmIdb('outbox', 'readonly', (s) => s.get('list'))) || [];
+        if (!list.length) return;
+        const auth = await tmIdb('meta', 'readonly', (s) => s.get('auth'));
+        if (!auth || !auth.token || !auth.base || (auth.exp && auth.exp * 1000 < Date.now() + 30000)) return;
+        const sent = (await tmIdb('meta', 'readonly', (s) => s.get('sw_sent'))) || [];
+        let netFail = false;
+        let now = 0;
+        for (const it of list) {
+            if (sent.includes(it.id) || (it.uid && auth.uid && it.uid !== auth.uid)) continue;
+            try {
+                const r = await fetch(auth.base + it.endpoint, { method: it.method || 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + auth.token }, body: JSON.stringify(it.body) });
+                let j = null;
+                try { j = await r.clone().json(); } catch (e) { j = null; }
+                if (r.ok && !(j && j.success === false)) { sent.push(it.id); now += 1; continue; }
+                if (r.status === 401) break;   // التوكن خلص: الصفحة هتبعت لما تتفتح
+            } catch (e) { netFail = true; break; }
+        }
+        await tmIdb('meta', 'readwrite', (s) => s.put(sent.slice(-300), 'sw_sent'));
+        await tmIdb('outbox', 'readwrite', (s) => s.put(list.filter((x) => !sent.includes(x.id)), 'list'));
+        wins.forEach((w) => { try { w.postMessage({ type: 'tm:outbox-sw-sent', count: now }); } catch (e) { /* تجاهل */ } });
+        if (now && self.Notification && Notification.permission === 'granted') {
+            try { await self.registration.showNotification('رجع النت واتحفظ ✓', { body: now === 1 ? 'اتبعت اللي كان مستني يتحفظ' : `اتبعت ${now} حاجات كانت مستنية تتحفظ`, tag: 'tm-outbox', data: { tmLocal: true, url: 'dashboard.html' } }); } catch (e) { /* تجاهل */ }
+        }
+        if (netFail) throw new Error('tm-outbox: لسه مفيش نت');   // المتصفح بيعيد المحاولة لوحده بعدين
+    })();
+    try { return await tmFlushing; } finally { tmFlushing = null; }
+}
+self.addEventListener('sync', (event) => { if (event.tag === 'tm-outbox') event.waitUntil(tmFlushOutbox()); });
+self.addEventListener('periodicsync', (event) => { if (event.tag === 'tm-outbox-periodic') event.waitUntil(tmFlushOutbox().catch(() => { /* المرة الجاية */ })); });
 
 // v29.5: الضغط على تذكير طلّعه البرنامج نفسه وهو من غير نت (js/local-reminders.js)
 self.addEventListener('notificationclick', (event) => {
