@@ -3,12 +3,12 @@
  * جميع الاتصالات بالخادم تمر من هنا
  */
 
-import { CONFIG } from './config.js?v=124';
-import { notePlanError, APIUtils, Storage } from './utils.js?v=124';
-import { getFreshSession } from './session.js?v=124';
-import { Resume, affectedBySleep, waitAfterResume } from './resume.js?v=124';
-import { currentSyncVersion, syncTrusted } from './realtime-sync.js?v=124';
-import { OfflineStore, localDay, requestPersistentStorage } from './offline-store.js?v=124';
+import { CONFIG } from './config.js?v=125';
+import { notePlanError, APIUtils, Storage } from './utils.js?v=125';
+import { getFreshSession } from './session.js?v=125';
+import { Resume, affectedBySleep, waitAfterResume } from './resume.js?v=125';
+import { currentSyncVersion, syncTrusted } from './realtime-sync.js?v=125';
+import { OfflineStore, localDay, requestPersistentStorage } from './offline-store.js?v=125';
 
 /**
  * دالة أساسية لكل الطلبات
@@ -49,7 +49,7 @@ async function apiCall(endpoint, method = 'GET', body = null, options = {}) {
         try { return await p; } finally { inflight.delete(readKey); }
     }
     const data = await apiCallNow(endpoint, method, body, options);
-    if (String(method).toUpperCase() !== 'GET' && !readKey && !isQuiet(body)) ReadCache.clear();
+    if (String(method).toUpperCase() !== 'GET' && !readKey && !isQuiet(body)) { ReadCache.clear(); swrMarkDirty(); }
     return data;
 }
 
@@ -59,8 +59,20 @@ const SWR_PATHS = /^\/(get-dashboard|get-students|get-student|student-overview|s
 // بيانات «النهارده»: النسخة المحفوظة من يوم تاني مابتتعرضش طول ما النت شغال (من غير نت بتتعرض عادي)
 const SWR_TODAY = /^\/(get-dashboard|get-today-lessons|billing-due|get-personal-events|student-billing|group-billing|app-hub)$/;
 const currentUid = () => { try { const p = JSON.parse(localStorage.getItem('user_profile') || 'null'); return (p && p.id) || ''; } catch (e) { return ''; } };
+// الصفحات اللي بتعيد الرسم لوحدها لما الجديد يوصل (onAppResume في js/auto-refresh.js) — باقي الصفحات: السيرفر الأول، والنسخة المحفوظة من غير نت بس
+const SWR_PAGES = /^\/(dashboard|students|student|schedule|groups|group)?(\.html)?$/;
+const swrPageOk = () => { try { return window.__tmSWRPage === true || (window.__tmSWRPage !== false && SWR_PAGES.test(location.pathname)); } catch (e) { return false; } };
+// آخر حفظ من الجهاز ده / تغيير من تابة أو جهاز تاني: أي نسخة محفوظة قبلها مابتتعرضش والنت شغال
+const DIRTY_KEY = 'tm_swr_dirty_v1';
+const swrDirtyAt = () => { try { return Number(localStorage.getItem(DIRTY_KEY) || 0); } catch (e) { return 0; } };
+function swrMarkDirty() { try { localStorage.setItem(DIRTY_KEY, String(Date.now())); } catch (e) { /* تجاهل */ } }
 function swrUsable(readKey, e) {
-    if (SWR_TODAY.test(readKey.split(/[?#]/)[0]) && e.day !== localDay() && navigator.onLine !== false) return false;
+    if (navigator.onLine === false) return true;                     // من غير نت: أي نسخة أحسن من شاشة فاضية
+    if (!swrPageOk()) return false;
+    if (e.at <= swrDirtyAt()) return false;                           // اتحفظ/اتغيّر حاجة بعد النسخة دي
+    const cur = currentSyncVersion();
+    if (cur && e.ver && e.ver !== cur && syncTrusted()) return false; // المزامنة متأكدة إن البيانات اتغيّرت
+    if (SWR_TODAY.test(readKey.split(/[?#]/)[0]) && e.day !== localDay()) return false;
     return true;
 }
 // مفيش داعي نسأل السيرفر: نفس رقم المزامنة (يعني مفيش أي تغيير في بيانات المدرس) ولسه من أقل من 10 دقايق
@@ -217,7 +229,7 @@ async function apiCallOnce(endpoint, method = 'GET', body = null, options = {}) 
         const quiet = isQuiet(body);   // v32/v33: مش تغيير بيانات
         if (method !== 'GET' && !isRead && !quiet && !/track-events|notifications|ai-chat|assistant|ask-sources|prepare-lesson|owner-/i.test(endpoint)) {
             ReadCache.clear();
-            import('./auto-refresh.js?v=124').then((m) => m.announceChange(endpoint)).catch(() => { /* تجاهل */ });
+            import('./auto-refresh.js?v=125').then((m) => m.announceChange(endpoint)).catch(() => { /* تجاهل */ });
         }
         return data;
 
@@ -347,7 +359,7 @@ export const ReadCache = (() => {
 if (typeof window !== 'undefined' && !window.__tmReadCacheWired) {
     window.__tmReadCacheWired = true;
     // تغيير من تابة/جهاز تاني، أو تحديث تلقائي: البيانات لازم تيجي من السيرفر
-    window.addEventListener('tm:cache-invalidate', () => ReadCache.clear());
+    window.addEventListener('tm:cache-invalidate', () => { ReadCache.clear(); swrMarkDirty(); });
     window.addEventListener('storage', (e) => { if (e.key === 'tm_data_changed') ReadCache.clear(); });
     // رقم المزامنة وصل لأول مرة ← نختم الكاش الحالي (اللي اتحمّل من أقل من 40 ثانية)
     window.addEventListener('tm:sync-version', (e) => {
@@ -446,7 +458,7 @@ export const Outbox = (() => {
         emit();
     };
     const emit = () => { try { window.dispatchEvent(new CustomEvent('tm:outbox', { detail: { count: read().length } })); } catch (e) { /* تجاهل */ } };
-    const toast = (msg, ok = true) => import('./utils.js?v=124').then(({ ErrorHandler }) => (ok ? ErrorHandler.showSuccess(msg) : ErrorHandler.showError(msg, 7000))).catch(() => { /* تجاهل */ });
+    const toast = (msg, ok = true) => import('./utils.js?v=125').then(({ ErrorHandler }) => (ok ? ErrorHandler.showSuccess(msg) : ErrorHandler.showError(msg, 7000))).catch(() => { /* تجاهل */ });
     return {
         list: read,
         count: () => read().length,
@@ -525,7 +537,7 @@ let billingDueCache = null;
 let conflictAsk = null;   // سؤال واحد لكل الأيام اللي بتتحفظ مع بعض
 async function askAllowConflict(message) {
     if (conflictAsk) return conflictAsk;
-    conflictAsk = import('./utils.js?v=124').then(({ askChoice }) => askChoice({
+    conflictAsk = import('./utils.js?v=125').then(({ askChoice }) => askChoice({
         title: '⚠️ الميعاد ده فيه حصة تانية',
         message: message || 'الميعاد ده بيتعارض مع حصة تانية متسجلة. لو ده مقصود احفظ الحصتين في نفس الميعاد، وهيظهروا في الجدول بعلامة تعارض.',
         choices: [{ label: 'احفظ الحصتين في نفس الميعاد', value: 'force' }],
@@ -1590,7 +1602,7 @@ export const api = {
     // download: true أو اسم ملف → الرابط بيفرض تنزيل الملف بدل فتحه في المتصفح
     async getBookFileUrl(storagePath, { expiresIn = 3600, download = false } = {}) {
         // v35: كتاب على جوجل درايف المدرس
-        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=124'); return g.driveFileUrl(storagePath, { download: false }); }
+        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=125'); return g.driveFileUrl(storagePath, { download: false }); }
         // v30: الرابط الموقّع بيتحفظ لحد ما يقرب يخلص (فتح نفس الكتاب تاني بيبقى فوري)
         const ck = `${storagePath}|${download ? String(download) : ''}`;
         const hit = signedUrlCache.get(ck);
@@ -1607,7 +1619,7 @@ export const api = {
 
     // تحميل بايتات الملف الأصلي للعرض/إعادة الفهرسة، مع تقدّم التحميل
     async fetchBookFile(storagePath, { onProgress, signal } = {}) {
-        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=124'); return g.fetchFromDrive(storagePath, { onProgress, signal }); }
+        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=125'); return g.fetchFromDrive(storagePath, { onProgress, signal }); }
         const url = await this.getBookFileUrl(storagePath, { expiresIn: 3600 });
         let res;
         try {
@@ -1649,7 +1661,7 @@ export const api = {
     },
 
     async deleteBookFile(storagePath) {
-        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=124'); return g.deleteFromDrive(storagePath); }
+        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=125'); return g.deleteFromDrive(storagePath); }
         try { await getFreshSession(); } catch (e) { /* تجاهل */ }
         try {
             await window.supabaseClient.storage.from(CONFIG.BOOKS_SETTINGS.BUCKET).remove([storagePath]);
