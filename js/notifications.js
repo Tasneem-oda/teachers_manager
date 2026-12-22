@@ -33,10 +33,10 @@
  * كل جزء بيفشل بصمت (من غير ما يكسر باقي الصفحة) لو لسه معمولش الإعداد بتاعه.
  * ============================================================================
  */
-import { CONFIG } from './config.js?v=120';
-import { Auth } from './auth.js?v=120';
-import { api } from './api.js?v=120';
-import { ErrorHandler } from './utils.js?v=120';
+import { CONFIG } from './config.js?v=123';
+import { Auth } from './auth.js?v=123';
+import { api } from './api.js?v=123';
+import { ErrorHandler } from './utils.js?v=123';
 
 const PROMPT_DISMISS_KEY = 'tm_notif_prompt_dismissed';
 const BADGE_CACHE_KEY = 'tm_notif_badge_cache_v1';
@@ -153,7 +153,7 @@ async function initAndLinkTeacher() {
             // v32: لو الاشتراك اتغيّر بعدين (اتلغى/رجع) السيرفر يعرف على طول
             if (ps && typeof ps.addEventListener === 'function') {
                 ps.addEventListener('change', () => {
-                    import('./push-health.js?v=120').then(async (m) => m.reportPushStatus(await m.checkPushHealth())).catch(() => { /* تجاهل */ });
+                    import('./push-health.js?v=123').then(async (m) => m.reportPushStatus(await m.checkPushHealth())).catch(() => { /* تجاهل */ });
                 });
             }
         } catch (e) { /* تجاهل */ }
@@ -170,7 +170,7 @@ async function initAndLinkTeacher() {
                         return;
                     }
                     if (data.tm_sound === true || data.tm_sound === 'true') {
-                        import('./alert-sound.js?v=120').then((m) => m.playReminderSound()).catch(() => { /* تجاهل */ });
+                        import('./alert-sound.js?v=123').then((m) => m.playReminderSound()).catch(() => { /* تجاهل */ });
                     }
                 } catch (e) { /* تجاهل */ }
             });
@@ -205,6 +205,7 @@ function promptKind() {
 }
 const OB_WAIT_MAX = 20;
 let obWaitTries = 0;
+let guideWaitTries = 0;   // App Patch v3
 // كارت البداية/الاحتفال اتقفل ← نعرض البانر على طول (بعد لحظة عشان كارت الإرشاد اللي بعده يلحق يتحسب)
 window.addEventListener('tm:guide-free', () => { setTimeout(showEnablePrompt, 1200); });
 function showEnablePrompt() {
@@ -220,12 +221,14 @@ function showEnablePrompt() {
     // v106: الرئيسية لسه بتحمّل خطوات البداية ← نستنى عشان مايظهروش الاتنين مع بعض
     if (document.getElementById('onboarding-root') && document.body.dataset.obReady !== '1') { setTimeout(showEnablePrompt, 3000); return; }
     // v106: رسالة إرشاد واحدة في المرة: كارت التذكير/الإرشاد ظاهر ← نستنى
-    if (document.querySelector('.rm-card, .gd-card, .tip-bubble, #tm-push-fix')) { setTimeout(showEnablePrompt, 20000); return; }
+    // App Patch v3: بيانات الإشعارات (المونيتور) بيّنت إن 73% من المدرسين النشطين عمرهم ما وافقوا على الإذن، والبانر كان بيستنى
+    // من غير حد ورا كروت الإرشاد/التذكير اللي ممكن تفضل ظاهرة الجلسة كلها ← بنستنى 3 مرات بس (دقيقة) وبعدين يظهر
+    if (document.querySelector('#tm-push-fix') || (document.querySelector('.rm-card, .gd-card, .tip-bubble') && guideWaitTries < 3)) { guideWaitTries += 1; setTimeout(showEnablePrompt, 20000); return; }
 
     try {
         // v106: «بعدين» بيتحفظ على الجهاز (مش التاب بس) ويرجع بعد 7 أيام — الجرس فيه قسم التنبيهات طول الوقت
         const later = Number(localStorage.getItem(PROMPT_DISMISS_KEY) || 0);
-        if (later && Date.now() - later < 7 * 86400000) return;
+        if (later && Date.now() - later < 2 * 86400000) return;   // App Patch v3: «بعدين» بيرجع بعد يومين (كان 7)
     } catch (e) { /* تجاهل */ }
     // رسالة إرشاد واحدة بس في المرة: لو فيه نافذة أو كارت خطوة ظاهر نستنى شوية
     if (document.querySelector('.modal.active, .tm-confirm, .onb-welcome, #tm-welcome, .tm-sheet')) { setTimeout(showEnablePrompt, 8000); return; }
@@ -469,7 +472,7 @@ async function afterEnableCheck() {
     if (enableCheckBusy) return;
     enableCheckBusy = true;
     try {
-        const m = await import('./push-health.js?v=120');
+        const m = await import('./push-health.js?v=123');
         let h = await m.checkPushHealth({ waitSdkMs: 8000 });
         for (let i = 0; i < 6 && h.state === 'not-subscribed'; i++) {
             await new Promise((r) => setTimeout(r, 1000));
@@ -1100,7 +1103,7 @@ export async function initPushNotifications() {
         // ومكتبة OneSignal التقيلة مابتتحمّلش غير في الرئيسية/الإعدادات أو لما يدوس «فعّل»
         // v92: متصفح جوه فيسبوك/ماسنجر (مفيش إشعارات): شريط «افتح في Chrome/Safari» من غير ما نحمّل OneSignal
         if (perm === 'unsupported') {
-            import('./push-health.js?v=120').then((m) => (m.devicePlatform().inApp ? m.runPushHealth({ requestPermission }) : null)).catch(() => { /* تجاهل */ });
+            import('./push-health.js?v=123').then((m) => (m.devicePlatform().inApp ? m.runPushHealth({ requestPermission }) : null)).catch(() => { /* تجاهل */ });
             return;
         }
         if (perm === 'denied') return;
@@ -1114,7 +1117,7 @@ export async function initPushNotifications() {
         // v114: «متزامن» بيتسجّل بس لو الفحص لقى الجهاز متسجّل (قبل كده كان بيتسجّل قبل الفحص، فالجهاز اللي
         // اشتراكه واقع كان بيتساب 6 ساعات من غير ما نحاول نصلّحه)
         setTimeout(() => {
-            import('./push-health.js?v=120').then((m) => m.runPushHealth({ requestPermission })).then((h) => {
+            import('./push-health.js?v=123').then((m) => m.runPushHealth({ requestPermission })).then((h) => {
                 if (perm === 'granted' && h && !['not-subscribed', 'unlinked', 'sw-broken'].includes(h.state)) markPushSynced(teacherId);
             }).catch(() => { /* تجاهل */ });
         }, 5000);

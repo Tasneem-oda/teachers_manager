@@ -1,0 +1,67 @@
+# فرع البرنامج — CI (فحص قبل الدمج). مابيعملش نشر: Cloudflare Workers Builds هو اللي بينشر (test = معاينة، main = إنتاج).
+# لازم يعدّي قبل أي دمج على main (بتتفعّل من Branch protection — شوف ops/READINESS.md).
+name: app-ci
+on:
+  pull_request:
+    branches: [test, main]
+  push:
+    branches: [test, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: app-ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  secrets:
+    name: فحص الأسرار
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: الملفات الحالية + الـ commits الجديدة
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ -n "$BASE" ] && [ "$BASE" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$BASE" 2>/dev/null; then
+            node scripts/ci/scan-secrets.mjs --range "$BASE..$HEAD"
+          else
+            node scripts/ci/scan-secrets.mjs
+          fi
+  checks:
+    name: الصياغة والنسخة و SEO والعزل
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/ci/check-app.mjs
+  deps:
+    name: الاعتماديات (CDN + npm audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/ci/deps-audit.mjs
+  docs:
+    name: التوثيق (عقد النظام الحي)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: ARCHITECTURE.md / ADR / العقد المشترك
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BASE" 2>/dev/null; then BASE=HEAD~1; fi
+          node scripts/ci/check-docs.mjs --base "$BASE"

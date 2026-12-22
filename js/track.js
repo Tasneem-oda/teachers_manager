@@ -15,9 +15,9 @@
  *   وأي event بيتعمله push في dataLayer في أي مكان في البرنامج.
  */
 
-import { CONFIG } from './config.js?v=120';
-import { APIUtils } from './utils.js?v=120';
-import { getFreshSession } from './session.js?v=120';
+import { CONFIG } from './config.js?v=123';
+import { APIUtils } from './utils.js?v=123';
+import { getFreshSession } from './session.js?v=123';
 
 const QUEUE_KEY = 'tm_track_queue_v1';
 const SESSION_KEY = 'tm_track_session';
@@ -263,6 +263,7 @@ export function initTracking() {
     trackErrors();
     trackPageTime();
     window.__tmTrackApi = trackApi;
+    window.__tmTrackEvent = (name, props) => track(name, props, { gtm: false });   // App Patch v1: أحداث من ملفات مش بتستورد track.js (Outbox)
     let isNew = false;
     try { isNew = sessionStorage.getItem(SESSION_KEY + '_new') === '1'; sessionStorage.removeItem(SESSION_KEY + '_new'); } catch (e) { /* تجاهل */ }
     if (isNew) {

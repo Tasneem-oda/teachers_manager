@@ -14,3 +14,13 @@ tests
 # v53.1: كود الـ Worker نفسه (رابط صفحة الطالب)
 worker.js
 _redirects
+# DevOps (قسم 1): ملفات التشغيل والـ CI مش جزء من الموقع ومش لازم تتنشر على الرابط
+.github
+scripts
+ops
+.env.example
+.dev.vars
+.dev.vars.*
+.wrangler
+_config.yml
+docs

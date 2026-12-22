@@ -1,0 +1,15 @@
+# GitHub Pages (Jekyll) — الإنتاج teachers-manager.online بيتنشر من main عن طريق GitHub Pages.
+# DevOps: الملفات دي مش جزء من الموقع: مايتنشروش على الرابط ولا يتأرشفوا في جوجل.
+# (.assetsignore بيعمل نفس الحاجة لمعاينة Cloudflare Workers على فرع test)
+# ⚠️ أي فولدر تشغيل جديد لازم يتضاف هنا وفي .assetsignore (الـ CI بيتأكد).
+exclude:
+  - scripts
+  - ops
+  - worker.js
+  - wrangler.jsonc
+  - tests
+  - docs
+  - ARCHITECTURE.md
+  - AGENTS.md
+  - CLAUDE.md
+  - node_modules
