@@ -54,6 +54,8 @@
 | الأكاديمية | `/academy` |
 | عامة (token مش JWT) | `/student-public` `/student-portal` `/student-test-answer` `/game-public` |
 
+> **إشعارات الموبايل (داخلي في n8n، البرنامج مابيكلموش):** كل workflows الإشعارات (الصبح، قبل الحصة، 9 بالليل، الحصة خلصت/الدفع، اختبار الشهر، التجديد، owner-nudges، step-nudges، تذكير الطلاب) بتبعت لـ `http://n8n:5678/webhook/tm-push-send` (workflow `jfMJjEibDhL9ejHy`، محمي بمفتاح OneSignal) اللي بيجيب اشتراكات المدرس الشغالة ويبعت لها بالـ subscription id. ممنوع الرجوع لـ `include_aliases` مباشرة — [ADR-003](docs/ADR/003-push-delivery.md).
+
 ## 5) قاعدة البيانات (اللي البرنامج معتمد عليه)
 | العنصر | ملاحظة |
 |---|---|
