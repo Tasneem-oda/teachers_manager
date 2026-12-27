@@ -7,11 +7,12 @@
  * الحماية من الغش (في قاعدة البيانات، مش هنا بس): السعر بيتحسب في السيرفر، نفس الصورة أو نفس رقم العملية
  * مايتقبلوش مرتين، طلب واحد بيتراجع في نفس الوقت، 5 طلبات في اليوم بالكتير، والصور في مكان خاص مايشوفهوش غير صاحبها والإدارة.
  */
-import { CONFIG } from './config.js?v=125';
-import { api, uploadResilient } from './api.js?v=125';
-import { icon } from './icons.js?v=125';
-import { toLatinDigits } from './utils.js?v=125';
-import { priceFor, planById, money, waUrl, currentUserInfo, offerTitle } from './pricing.js?v=125';
+import { CONFIG } from './config.js?v=126';
+import { api, uploadResilient } from './api.js?v=126';
+import { icon } from './icons.js?v=126';
+import { toLatinDigits } from './utils.js?v=126';
+import { priceFor, planById, money, waUrl, currentUserInfo, offerTitle, setPriceLock } from './pricing.js?v=126';
+import { dateLabel, dayWord } from './sub-hero.js?v=126';
 
 const PAY = CONFIG.PRICING.PAY || {};
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -99,16 +100,33 @@ let state = { requests: null };
 export async function loadMyRequests() {
     const r = await api.paymentRequest('mine');
     state.requests = (r && r.requests) || [];
+    if (r && 'pro_lock_until' in r) setPriceLock(r.pro_lock_until);   // ADR-004
     // اتفعّل من شوية: نحدّث حالة الاشتراك المحفوظة عشان البرنامج يتفتح على طول
     const ok = state.requests.find((x) => x.status === 'approved' && x.reviewed_at && Date.now() - new Date(x.reviewed_at).getTime() < 3 * 864e5);
     if (ok) { try { sessionStorage.removeItem(SUB_CACHE_KEY); } catch (e) { /* تجاهل */ } }
     if (state.requests.some((x) => x.status === 'pending' || x.status === 'approved')) writeDraft(null);
     return state.requests;
 }
+/** آخر طلب اتفعّل في آخر 3 أيام (أو null) */
+export function recentApproval() {
+    const r = (state.requests || []).find((x) => x.status === 'approved');
+    return r && Date.now() - new Date(r.reviewed_at || r.created_at).getTime() < 3 * 864e5 ? r : null;
+}
+/** المدة بالكلام: اللي جدّد بدري بنوضّح له إن الأيام = باقي مدته الحالية + المدة الجديدة (مش أيام زيادة) */
+export function approvedPeriodText(req, sub) {
+    const end = sub && sub.status === 'active' ? new Date(sub.paid_until || NaN) : null;
+    if (!end || Number.isNaN(end.getTime()) || end.getTime() <= Date.now()) return '';
+    const start = new Date(end); const day = start.getDate();
+    start.setMonth(start.getMonth() - (req.period === 'annual' ? 12 : 1));
+    if (start.getDate() !== day) start.setDate(0);   // 31 مارس − شهر = آخر فبراير
+    const left = Math.ceil((start.getTime() - Date.now()) / 864e5);
+    const extra = left > 0 ? ` المدة دي = ${left > 2 ? `${left} ` : ''}${dayWord(left)} ${left === 1 ? 'باقي' : 'باقيين'} من اشتراكك الحالي + ${req.period === 'annual' ? 'سنة جديدة' : 'شهر جديد'} بيبدأ ${dateLabel(start)}.` : '';
+    return `شغال لحد ${dateLabel(end)}.${extra}`;
+}
 const pending = () => (state.requests || []).find((x) => x.status === 'pending') || null;
 
 /** كارت حالة آخر طلب (بيتراجع / اتفعّل / محتاج يتبعت تاني) + «كمّل طلبك» لو حوّل ومابعتش الطلب */
-export function renderPayStatus(el, { onChange } = {}) {
+export function renderPayStatus(el, { onChange, sub } = {}) {
     if (!el) return;
     const list = state.requests || [];
     const last = list[0];
@@ -131,9 +149,9 @@ export function renderPayStatus(el, { onChange } = {}) {
                 <span>${esc(last.reject_reason || 'مالقيناش التحويل ده عندنا.')}</span>
                 <div class="pay-st-row"><button type="button" class="btn btn-primary pay-st-btn" data-pay-retry="${esc(last.plan)}|${esc(last.period)}">ابعت تاني</button>
                 <a class="pay-link" href="${waUrl('أهلًا، طلب الدفع بتاعي اترفض ومحتاج مساعدة')}" target="_blank" rel="noopener">كلّمنا على واتساب</a></div></div></div>`;
-    } else if (last && last.status === 'approved' && Date.now() - new Date(last.reviewed_at || last.created_at).getTime() < 3 * 864e5) {
+    } else if (last && last === recentApproval()) {
         html = `<div class="pay-st pay-st-ok" role="status"><div class="pay-st-ic">${icon('checkCircle', { size: 20 })}</div>
-            <div class="pay-st-b"><b>اشتراكك اتفعّل ✓</b><span>وصلنا تحويلك، شكرًا لثقتك 🌷</span></div></div>`;
+            <div class="pay-st-b"><b>وصلنا تحويلك واشتراكك اتفعّل ✓</b><span>${esc(approvedPeriodText(last, sub) || 'شكرًا لثقتك 🌷')}</span></div></div>`;
     } else if (draft) {
         const plan = planById(draft.plan);
         html = `<div class="pay-st pay-st-wait" role="status"><div class="pay-st-ic">${icon('upload', { size: 20 })}</div>
@@ -150,14 +168,14 @@ export function renderPayStatus(el, { onChange } = {}) {
         c.disabled = true; c.textContent = 'جاري الإلغاء…';
         try { await api.paymentRequest('cancel', { id: c.dataset.payCancel }); await loadMyRequests(); }
         catch (e) { c.disabled = false; c.textContent = 'إلغاء الطلب'; alertIn(el, errMsg(e, 'ماقدرناش نلغي الطلب دلوقتي. جرّب تاني.')); return; }
-        renderPayStatus(el, { onChange }); if (onChange) onChange();
+        renderPayStatus(el, { onChange, sub }); if (onChange) onChange();
     });
     const rt = el.querySelector('[data-pay-retry]');
-    if (rt) rt.addEventListener('click', () => { const [planId, period] = rt.dataset.payRetry.split('|'); openPaySheet({ planId, period, step: 2, method: last.method, sender: last.sender, reference: last.reference, hint: last.reject_reason, onDone: () => { renderPayStatus(el, { onChange }); if (onChange) onChange(); } }); });
+    if (rt) rt.addEventListener('click', () => { const [planId, period] = rt.dataset.payRetry.split('|'); openPaySheet({ planId, period, step: 2, method: last.method, sender: last.sender, reference: last.reference, hint: last.reject_reason, onDone: () => { renderPayStatus(el, { onChange, sub }); if (onChange) onChange(); } }); });
     const rs = el.querySelector('[data-pay-resume]');
-    if (rs) rs.addEventListener('click', () => openPaySheet({ planId: draft.plan, period: draft.period, method: draft.method, step: 2, onDone: () => { renderPayStatus(el, { onChange }); if (onChange) onChange(); } }));
+    if (rs) rs.addEventListener('click', () => openPaySheet({ planId: draft.plan, period: draft.period, method: draft.method, step: 2, onDone: () => { renderPayStatus(el, { onChange, sub }); if (onChange) onChange(); } }));
     const fg = el.querySelector('[data-pay-forget]');
-    if (fg) fg.addEventListener('click', () => { writeDraft(null); renderPayStatus(el, { onChange }); });
+    if (fg) fg.addEventListener('click', () => { writeDraft(null); renderPayStatus(el, { onChange, sub }); });
 }
 function alertIn(el, msg) {
     let n = el.querySelector('.pay-err'); if (!n) { n = document.createElement('p'); n.className = 'pay-err'; n.setAttribute('role', 'alert'); el.appendChild(n); }
