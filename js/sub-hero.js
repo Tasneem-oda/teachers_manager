@@ -115,7 +115,7 @@ export function renderSubHero(el, o) {
             ${ph.end ? `<div class="sh-row">${countdownHtml(ph.end)}<p class="sh-side">${soon ? `فاضل في «${esc(planName || 'باقتك')}»` : 'فاضل في اشتراكك'}<br><span>لحد ${esc(dateLabel(ph.end))}</span></p></div>` : ''}
             ${soon ? `<p class="sh-note">جدّد دلوقتي والمدة الجديدة بتتضاف بعد آخر يوم، فمش هتخسر ولا يوم.</p>${btn(`data-sh-pay="${esc(ph.plan ? ph.plan.id : 'starter')}" data-sh-period="${period}"`, `${icon('refresh', { size: 17 })} جدّد «${esc(planName || 'باقتك')}»`)}`
                 : `<div class="sh-links">${ph.plan ? `<button type="button" class="sh-link" data-sh-pay="${esc(ph.plan.id)}" data-sh-period="${period}">${icon('refresh', { size: 15 })} جدّد بدري</button>` : ''}${!isPro ? upgrade() : ''}</div>`}
-            ${soon && !isPro ? upgrade() : ''}`;
+            ${soon && !isPro ? `<div class="sh-links">${upgrade()}</div>` : ''}`;
         collapsePlans = !soon; hideOffer = isPro;
         break;
     }
