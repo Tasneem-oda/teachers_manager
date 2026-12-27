@@ -1,7 +1,7 @@
 /**
  * pricing.js — v29.3: الأسعار والعرض ورسالة الاشتراك على واتساب (مكان واحد لكل الصفحات)
  */
-import { CONFIG } from './config.js?v=125';
+import { CONFIG } from './config.js?v=126';
 
 const P = CONFIG.PRICING;
 const fmt = (n) => Number(n).toLocaleString('en-US');
@@ -34,6 +34,25 @@ export function offerTitle() {
         return 'عرض ' + new Intl.DateTimeFormat('ar-EG', { month: 'long', timeZone: 'Africa/Cairo' }).format(new Date(`${o.UNTIL}T12:00:00+02:00`));
     } catch (e) { return 'العرض'; }
 }
+/**
+ * ADR-004: مشترك ديسمبر سعره ثابت بعد العرض. التاريخ جاي من السيرفر (pro_lock_until) ومحفوظ باسم صاحب الحساب،
+ * عشان موبايل مشترك مايعرضش سعر مدرس تاني. العرض بس: السعر الحقيقي بيتحسب في السيرفر.
+ */
+const LOCK_KEY = 'tm_price_lock_v1';
+const currentUid = () => { try { return (JSON.parse(localStorage.getItem('auth_session') || 'null') || {}).user_id || ''; } catch (e) { return ''; } };
+export function setPriceLock(until) {
+    try {
+        if (until) localStorage.setItem(LOCK_KEY, JSON.stringify({ uid: currentUid(), until }));
+        else localStorage.removeItem(LOCK_KEY);
+    } catch (e) { /* تجاهل */ }
+}
+function priceLockUntil(now = Date.now()) {
+    try {
+        const l = JSON.parse(localStorage.getItem(LOCK_KEY) || 'null');
+        const t = l && l.uid && l.uid === currentUid() ? Date.parse(l.until) : NaN;
+        return t > now ? t : 0;
+    } catch (e) { return 0; }
+}
 /** هل فيه دفع سنوي دلوقتي؟ (في العرض: 799 للاحترافية) */
 export const annualAvailable = () => offerActive() || !!P.PRO_ANNUAL_AFTER_OFFER;
 
@@ -58,6 +77,11 @@ export function priceFor(planId, period = 'monthly') {
     }
     if (planId === 'pro' && on) {
         return { price: o.PRO_MONTHLY, regular: plan.price, unit: 'شهريًا', offer: true, note: `السعر ده ثابت لك ${fmt(o.PRO_MONTHLY_MONTHS)} شهر، وبعدها ${fmt(plan.price)} جنيه`, available: true };
+    }
+    const lock = planId === 'pro' ? priceLockUntil() : 0;
+    if (lock) {
+        const until = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Cairo' }).format(lock);
+        return { price: o.PRO_MONTHLY, regular: plan.price, unit: 'شهريًا', offer: true, locked: true, note: `سعرك ثابت لحد ${until}`, available: true };
     }
     return { price: plan.price, regular: null, unit: 'شهريًا', offer: false, note: '', available: true };
 }
