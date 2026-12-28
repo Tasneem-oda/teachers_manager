@@ -65,6 +65,7 @@
 | `ops_health` | نتايج TM Health Watch |
 | `owner_ops_api(uid, req)` | قراءة المونيتور (أدمن بس): errors، jobs، plan_denials، push، ai، books، deletions، **deletion_requests**، outbox، links، health، audit · آخر نسخة: `ops/sql/07_deletion_requests.sql` (الرجوع: `02_owner_ops_api.sql`) |
 | `pro_lock_until(uid)` · `payreq_price_for(uid, plan, period)` | سعر 99 ثابت 12 شهر لمشتركي ديسمبر 2026 في `payment_request_api` · `ops/sql/08_dec_price_lock.sql` · [ADR-004](docs/ADR/004-december-price-lock.md) |
+| `wallet_sms_parse(text)` · `wallet_sms_ingest(…)` | قراءة رسايل المحفظة للتفعيل التلقائي (الصيغتين: «من رقم 01…» و«من 01…») · رسالة استلام مش مفهومة = إشعار للأدمن مش تجاهل · `ops/sql/09_wallet_sms_wording.sql` |
 | `account_deletions` | طلبات حذف الحساب (reason بنفس أكواد `DELETE_REASONS` في `js/account-delete.js`) · المسح: purge-deleted-accounts 3:30 الفجر |
 
 <!-- CONTRACT:BEGIN — الجدول ده لازم يفضل متطابق حرفيًا في ARCHITECTURE.md في الفرعين (check-docs بينبّه لو اختلف) -->
