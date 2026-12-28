@@ -10,9 +10,9 @@
  *     🗑️ "مكملش": حذف الطالب ومواعيده.
  *     📅 "غيّر الميعاد": لو التجربة اتأجلت.
  */
-import { api } from './api.js?v=128';
-import { ErrorHandler, Formatters, askChoice, firstName } from './utils.js?v=128';
-import { icon } from './icons.js?v=128';
+import { api } from './api.js?v=129';
+import { ErrorHandler, Formatters, askChoice, firstName } from './utils.js?v=129';
+import { icon } from './icons.js?v=129';
 
 const esc = (s) => Formatters.escapeHtml(String(s == null ? '' : s));
 const DAYS = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
