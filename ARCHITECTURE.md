@@ -32,6 +32,7 @@
 | `js/track.js` | `track()` و `window.__tmTrackEvent` ← `/track-events` |
 | `js/book-libs.js` | pdf.js بـ `enableScripting:false` و `isEvalSupported:false` (شرط استثناء الثغرة في `scripts/ci/audit-allowlist.json`) |
 | `worker.js` · `404.html` · `s/index.html` · `js/student-portal.js` | رابط الطالب `/s/<32 hex>`: المعاينة بـ `worker.js`، الإنتاج بـ `404.html` ← `/s/?t=` |
+| `js/external-test.js` | شكل الاختبار الخارجي: `student_tests` بـ `kind=text` وأول سطر «🔗 لينك الاختبار: …» (من غير تغيير في السيرفر). تغيير السطر ده بيخلّي الاختبارات القديمة تظهر كنص عادي |
 | `sw.js` | `APP_VERSION` = رقم `?v=N` على كل js/css (كاش immutable) · الصفحات من الجهاز أولًا · `sync`/`periodicsync` ← إرسال الطابور في الخلفية · `tm:warm` بيخزّن الصفحات وملفاتها |
 | `tests/e2e/` | اختبار Chrome حقيقي للأوفلاين (`bash tests/e2e/run.sh`) |
 | `robots.txt` · `sitemap.xml` · `CNAME` · canonical في الصفحات | أرشفة جوجل — ممنوع تتكسر |

@@ -6,10 +6,10 @@
  * (أبطأ شوية لأنها طلب لكل طالب، فبتشتغل لما المدرس يضغط بس).
  */
 
-import { api } from './api.js?v=127';
-import { Formatters, ErrorHandler } from './utils.js?v=127';
-import { icon } from './icons.js?v=127';
-import { lessonsText, money } from './billing.js?v=127';
+import { api } from './api.js?v=128';
+import { Formatters, ErrorHandler } from './utils.js?v=128';
+import { icon } from './icons.js?v=128';
+import { lessonsText, money } from './billing.js?v=128';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 const CACHE_KEY = 'tm_income_cache_v1';
@@ -162,7 +162,7 @@ export async function renderIncomeCard(root) {
     if (!root) return;
     // v36: ملخص فلوس الشهر في الاحترافية بس: في البداية بنعرض كارت مقفول بدل طلب هيترفض
     try {
-        const { getTier } = await import('./plan.js?v=127');
+        const { getTier } = await import('./plan.js?v=128');
         if (await getTier() === 'starter') {
             root.innerHTML = `<button type="button" class="inc-locked" data-pro-feature data-pro-name="ملخص فلوس الشهر"><span class="il-ic">${icon('lock', { size: 16 })}</span><span class="il-t"><b>ملخص فلوس الشهر</b><small>في الباقة الاحترافية</small></span></button>`;
             return;

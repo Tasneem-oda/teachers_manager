@@ -6,11 +6,11 @@
  *  - مدرس مادة تانية: لازم يرفع محتوى مادته (كتاب) الأول، وبعدها المساعد الذكي بيعمل الاختبار من الكتاب
  *  - التذكير: المدرس بيختار أيام في الشهر (لحد 4 مرات) ← كارت على الرئيسية + إشعار من الخادم
  */
-import { Formatters, ErrorHandler, firstName } from './utils.js?v=127';
-import { toWhatsApp } from './phone.js?v=127';
+import { Formatters, ErrorHandler, firstName } from './utils.js?v=128';
+import { toWhatsApp } from './phone.js?v=128';
 const whatsappUrl = (phone, text) => { const n = toWhatsApp(phone); const q = text ? `?text=${encodeURIComponent(text)}` : ''; return `https://wa.me/${n || ''}${q}`; };
-import { cachedPrefs } from './prefs.js?v=127';
-import { isQuranTeacher, hasSubject, subjectsLine } from './subjects.js?v=127';
+import { cachedPrefs } from './prefs.js?v=128';
+import { isQuranTeacher, hasSubject, subjectsLine } from './subjects.js?v=128';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 
@@ -201,10 +201,16 @@ export function mountTestCard(root) {
  */
 export async function openMonthlyTest(o = {}) {
     css();
-    const ui = await import('./games/ui.js?v=127');
-    const { api } = await import('./api.js?v=127');
+    const ui = await import('./games/ui.js?v=128');
+    const { api } = await import('./api.js?v=128');
     ui.setupGamesUi({ api });
     ui.ensureUiCss();
+    // المدرس عنده اختبار جاهز من برّه (لينك أو أسئلة) للطالب ده
+    if (o.student) {
+        const { openExternalTest } = await import('./student-tests-ui.js?v=128');
+        o = { ...o, extra: '<p class="mt-help">عندك اختبار جاهز؟ <button type="button" class="btn btn-sm btn-ghost" data-mt-ext>ابعت لينك أو أسئلتك</button></p>',
+            wireExtra: (m, close) => { m.querySelector('[data-mt-ext]').onclick = () => { close(); openExternalTest(o.student); }; } };
+    }
     // مادة الطالب لو معروفة، غير كده مواد المدرس
     const quran = o.subject ? /quran|tajweed|قرآن|قران|تجويد|تحفيظ/i.test(o.subject) : isQuranTeacher();
     if (!quran) return openSubjectTest(ui, api, o);
@@ -212,7 +218,7 @@ export async function openMonthlyTest(o = {}) {
     const now = new Date();
     const title = `اختبار شهر ${MONTHS[now.getMonth()]}`;
     ui.modal(`📝 ${title}`, `<div class="mt-box">
-        <p class="mt-help">الاختبار بيتعمل لوحده من آيات المصحف. اختار الطالب عشان نجيب السور اللي أخدها الشهر ده، أو ضيف السور بنفسك.</p>
+        <p class="mt-help">الاختبار بيتعمل لوحده من آيات المصحف. اختار الطالب عشان نجيب السور اللي أخدها الشهر ده، أو ضيف السور بنفسك.</p>${o.extra || ''}
         <div class="mt-row">
             <div class="form-group"><label for="mt-st">الطالب</label><select id="mt-st"><option value="">— اختبار عام —</option></select></div>
             <div class="form-group"><label for="mt-add">ضيف سورة</label><select id="mt-add"><option value="">جاري التحميل...</option></select></div>
@@ -222,9 +228,10 @@ export async function openMonthlyTest(o = {}) {
         <p class="mt-help" id="mt-msg"></p>
         <div class="mt-acts"><button type="button" class="btn btn-primary" id="mt-make">✨ جهّز الاختبار</button></div>
         <div id="mt-out"></div>
-    </div>`, async (m) => {
+    </div>`, async (m, close) => {
+        if (o.wireExtra) o.wireExtra(m, close);
         const $ = (id) => m.querySelector(`#${id}`);
-        const q = await import('./games/quran.js?v=127');
+        const q = await import('./games/quran.js?v=128');
         let list = [];
         let chosen = [];
         let students = o.students || null;
@@ -324,7 +331,8 @@ async function openSubjectTest(ui, api, o) {
     const now = new Date();
     const title = `اختبار شهر ${MONTHS[now.getMonth()]}`;
     const subj = subjectsLine() || 'مادتك';
-    ui.modal(`📝 ${title}`, `<div class="mt-box" id="mt-sub"><div class="loading">جاري التحميل...</div></div>`, async (m) => {
+    ui.modal(`📝 ${title}`, `<div class="mt-box">${o.extra || ''}<div id="mt-sub"><div class="loading">جاري التحميل...</div></div></div>`, async (m, close) => {
+        if (o.wireExtra) o.wireExtra(m, close);
         const box = m.querySelector('#mt-sub');
         let books = [];
         try { const r = await api.listBooks(); books = ((r && r.books) || []).filter((b) => !b.status || /ready|done|indexed|complete/i.test(b.status)); } catch (e) { books = []; }

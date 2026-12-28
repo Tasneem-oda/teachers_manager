@@ -7,10 +7,11 @@
  *  - اتجاه واحد (أمان الأطفال): الطالب بيشوف ويقرا بس، مابيبعتش رسايل
  *  - ملاحظات المدرس الخاصة على الحصص مابتظهرش هنا
  */
-import { CONFIG } from './config.js?v=127';
-import { normalizeLink } from './meet-link.js?v=127';
-import { subjectRatingLabels } from './lesson-subject.js?v=127';
-import { localize, toInstant, deviceTz, tzName, sameClockAsSource, clock12, setSourceTz, sourceName, SRC_TZ } from './tz.js?v=127';
+import { CONFIG } from './config.js?v=128';
+import { normalizeLink } from './meet-link.js?v=128';
+import { parseExternalTest } from './external-test.js?v=128';
+import { subjectRatingLabels } from './lesson-subject.js?v=128';
+import { localize, toInstant, deviceTz, tzName, sameClockAsSource, clock12, setSourceTz, sourceName, SRC_TZ } from './tz.js?v=128';
 
 const API = `${CONFIG.N8N_WEBHOOK_BASE}/student-public`;
 // v101: إجابات الاختبارات بتتبعت للمدرس (وبنجيب تصحيحه)
@@ -679,7 +680,7 @@ function testsTab() {
             const isNew = Date.parse(t.at) > seenAt() && !r;
             return `<button type="button" class="sp-card sp-test" data-test="${esc(t.id)}">
                 <span class="sp-test-ic">${IC.quiz(22)}</span>
-                <span class="sp-test-b"><b>${esc(t.title)}${isNew ? ' <em class="sp-new">جديد</em>' : ''}</b><small>${relTime(t.at)}${n ? ` · ${ar(n)} سؤال` : ''}</small></span>
+                <span class="sp-test-b"><b>${esc(t.title)}${isNew ? ' <em class="sp-new">جديد</em>' : ''}</b><small>${relTime(t.at)}${n ? ` · ${ar(n)} سؤال` : parseExternalTest(t) ? ' · لينك خارجي' : ''}</small></span>
                 <span class="sp-test-r">${r ? (t.kind === 'quiz' && r.total ? `<span class="sp-score ${scoreCls(r)}">${ar(r.score)}/${ar(r.total)}</span>` : `<span class="sp-score ok">${r.teacher_note || r.teacher_score != null ? 'اتصحّح' : 'اتبعت'}</span>`) : '<span class="sp-start">ابدأ</span>'}</span>
             </button>`;
         }).join('')}`;
@@ -689,19 +690,25 @@ function testViewHtml(id) {
     if (!t) { openTest = null; return testsTab(); }
     const head = `<div class="sp-test-head"><button type="button" class="sp-back" data-test-back>${IC.back(18)} الاختبارات</button><h2>${esc(t.title)}</h2></div>`;
     if (t.kind === 'text') {
-        const text = String((t.payload && t.payload.text) || '');
+        const ext = parseExternalTest(t);
+        const text = ext ? ext.note : String((t.payload && t.payload.text) || '');
         const cut = text.search(/\n\s*(?:\*\*)?\s*(?:الإجابات|الاجابات|الإجابة النموذجية)/);
         const qs = cut > 0 ? text.slice(0, cut) : text;
         const ans = cut > 0 ? text.slice(cut).trim() : '';
         const mine = testResults()[t.id];
-        return `${head}<section class="sp-card"><div class="sp-text-test">${esc(qs).replace(/\n/g, '<br>')}</div></section>
-            ${mine && mine.text ? `<section class="sp-card sp-my-answer"><b>إجابتك${mine.pending ? ' (مستنية النت عشان توصل للمدرس)' : ' ✓ وصلت للمدرس'}</b><div>${esc(mine.text).replace(/\n/g, '<br>')}</div>
+        const linkCard = ext ? `<section class="sp-card sp-ext"><a class="sp-btn primary" href="${esc(ext.url)}" target="_blank" rel="noopener noreferrer">افتح الاختبار</a>
+            <p class="sp-muted">هيفتح في موقع <bdi dir="ltr">${esc(ext.host)}</bdi>. لما تخلّص ارجع هنا وبلّغ المدرس.</p></section>` : '';
+        const answerForm = ext
+            ? { label: 'خلّصت الاختبار؟', hint: 'اكتب درجتك أو أي ملاحظة للمدرس (اختياري)', rows: 3, send: 'خلّصت، بلّغ المدرس' }
+            : { label: 'اكتب إجابتك هنا', hint: 'اكتب إجابة كل سؤال برقمه…', rows: 8, send: 'ابعت إجابتي للمدرس' };
+        return `${head}${linkCard}${qs.trim() ? `<section class="sp-card"><div class="sp-text-test">${esc(qs).replace(/\n/g, '<br>')}</div></section>` : ''}
+            ${mine && mine.text ? `<section class="sp-card sp-my-answer"><b>${ext ? 'ردّك' : 'إجابتك'}${mine.pending ? ' (مستنية النت عشان توصل للمدرس)' : ' ✓ وصلت للمدرس'}</b><div>${esc(mine.text).replace(/\n/g, '<br>')}</div>
                 ${mine.teacher_note || mine.teacher_score != null ? `<div class="sp-grade"><b>تصحيح المدرس${mine.teacher_score != null ? `: ${ar(mine.teacher_score)}` : ''}</b>${mine.teacher_note ? `<p>${esc(mine.teacher_note)}</p>` : ''}</div>` : ''}
-                <button type="button" class="sp-btn soft" data-test-retry>أكتب إجابة تانية</button></section>
+                <button type="button" class="sp-btn soft" data-test-retry>${ext ? 'أكتب رد تاني' : 'أكتب إجابة تانية'}</button></section>
               ${ans ? `<details class="sp-answers"><summary>اعرض الإجابات النموذجية</summary><div>${esc(ans).replace(/\n/g, '<br>')}</div></details>` : ''}`
-            : `<form class="sp-card sp-text-answer" data-text-quiz="${esc(t.id)}"><label for="sp-ta"><b>اكتب إجابتك هنا</b></label>
-                <textarea id="sp-ta" name="text" rows="8" maxlength="4000" placeholder="اكتب إجابة كل سؤال برقمه…"></textarea>
-                <button type="submit" class="sp-btn primary sp-submit">ابعت إجابتي للمدرس</button></form>`}`;
+            : `<form class="sp-card sp-text-answer" data-text-quiz="${esc(t.id)}"><label for="sp-ta"><b>${answerForm.label}</b></label>
+                <textarea id="sp-ta" name="text" rows="${answerForm.rows}" maxlength="4000" placeholder="${answerForm.hint}"></textarea>
+                <button type="submit" class="sp-btn primary sp-submit">${answerForm.send}</button></form>`}`;
     }
     const qs = (t.payload && t.payload.questions) || [];
     const res = testResults()[t.id];
@@ -952,9 +959,10 @@ app.addEventListener('submit', (e) => {
     const f = e.target.closest('[data-text-quiz]');
     if (!f) return;
     e.preventDefault();
-    const text = String(f.text.value || '').trim();
-    if (!text) { toast('اكتب إجابتك الأول'); f.text.focus(); return; }
     const id = f.dataset.textQuiz;
+    const isExternal = !!parseExternalTest(((DATA && DATA.tests) || []).find((x) => x.id === id));
+    const text = String(f.text.value || '').trim() || (isExternal ? 'خلّصت الاختبار ✅' : '');
+    if (!text) { toast('اكتب إجابتك الأول'); f.text.focus(); return; }
     const r = testResults(); r[id] = { text, at: Date.now(), pending: true }; writeJSON(TESTS_KEY(TOKEN), r);
     renderBody();
     sendAnswer(id, { text }).then((ok) => { if (ok) { toast('✓ إجابتك وصلت للمدرس'); renderBody(); } });
