@@ -234,7 +234,8 @@ begin
     msg as (
         select due.teacher_id, due.id,
                case when extract(epoch from at_ts - ln) < 120 then '📌 ' || left(due.title, 80) || ' دلوقتي'
-                    else '📌 ' || left(due.title, 80) || ' ' || case due.minutes when 60 then 'كمان ساعة' when 30 then 'كمان نص ساعة' when 15 then 'كمان ربع ساعة' else 'دلوقتي' end end as t,
+                    when extract(epoch from at_ts - ln) < due.minutes * 60 - 360 then '📌 ' || left(due.title, 80)   -- اتعمل متأخر: من غير «كمان نص ساعة» غلط
+                    else '📌 ' || left(due.title, 80) || ' ' || case due.minutes when 60 then 'كمان ساعة' when 30 then 'كمان نص ساعة' else 'كمان ربع ساعة' end end as t,
                'الساعة ' || to_char(at_ts, 'FMHH12:MI') || case when extract(hour from at_ts) >= 12 then ' م' else ' ص' end
                    || coalesce(' · ' || nullif(left(btrim(due.note), 120), ''), '') as b
         from due join logged l on l.event_id = due.id and l.occ_at = due.at_ts
