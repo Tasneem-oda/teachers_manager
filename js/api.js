@@ -3,12 +3,12 @@
  * جميع الاتصالات بالخادم تمر من هنا
  */
 
-import { CONFIG } from './config.js?v=128';
-import { notePlanError, APIUtils, Storage } from './utils.js?v=128';
-import { getFreshSession } from './session.js?v=128';
-import { Resume, affectedBySleep, waitAfterResume } from './resume.js?v=128';
-import { currentSyncVersion, syncTrusted } from './realtime-sync.js?v=128';
-import { OfflineStore, localDay, requestPersistentStorage } from './offline-store.js?v=128';
+import { CONFIG } from './config.js?v=129';
+import { notePlanError, APIUtils, Storage } from './utils.js?v=129';
+import { getFreshSession } from './session.js?v=129';
+import { Resume, affectedBySleep, waitAfterResume } from './resume.js?v=129';
+import { currentSyncVersion, syncTrusted } from './realtime-sync.js?v=129';
+import { OfflineStore, localDay, requestPersistentStorage } from './offline-store.js?v=129';
 
 /**
  * دالة أساسية لكل الطلبات
@@ -229,7 +229,7 @@ async function apiCallOnce(endpoint, method = 'GET', body = null, options = {}) 
         const quiet = isQuiet(body);   // v32/v33: مش تغيير بيانات
         if (method !== 'GET' && !isRead && !quiet && !/track-events|notifications|ai-chat|assistant|ask-sources|prepare-lesson|owner-/i.test(endpoint)) {
             ReadCache.clear();
-            import('./auto-refresh.js?v=128').then((m) => m.announceChange(endpoint)).catch(() => { /* تجاهل */ });
+            import('./auto-refresh.js?v=129').then((m) => m.announceChange(endpoint)).catch(() => { /* تجاهل */ });
         }
         return data;
 
@@ -296,10 +296,10 @@ async function sessionRejectedBySupabase() {
 //  - الرقم اتغيّر (حفظ من أي جهاز) ← الكاش بيتمسح والبيانات تيجي جديدة.
 //  - المزامنة مش متأكدة (أول تحميل / من غير نت) ← 40 ثانية بس زي الأول.
 export const MONEY_MODES = ['per_lesson', 'monthly', 'hourly'];
-const READ_ACTIONS = { '/app-hub': ['library', 'public_list', 'games_list', 'billing_money', 'billing_money_all', 'games_public_list'], '/groups': ['list', 'get'], '/group-session': ['prepare'], '/group-billing': ['month'], '/teacher-settings': ['get'], '/lesson-tools': ['board_list'], '/student-portal': ['status', 'msg_list', 'settings_get'] };
+const READ_ACTIONS = { '/app-hub': ['library', 'public_list', 'games_list', 'billing_money', 'billing_money_all', 'games_public_list'], '/groups': ['list', 'get'], '/group-session': ['prepare'], '/group-billing': ['month'], '/teacher-settings': ['get'], '/lesson-tools': ['board_list'], '/student-portal': ['status', 'msg_list', 'settings_get'], '/growth': ['growth_get', 'event_rem_list'] };
 const NO_READ_CACHE = /academy|student-tests|notifications|check-subscription|bootstrap-session|get-book-content|ai-chat|assistant|copilot|ask-sources|prepare-lesson|track-events|export-data/;
 // v33: طلبات مش بتغيّر بيانات المدرس (فمابنمسحش الكاش ولا بنحدّث الأجهزة التانية)
-const QUIET_ACTIONS = ['copilot', 'videos', 'video_seen', 'push_status', 'test', 'hello', 'ann_seen', 'ann_click', 'ann_dismiss', 'journey_mark', 'game_played', 'public_download', 'track', 'game_public_played'];
+const QUIET_ACTIONS = ['copilot', 'videos', 'video_seen', 'push_status', 'test', 'hello', 'ann_seen', 'ann_click', 'ann_dismiss', 'journey_mark', 'game_played', 'public_download', 'track', 'game_public_played', 'growth_save', 'growth_status', 'growth_mark', 'event_rem_save'];
 // v99: قراءات الأكاديمية مابتغيّرش بيانات المدرس
 const ACADEMY_READS = ['me', 'overview', 'students', 'student', 'invite_info', 'invites', 'admin_list'];
 function isQuiet(body) { return !!(body && QUIET_ACTIONS.includes(body.action) || (body && body.__acadRead) || (body && body.action === 'book_meta' && body.opened && !('category' in body) && !('pinned' in body))); }
@@ -458,7 +458,7 @@ export const Outbox = (() => {
         emit();
     };
     const emit = () => { try { window.dispatchEvent(new CustomEvent('tm:outbox', { detail: { count: read().length } })); } catch (e) { /* تجاهل */ } };
-    const toast = (msg, ok = true) => import('./utils.js?v=128').then(({ ErrorHandler }) => (ok ? ErrorHandler.showSuccess(msg) : ErrorHandler.showError(msg, 7000))).catch(() => { /* تجاهل */ });
+    const toast = (msg, ok = true) => import('./utils.js?v=129').then(({ ErrorHandler }) => (ok ? ErrorHandler.showSuccess(msg) : ErrorHandler.showError(msg, 7000))).catch(() => { /* تجاهل */ });
     return {
         list: read,
         count: () => read().length,
@@ -537,7 +537,7 @@ let billingDueCache = null;
 let conflictAsk = null;   // سؤال واحد لكل الأيام اللي بتتحفظ مع بعض
 async function askAllowConflict(message) {
     if (conflictAsk) return conflictAsk;
-    conflictAsk = import('./utils.js?v=128').then(({ askChoice }) => askChoice({
+    conflictAsk = import('./utils.js?v=129').then(({ askChoice }) => askChoice({
         title: '⚠️ الميعاد ده فيه حصة تانية',
         message: message || 'الميعاد ده بيتعارض مع حصة تانية متسجلة. لو ده مقصود احفظ الحصتين في نفس الميعاد، وهيظهروا في الجدول بعلامة تعارض.',
         choices: [{ label: 'احفظ الحصتين في نفس الميعاد', value: 'force' }],
@@ -733,7 +733,7 @@ async function getSessionOrRedirect({ force = false, rejected = null } = {}) {
 // (get-book-content و ask مش "حفظ": قراءة الكتب مسموحة زي ما وعدنا المدرس في شريط القراءة فقط) + أحداث التتبع
 const READ_ONLY_ALLOWED = ['/check-subscription', '/submit-suggestion', '/mark-notifications-read', '/bootstrap-session', '/initialize-teacher', '/monthly-income', '/get-book-content', '/track-events', '/update-profile', '/export-data', '/teacher-tz', '/payment-request'];
 // v27: طلبات المجموعات كلها POST، فبنسمح بالقراءة بس (عرض المجموعات/الحصة/كشف الاشتراك) في وضع القراءة فقط
-const READ_ONLY_ACTIONS = { '/app-hub': ['videos', 'video_seen', 'hello', 'ann_seen', 'ann_click', 'ann_dismiss', 'journey_mark', 'library', 'public_list', 'games_list', 'public_download', 'game_played', 'book_meta', 'billing_money', 'billing_money_all', 'track', 'profile_save', 'games_public_list', 'game_public_played'], '/groups': ['list', 'get'], '/group-session': ['prepare'], '/group-billing': ['month'], '/teacher-settings': ['get', 'save', 'test', 'push_status'], '/delete-account': ['request', 'cancel', 'status'], '/lesson-tools': ['board_list'], '/teacher-prefs': ['get', 'save'], '/student-portal': ['status', 'msg_list', 'settings_get'] };
+const READ_ONLY_ACTIONS = { '/app-hub': ['videos', 'video_seen', 'hello', 'ann_seen', 'ann_click', 'ann_dismiss', 'journey_mark', 'library', 'public_list', 'games_list', 'public_download', 'game_played', 'book_meta', 'billing_money', 'billing_money_all', 'track', 'profile_save', 'games_public_list', 'game_public_played'], '/groups': ['list', 'get'], '/group-session': ['prepare'], '/group-billing': ['month'], '/teacher-settings': ['get', 'save', 'test', 'push_status'], '/delete-account': ['request', 'cancel', 'status'], '/lesson-tools': ['board_list'], '/teacher-prefs': ['get', 'save'], '/student-portal': ['status', 'msg_list', 'settings_get'], '/growth': ['growth_get', 'event_rem_list'] };
 // App Patch v2: الطلبات المسموحة والبرنامج مقفول (صفحة الاشتراك: الدفع + حالة الاشتراك + الجرس عشان رسالة التفعيل يوصل)
 const LOCK_ALLOWED = ['/check-subscription', '/bootstrap-session', '/initialize-teacher', '/payment-request', '/track-events', '/get-notifications', '/mark-notifications-read', '/teacher-tz', '/export-data', '/delete-account'];
 function isBlockedByLock(endpoint) {
@@ -1602,7 +1602,7 @@ export const api = {
     // download: true أو اسم ملف → الرابط بيفرض تنزيل الملف بدل فتحه في المتصفح
     async getBookFileUrl(storagePath, { expiresIn = 3600, download = false } = {}) {
         // v35: كتاب على جوجل درايف المدرس
-        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=128'); return g.driveFileUrl(storagePath, { download: false }); }
+        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=129'); return g.driveFileUrl(storagePath, { download: false }); }
         // v30: الرابط الموقّع بيتحفظ لحد ما يقرب يخلص (فتح نفس الكتاب تاني بيبقى فوري)
         const ck = `${storagePath}|${download ? String(download) : ''}`;
         const hit = signedUrlCache.get(ck);
@@ -1619,7 +1619,7 @@ export const api = {
 
     // تحميل بايتات الملف الأصلي للعرض/إعادة الفهرسة، مع تقدّم التحميل
     async fetchBookFile(storagePath, { onProgress, signal } = {}) {
-        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=128'); return g.fetchFromDrive(storagePath, { onProgress, signal }); }
+        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=129'); return g.fetchFromDrive(storagePath, { onProgress, signal }); }
         const url = await this.getBookFileUrl(storagePath, { expiresIn: 3600 });
         let res;
         try {
@@ -1661,7 +1661,7 @@ export const api = {
     },
 
     async deleteBookFile(storagePath) {
-        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=128'); return g.deleteFromDrive(storagePath); }
+        if (String(storagePath || '').startsWith('gdrive:')) { const g = await import('./gdrive.js?v=129'); return g.deleteFromDrive(storagePath); }
         try { await getFreshSession(); } catch (e) { /* تجاهل */ }
         try {
             await window.supabaseClient.storage.from(CONFIG.BOOKS_SETTINGS.BUCKET).remove([storagePath]);
@@ -1716,6 +1716,22 @@ export const api = {
     // v47: تفضيلات المدرس (مواعيد الشغل + المواد + تذكير اختبار الشهر)
     async teacherPrefs(body) {
         return await apiCall(CONFIG.API_ENDPOINTS.TEACHER_PREFS, 'POST', body, { offlineCache: body && body.action === 'get', fresh: true });
+    },
+
+    // v129: «وقت لنفسك» + تذكير المواعيد الشخصية (workflow مستقل). fresh: الكاش بتاعهم في js/growth.js و js/local-reminders.js
+    async growthCall(body) {
+        return await apiCall(CONFIG.API_ENDPOINTS.GROWTH, 'POST', body, { fresh: true, timeoutMs: 15000 });
+    },
+    /** «خلّصتها» من غير نت: بتتحفظ في الطابور (آمن: مرة واحدة لكل حاجة في اليوم على السيرفر) */
+    async growthMark(id, day, kind, label) {
+        const body = { action: 'growth_mark', id, day, kind, client_request_id: `growth-${id}-${day}` };
+        try {
+            return await this.growthCall(body);
+        } catch (error) {
+            if (!isNetworkFailure(error)) throw error;
+            Outbox.add({ endpoint: CONFIG.API_ENDPOINTS.GROWTH, body, label });
+            return { queued: true };
+        }
     },
 
     // v43: الكتاب اترفع وجاهز للعرض من غير تحليل (التحليل بيتعمل بعدين لو المدرس عايز يسأل الكتاب)

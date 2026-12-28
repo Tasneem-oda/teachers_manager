@@ -4,7 +4,7 @@
  *    والنسخ القديمة من صفحة الطالب بتعرضه كنص عادي
  *  - منطق بس من غير واجهة: بيستخدمه المدرس (student-tests-ui.js) وصفحة الطالب (student-portal.js)
  */
-import { normalizeLink } from './meet-link.js?v=128';
+import { normalizeLink } from './meet-link.js?v=129';
 
 const MARK = '🔗 لينك الاختبار:';
 const MAX_URL = 1500;

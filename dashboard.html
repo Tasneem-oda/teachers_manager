@@ -17,9 +17,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=128">
-    <link rel="stylesheet" href="css/lessons.css?v=128">
-    <link rel="stylesheet" href="css/groups.css?v=128">
+    <link rel="stylesheet" href="css/style.css?v=129">
+    <link rel="stylesheet" href="css/lessons.css?v=129">
+    <link rel="stylesheet" href="css/groups.css?v=129">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -87,8 +87,9 @@
         /* v115 (P1-6): دعوة واحدة في المرة: بانر التجربة بيستنى لحد ما كارت الخطوات/الإنجاز يخلص (تذكير آخر 3 أيام بيفضل ظاهر) */
         body:has(#onboarding-root .ob-card) #trial-banner-root:not(.tm-urgent) { display: none !important; }
     </style>
-    <link rel="stylesheet" href="css/v29.css?v=128">
-    <link rel="stylesheet" href="css/ui.css?v=128">
+    <link rel="stylesheet" href="css/v29.css?v=129">
+    <link rel="stylesheet" href="css/ui.css?v=129">
+    <link rel="stylesheet" href="css/growth.css?v=129">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -138,6 +139,9 @@
                         <div style="display:flex; flex-direction:column; gap:1.5rem;">
                             <!-- v97: المساعد الذكي بقى زرار واحد بس في كل صفحة (البومة العائمة) — الكارت ده كان زرار تاني لنفس المساعد -->
 
+                            <!-- v129: «وقت لنفسك» (بيظهر بس للي ضاف حاجة، وعلى الموبايل تحت حصص اليوم على طول) -->
+                            <div id="growth-root"></div>
+
                             <div class="card notes-panel">
                                 <div class="flex" style="margin-bottom:0.5rem;">
                                     <h3 style="margin:0; font-size:0.95rem;"><span id="ic-notes" class="icon"></span> آخر الملاحظات</h3>
@@ -168,6 +172,7 @@
                             <a href="students.html?action=add" class="quick-link-btn"><span class="icon" id="ic-ql-add"></span> إضافة طالب</a>
                             <a href="schedule.html" class="quick-link-btn"><span class="icon" id="ic-ql-schedule"></span> جدولي</a>
                             <a href="schedule.html?add=event" class="quick-link-btn"><span class="icon" id="ic-ql-event"></span> موعد شخصي</a>
+                            <a href="dashboard.html?growth=1" class="quick-link-btn" id="ql-growth"><span class="icon" id="ic-ql-growth"></span> وقت لنفسك</a>
                             <a href="books.html" class="quick-link-btn"><span class="icon" id="ic-ql-books"></span> مكتبتي</a>
                             <a href="games.html" class="quick-link-btn"><span class="icon" id="ic-ql-games"></span> ألعاب الحصة</a>
                             <a href="mushaf.html" class="quick-link-btn" data-subj="quran"><span class="icon" id="ic-ql-mushaf"></span> المصحف</a>
@@ -212,34 +217,34 @@
     <div id="success-toast" style="display:none;"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=128"></script>
+    <script type="module" src="js/config.js?v=129"></script>
     <script type="module">
-        import { normalizeLink, installMeetLinks } from './js/meet-link.js?v=128';
-        import { Auth } from './js/auth.js?v=128';
-        import { api } from './js/api.js?v=128';
-        import { isTrial, trialState, trialDate, bindTrialActions } from './js/trial.js?v=128';
-        import { ErrorHandler, Formatters, TimeUtils, firstName } from './js/utils.js?v=128';
-        import { renderSidebar, renderTopHeader, renderTrialBanner } from './js/sidebar.js?v=128';
-        import { icon } from './js/icons.js?v=128';
-        import { renderOnboarding, onboardingCollapsed } from './js/onboarding.js?v=128';
-        import { openAttendanceModal } from './js/attendance.js?v=128';
-        import { ATTENDANCE } from './js/lesson-utils.js?v=128';
-        import { computeBilling, openReminder, lessonsText, buildReminder, parentPhone, openBulkReminders } from './js/billing.js?v=128';
-        import { showTips } from './js/tips.js?v=128';
-        import { renderIncomeCard, openIncomeModal } from './js/income.js?v=128';
-        import { eventItem, itemsOn, formatRange, EVENT_COLORS } from './js/calendar-utils.js?v=128';
-        import { LiveLesson, notifyLiveLessonChanged } from './js/live-lesson.js?v=128';
-        import { mountReminderSetupCard } from './js/reminder-settings.js?v=128';
-        import { requestPermission } from './js/notifications.js?v=128';
-        import { groupTitle, groupColorClass, membersText, monthLabel } from './js/groups-utils.js?v=128';
-        import { searchFeatures, featureHtml, runFeatureAction, ensureSearchCss, normAr } from './js/feature-search.js?v=128';
-        import { whatsappUrl } from './js/billing.js?v=128';
-        import { once, dayAfterFirstLesson, ensureLessonFlag } from './js/guide.js?v=128';
+        import { normalizeLink, installMeetLinks } from './js/meet-link.js?v=129';
+        import { Auth } from './js/auth.js?v=129';
+        import { api } from './js/api.js?v=129';
+        import { isTrial, trialState, trialDate, bindTrialActions } from './js/trial.js?v=129';
+        import { ErrorHandler, Formatters, TimeUtils, firstName } from './js/utils.js?v=129';
+        import { renderSidebar, renderTopHeader, renderTrialBanner } from './js/sidebar.js?v=129';
+        import { icon } from './js/icons.js?v=129';
+        import { renderOnboarding, onboardingCollapsed } from './js/onboarding.js?v=129';
+        import { openAttendanceModal } from './js/attendance.js?v=129';
+        import { ATTENDANCE } from './js/lesson-utils.js?v=129';
+        import { computeBilling, openReminder, lessonsText, buildReminder, parentPhone, openBulkReminders } from './js/billing.js?v=129';
+        import { showTips } from './js/tips.js?v=129';
+        import { renderIncomeCard, openIncomeModal } from './js/income.js?v=129';
+        import { eventItem, itemsOn, formatRange, EVENT_COLORS } from './js/calendar-utils.js?v=129';
+        import { LiveLesson, notifyLiveLessonChanged } from './js/live-lesson.js?v=129';
+        import { mountReminderSetupCard } from './js/reminder-settings.js?v=129';
+        import { requestPermission } from './js/notifications.js?v=129';
+        import { groupTitle, groupColorClass, membersText, monthLabel } from './js/groups-utils.js?v=129';
+        import { searchFeatures, featureHtml, runFeatureAction, ensureSearchCss, normAr } from './js/feature-search.js?v=129';
+        import { whatsappUrl } from './js/billing.js?v=129';
+        import { once, dayAfterFirstLesson, ensureLessonFlag } from './js/guide.js?v=129';
 
         renderSidebar('dashboard');
         installMeetLinks();   // v52: «ابدأ الحصة» للمجموعة بيفتح رابطها
         // v47: كارت اختبار الشهر + مزامنة التفضيلات (المواد/المواعيد/التذكير)
-        import('./js/monthly-test.js?v=128').then((mt) => { mt.mountTestCard(document.getElementById('test-card')); if (new URLSearchParams(location.search).get('test') === '1') setTimeout(() => mt.openMonthlyTest(), 500); import('./js/prefs.js?v=128').then((p) => p.getPrefs()).catch(() => {}); }).catch(() => {});
+        import('./js/monthly-test.js?v=129').then((mt) => { mt.mountTestCard(document.getElementById('test-card')); if (new URLSearchParams(location.search).get('test') === '1') setTimeout(() => mt.openMonthlyTest(), 500); import('./js/prefs.js?v=129').then((p) => p.getPrefs()).catch(() => {}); }).catch(() => {});
 
         // بيانات آخر تحميل للوحة التحكم - نحتفظ بيها هنا عشان زرار
         // "فتح المساعد الذكي" يقدر يقرر يوديك على شات حصة النهاردة مباشرة
@@ -259,6 +264,11 @@
         document.getElementById('ic-ql-games').innerHTML = icon('gamepad', { size: 19 });
         document.getElementById('ic-ql-mushaf').innerHTML = icon('star', { size: 19 });
         document.getElementById('ic-ql-learn').innerHTML = icon('play', { size: 19 });
+        document.getElementById('ic-ql-growth').innerHTML = icon('sparkles', { size: 19 });
+        // v129: «وقت لنفسك» في ملف لوحده (js/growth.js). لو وقع لأي سبب الرئيسية بتكمّل عادي
+        const growth = () => import('./js/growth.js?v=129');
+        const openGrowth = () => growth().then((g) => g.openGrowthSheet()).catch(() => ErrorHandler.showError('النت ضعيف. جرّب تاني بعد شوية.'));
+        document.getElementById('ql-growth').addEventListener('click', (e) => { e.preventDefault(); openGrowth(); });
         document.getElementById('ql-income').addEventListener('click', (e) => { e.preventDefault(); openIncomeModal(new Date().getDate() <= 5 ? -1 : 0); });
 
         // v36: بحث سريع عن طالب: بيفتح ملفه على طول
@@ -674,6 +684,11 @@
 
                 document.getElementById('loading').style.display = 'none';
                 document.getElementById('content').style.display = 'block';
+                // v129: كارت «وقت لنفسك» بعد ما حصص النهارده تظهر، ومن غير ما الصفحة تستناه
+                growth().then((g) => g.mountGrowthCard(document.getElementById('growth-root'), [
+                    ...(data.todayLessons || []).map((l) => ({ start: l.start_time, dur: Number(l.duration_minutes) || 45, state: getLessonState(l).state })),
+                    ...(data.todayGroups || []).map((g2) => ({ start: g2.start_time, dur: Number(g2.duration_minutes) || 60, state: groupState(g2) }))
+                ])).catch(() => { /* تجاهل */ });
                 await Promise.all([refreshOnboarding(), ...sideLoads]);
                 // v53.11: جاي من «اللي جديد» ← «جرّب المساعد الذكي»
                 try { if (new URLSearchParams(location.search).get('ai') === '1') { history.replaceState(null, '', 'dashboard.html'); openAssistant(); } } catch (e) { /* تجاهل */ }
@@ -681,6 +696,8 @@
                 // جاي من إشعار "فاضل حصص متسجلتش": نوديه على حصص النهارده على طول
                 // v45: جاي من البحث ← "ملخص فلوس الشهر"
                 if (new URLSearchParams(location.search).get('income') === '1') { try { document.getElementById('ql-income').click(); } catch (e) { /* تجاهل */ } }
+                // v129: جاي من البحث أو «اللي جديد» ← «وقت لنفسك»
+                if (new URLSearchParams(location.search).get('growth') === '1') { history.replaceState(null, '', 'dashboard.html'); openGrowth(); }
                 if (new URLSearchParams(location.search).get('pending') === '1') {
                     const list = document.getElementById('today-lessons-list');
                     if (list) {
@@ -892,16 +909,16 @@
         }
         window.addEventListener('tm:schedules-changed', () => { loadDashboard(); });
         // v29.8: لو اتسجّلت حصة من جهاز تاني (أو المدرس رجع للبرنامج) الرئيسية تتحدّث لوحدها
-        import('./js/auto-refresh.js?v=128').then((m) => m.onAppResume(() => loadDashboard())).catch(() => { /* تجاهل */ });
+        import('./js/auto-refresh.js?v=129').then((m) => m.onAppResume(() => loadDashboard())).catch(() => { /* تجاهل */ });
 
         (async () => {
             const authInfo = await Auth.requireAuth();
             if (!authInfo) return;
             // v29: أول دخول بحساب جوجل: سؤال المادة + الموبايل
-            try { const { maybeCompleteProfile } = await import('./js/complete-profile.js?v=128'); maybeCompleteProfile(authInfo.profile, authInfo.session); } catch (e) { /* تجاهل */ }
+            try { const { maybeCompleteProfile } = await import('./js/complete-profile.js?v=129'); maybeCompleteProfile(authInfo.profile, authInfo.session); } catch (e) { /* تجاهل */ }
             await loadDashboard();
         })();
     </script>
-    <script src="js/pwa-install.js?v=128" defer></script>
+    <script src="js/pwa-install.js?v=129" defer></script>
 </body>
 </html>

@@ -7,9 +7,9 @@
  * في كل مكان (وليس window.supabase، لأن هذا الأخير هو مكتبة supabase-js
  * الخام القادمة من الـ CDN وليس عميلاً مهيّأً، وليس لديه خاصية .auth).
  */
-import { CONFIG } from './config.js?v=128';
-import { APIUtils, Storage, ErrorHandler, Validators, toLatinDigits } from './utils.js?v=128';
-import { getFreshSession } from './session.js?v=128';
+import { CONFIG } from './config.js?v=129';
+import { APIUtils, Storage, ErrorHandler, Validators, toLatinDigits } from './utils.js?v=129';
+import { getFreshSession } from './session.js?v=129';
 
 /** fetch بمهلة: على النت الضعيف الدخول/التسجيل مايفضلش يلف للأبد */
 async function fetchWithTimeout(url, options = {}, ms = 12000) {
@@ -48,7 +48,7 @@ const isNetworkError = (err) => !!err && /fetch|network|retryable|timeout|load f
 // (طابور التتبع tm_track_queue_v1 كان بيفضل بعد الخروج ويتبعت باسم المدرس اللي داخل بعده،
 //  ونقطة الإشعارات وخطوات البداية كانت بتظهر للمدرس الجديد بحالة المدرس القديم)
 const USER_LOCAL_KEYS = ['auth_session', 'user_profile', 'tm_pending_init', 'tm_live_lessons', 'tm_teacher_subject',
-    'tm_track_queue_v1', 'tm_signup_source', 'tm_welcome_seen'];
+    'tm_track_queue_v1', 'tm_signup_source', 'tm_welcome_seen', 'tm_growth_v1', 'tm_ev_rem_v1'];
 const USER_SESSION_KEYS = ['tm_sub_cache_v1', 'tm_profile_cache_v1', 'tm_income_cache_v1', 'tm_notif_badge_cache_v1', 'tm_ro_prompt', 'tm_track_session'];
 function clearUserData() {
     try { if (window.__tmTrackReset) window.__tmTrackReset(); } catch (e) { /* تجاهل */ }
@@ -489,12 +489,12 @@ export const Auth = {
         try { localStorage.removeItem('tm_shell_v1'); } catch (e) { /* تجاهل */ }
         // v29.5: اللي مستني يتبعت يتبعت الأول (بحد أقصى 4 ثواني)، وبعدين نمسح بيانات المدرس المحفوظة للعرض من غير نت
         try {
-            const m = await import('./api.js?v=128');
+            const m = await import('./api.js?v=129');
             if (m.Outbox && m.Outbox.count()) await Promise.race([m.Outbox.flush(), new Promise((r) => setTimeout(r, 4000))]);
             if (m.OfflineCache) m.OfflineCache.clear();
             // v124: النسخة الدايمة (IndexedDB) + نسخة الطابور اللي بيقراها sw.js + التوكن المحفوظ له
-            try { const st = await import('./offline-store.js?v=128'); await st.OfflineStore.clear(); await st.OfflineStore.setOutbox([]); } catch (e) { /* تجاهل */ }
-            ['tm_outbox_v1', 'tm_rem_sched_v1', 'tm_rem_shown_v1'].forEach((k) => localStorage.removeItem(k));
+            try { const st = await import('./offline-store.js?v=129'); await st.OfflineStore.clear(); await st.OfflineStore.setOutbox([]); } catch (e) { /* تجاهل */ }
+            ['tm_outbox_v1', 'tm_rem_sched_v1', 'tm_rem_shown_v1', 'tm_growth_v1', 'tm_ev_rem_v1'].forEach((k) => localStorage.removeItem(k));
         } catch (e) { /* تجاهل */ }
         // من غير نت: الخروج من الخادم بيفشل، فبنخرج من الجهاز ده على الأقل (وإلا صفحة الدخول ترجّعه للرئيسية)
         try {
