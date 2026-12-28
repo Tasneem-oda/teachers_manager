@@ -169,6 +169,12 @@ async function initAndLinkTeacher() {
                         try { window.__tmLocalReminders.check(); } catch (e) { /* تجاهل */ }
                         return;
                     }
+                    // v129: نفس الفكرة لتذكير الموعد الشخصي (بس لو الموعد ده محفوظ على الجهاز، غير كده الإشعار يظهر عادي)
+                    if (data.kind === 'event_reminder' && window.__tmLocalReminders && window.__tmLocalReminders.hasEvent(data.ref)) {
+                        try { event.preventDefault(); } catch (e) { /* تجاهل */ }
+                        try { window.__tmLocalReminders.check(); } catch (e) { /* تجاهل */ }
+                        return;
+                    }
                     if (data.tm_sound === true || data.tm_sound === 'true') {
                         import('./alert-sound.js?v=128').then((m) => m.playReminderSound()).catch(() => { /* تجاهل */ });
                     }

@@ -83,7 +83,7 @@ try { const r = await get('/s/smoke-test-invalid-token-000000'); r.status < 500 
 // اتأكدنا من طريقة كل واحد على السيرفر (2026-12-21): get-*/check-subscription/bootstrap-session = GET، الباقي POST
 const PROTECTED = [
     ['GET', 'get-students'], ['GET', 'get-dashboard'], ['GET', 'get-schedules'], ['GET', 'check-subscription'], ['GET', 'get-notifications'],
-    ['GET', 'get-today-lessons'], ['GET', 'bootstrap-session'], ['POST', 'export-data'], ['POST', 'plan-gate'],
+    ['GET', 'get-today-lessons'], ['GET', 'bootstrap-session'], ['POST', 'export-data'], ['POST', 'plan-gate'], ['POST', 'growth'],
     ['POST', 'owner-ops'], ['POST', 'owner-dashboard'], ['POST', 'owner-billing'], ['POST', 'owner-admin'],
 ];
 const GATED = [['POST', 'create-student'], ['POST', 'ai-chat'], ['POST', 'prepare-lesson']];   // لازم ترفض أي طلب مش جاي من plan-gate (403 USE_PLAN_GATE)

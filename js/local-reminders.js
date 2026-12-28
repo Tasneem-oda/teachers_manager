@@ -16,6 +16,7 @@ import { appParts, clockOffset } from './server-time.js?v=128';
 
 const SCHED_KEY = 'tm_rem_sched_v1';
 const SHOWN_KEY = 'tm_rem_shown_v1';
+const EV_KEY = 'tm_ev_rem_v1';   // v129: المواعيد الشخصية اللي عليها «فكّرني»
 const SCHED_TTL = 3 * 3600 * 1000;
 const CHECK_MS = 20000;
 
@@ -117,6 +118,33 @@ export function dueReminders(now = appParts()) {
     return due;
 }
 
+// ------------------------------------------------------------------ v129: تذكير المواعيد الشخصية
+const eventCache = () => readJSON(EV_KEY, null);
+/** آخر قايمة من السيرفر (js/api.js growthCall event_rem_*) */
+export function storeEventReminders(d) { if (d && Array.isArray(d.items)) writeJSON(EV_KEY, { at: Date.now(), items: d.items }); }
+/** المواعيد اللي وقت تذكيرها جه (نفس قواعد التكرار في event_reminders_fire). بكرة كمان: موعد 12:15 بالليل بيتفكّر قبل نص الليل */
+export function dueEventReminders(now = appParts(), items = (eventCache() || {}).items || []) {
+    if (!items.length) return [];
+    const shown = shownMap();
+    const [y, mo, da] = now.ymd.split('-').map(Number);
+    const tm = new Date(Date.UTC(y, mo - 1, da + 1));
+    const days = [{ ymd: now.ymd, dow: now.dow, day: now.day }, { ymd: tm.toISOString().slice(0, 10), dow: tm.getUTCDay(), day: tm.getUTCDate() }];
+    const due = [];
+    items.forEach((e) => days.forEach((d, i) => {
+        const rt = e.recurrence_type; const sd = e.start_date ? String(e.start_date).slice(0, 10) : null;
+        const hit = ((rt === 'weekly' || rt === 'daily') && Number(e.day_of_week) === d.dow && (!sd || sd <= d.ymd))
+            || (rt === 'monthly' && sd && sd <= d.ymd && Number(sd.slice(8, 10)) === d.day)
+            || (rt === 'none' && sd === d.ymd);
+        const startMin = minutesOf(e.start_time);
+        if (!hit || startMin == null) return;
+        const left = startMin + i * 1440 - now.minutes;
+        if (left > Number(e.minutes) || left <= -(Number(e.duration_minutes) || 30)) return;
+        const key = `${d.ymd}|event|${e.id}|${e.start_time}`;
+        if (!shown[key]) due.push({ kind: 'event', type: 'start', key, title: e.title, start: e.start_time, left, url: 'schedule.html' });
+    }));
+    return due;
+}
+
 // ------------------------------------------------------------------ العرض
 const STYLE = `
 .tm-rem-stack { position: fixed; z-index: 3300; top: calc(10px + env(safe-area-inset-top, 0px)); inset-inline: 0; margin: 0 auto;
@@ -150,6 +178,10 @@ function inWords(m) {
     return m <= 10 ? `كمان ${m} دقايق` : `كمان ${m} دقيقة`;
 }
 function textOf(r) {
+    if (r.kind === 'event') {
+        const m = Math.round(r.left);
+        return { title: `📌 ${r.title} ${m < -3 ? `بدأ الساعة ${fmtTime(r.start)}` : inWords(Math.max(0, m))}`, body: `الساعة ${fmtTime(r.start)}` };
+    }
     // الوقت الفاضل فعلًا (لو التذكير اتأخر عشان النت كان مقطوع، بيقول الصح)
     const left = Math.max(0, Math.round((minutesOf(r.start) || 0) - appParts().minutes));
     const title = r.type === 'before' ? `⏰ ${r.title} ${inWords(left)}` : `🔔 ميعاد ${r.title} ${r.late > 3 ? `بدأ الساعة ${fmtTime(r.start)}` : 'دلوقتي'}`;
@@ -169,7 +201,7 @@ function show(r) {
     box.className = 'tm-rem';
     box.setAttribute('role', 'alert');
     box.innerHTML = `<b>${esc(t.title)}</b><p>${esc(t.body)}</p>
-        <div class="tm-rem-acts"><a href="${esc(r.url)}">${r.kind === 'group' ? 'افتح المجموعة' : 'افتح الحصة'}</a><button type="button">تمام</button></div>`;
+        <div class="tm-rem-acts"><a href="${esc(r.url)}">${r.kind === 'event' ? 'افتح الجدول' : r.kind === 'group' ? 'افتح المجموعة' : 'افتح الحصة'}</a><button type="button">تمام</button></div>`;
     box.querySelector('button').addEventListener('click', () => box.remove());
     stack().appendChild(box);
     setTimeout(() => { if (box.isConnected) box.remove(); }, 10 * 60 * 1000);
@@ -178,7 +210,7 @@ function show(r) {
     // من غير نت إشعار n8n مش هيوصل: نطلّع إشعار الموبايل من الجهاز نفسه
     if (offline) { systemNotify(r, t); return; }
     // الصفحة في الخلفية: إشعار السيرفر هو اللي بيرن (زي الأول)
-    if (!st || !st.remind_sound || document.visibilityState !== 'visible') return;
+    if ((st ? !st.remind_sound : r.kind !== 'event') || document.visibilityState !== 'visible') return;
     // v119: إشعار السيرفر بيتلغي لما البرنامج مفتوح (notifications.js) ← لو المتصفح منع جرس الصفحة
     // (الصفحة ماتلمستش من ساعة ما اتفتحت) نطلّع إشعار الموبايل عشان يرن بصوت الموبايل نفسه
     import('./alert-sound.js?v=128').then((m) => m.playReminderSound()).catch(() => false)
@@ -187,7 +219,7 @@ function show(r) {
 
 export function checkNow() {
     try {
-        const list = dueReminders();
+        const list = [...dueReminders(), ...dueEventReminders()];
         if (!list.length) return;
         const m = shownMap();
         // لو فيه أكتر من تذكير لنفس الحصة نعرض الأحدث بس
@@ -209,6 +241,12 @@ async function refreshSchedules(force = false) {
         }
     } catch (e) { /* مفيش نت: نكمّل بآخر جدول */ }
 }
+/** v129: بس لو المدرس عنده مواعيد عليها تذكير (اللي مش مستخدم الميزة مفيش عليه أي طلب زيادة) */
+async function refreshEventReminders(force = false) {
+    const c = eventCache();
+    if (!c || (!force && (!c.items.length || Date.now() - c.at < SCHED_TTL)) || navigator.onLine === false) return;
+    try { storeEventReminders(await api.growthCall({ action: 'event_rem_list' })); } catch (e) { /* نكمّل بآخر قايمة */ }
+}
 async function refreshSettings() {
     const c = readJSON('tm_settings_v1', null);
     if (c && Date.now() - (c.at || 0) < 6 * 3600 * 1000) return;
@@ -224,12 +262,12 @@ export function localRemindersActive() {
 
 export function initLocalReminders() {
     if (window.__tmLocalReminders) return;
-    window.__tmLocalReminders = { active: localRemindersActive, check: checkNow };
+    window.__tmLocalReminders = { active: localRemindersActive, check: checkNow, hasEvent: (id) => ((eventCache() || {}).items || []).some((e) => e.id === id) };
     const kick = () => { checkNow(); };
     // أول ما الصفحة تفتح (ولو فيه تذكير فات وقت ما النت كان مقطوع بيظهر هنا)
     setTimeout(kick, 1500);
     setInterval(kick, CHECK_MS);
-    window.addEventListener('online', () => { setTimeout(kick, 800); refreshSchedules(); refreshSettings(); });
+    window.addEventListener('online', () => { setTimeout(kick, 800); refreshSchedules(); refreshSettings(); refreshEventReminders(); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') kick(); });
     window.addEventListener('tm:schedules-changed', () => { refreshSchedules(true); });
     // v29.8: صفحة الجدول جابت المواعيد: ناخدها على طول من غير طلب تاني
@@ -238,7 +276,8 @@ export function initLocalReminders() {
         if (d && (Array.isArray(d.schedules) || Array.isArray(d.group_schedules))) { writeJSON(SCHED_KEY, { at: Date.now(), schedules: d.schedules || [], group_schedules: d.group_schedules || [] }); kick(); }
     });
     window.addEventListener('tm:settings-changed', kick);
+    window.addEventListener('tm:event-reminders', () => { refreshEventReminders(true).then(kick); });
     // الجدول والإعدادات بيتحدّثوا في الخلفية (بعد ما الصفحة تخلص تحميل)
-    const later = () => setTimeout(() => { refreshSettings(); refreshSchedules().then(kick); }, 3000);
+    const later = () => setTimeout(() => { refreshSettings(); refreshSchedules().then(kick); refreshEventReminders().then(kick); }, 3000);
     if (document.readyState === 'complete') later(); else window.addEventListener('load', later, { once: true });
 }

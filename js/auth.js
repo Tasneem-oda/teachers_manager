@@ -48,7 +48,7 @@ const isNetworkError = (err) => !!err && /fetch|network|retryable|timeout|load f
 // (طابور التتبع tm_track_queue_v1 كان بيفضل بعد الخروج ويتبعت باسم المدرس اللي داخل بعده،
 //  ونقطة الإشعارات وخطوات البداية كانت بتظهر للمدرس الجديد بحالة المدرس القديم)
 const USER_LOCAL_KEYS = ['auth_session', 'user_profile', 'tm_pending_init', 'tm_live_lessons', 'tm_teacher_subject',
-    'tm_track_queue_v1', 'tm_signup_source', 'tm_welcome_seen'];
+    'tm_track_queue_v1', 'tm_signup_source', 'tm_welcome_seen', 'tm_growth_v1', 'tm_ev_rem_v1'];
 const USER_SESSION_KEYS = ['tm_sub_cache_v1', 'tm_profile_cache_v1', 'tm_income_cache_v1', 'tm_notif_badge_cache_v1', 'tm_ro_prompt', 'tm_track_session'];
 function clearUserData() {
     try { if (window.__tmTrackReset) window.__tmTrackReset(); } catch (e) { /* تجاهل */ }
@@ -494,7 +494,7 @@ export const Auth = {
             if (m.OfflineCache) m.OfflineCache.clear();
             // v124: النسخة الدايمة (IndexedDB) + نسخة الطابور اللي بيقراها sw.js + التوكن المحفوظ له
             try { const st = await import('./offline-store.js?v=128'); await st.OfflineStore.clear(); await st.OfflineStore.setOutbox([]); } catch (e) { /* تجاهل */ }
-            ['tm_outbox_v1', 'tm_rem_sched_v1', 'tm_rem_shown_v1'].forEach((k) => localStorage.removeItem(k));
+            ['tm_outbox_v1', 'tm_rem_sched_v1', 'tm_rem_shown_v1', 'tm_growth_v1', 'tm_ev_rem_v1'].forEach((k) => localStorage.removeItem(k));
         } catch (e) { /* تجاهل */ }
         // من غير نت: الخروج من الخادم بيفشل، فبنخرج من الجهاز ده على الأقل (وإلا صفحة الدخول ترجّعه للرئيسية)
         try {

@@ -89,6 +89,7 @@
     </style>
     <link rel="stylesheet" href="css/v29.css?v=128">
     <link rel="stylesheet" href="css/ui.css?v=128">
+    <link rel="stylesheet" href="css/growth.css?v=128">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -138,6 +139,9 @@
                         <div style="display:flex; flex-direction:column; gap:1.5rem;">
                             <!-- v97: المساعد الذكي بقى زرار واحد بس في كل صفحة (البومة العائمة) — الكارت ده كان زرار تاني لنفس المساعد -->
 
+                            <!-- v129: «وقت لنفسك» (بيظهر بس للي ضاف حاجة، وعلى الموبايل تحت حصص اليوم على طول) -->
+                            <div id="growth-root"></div>
+
                             <div class="card notes-panel">
                                 <div class="flex" style="margin-bottom:0.5rem;">
                                     <h3 style="margin:0; font-size:0.95rem;"><span id="ic-notes" class="icon"></span> آخر الملاحظات</h3>
@@ -168,6 +172,7 @@
                             <a href="students.html?action=add" class="quick-link-btn"><span class="icon" id="ic-ql-add"></span> إضافة طالب</a>
                             <a href="schedule.html" class="quick-link-btn"><span class="icon" id="ic-ql-schedule"></span> جدولي</a>
                             <a href="schedule.html?add=event" class="quick-link-btn"><span class="icon" id="ic-ql-event"></span> موعد شخصي</a>
+                            <a href="dashboard.html?growth=1" class="quick-link-btn" id="ql-growth"><span class="icon" id="ic-ql-growth"></span> وقت لنفسك</a>
                             <a href="books.html" class="quick-link-btn"><span class="icon" id="ic-ql-books"></span> مكتبتي</a>
                             <a href="games.html" class="quick-link-btn"><span class="icon" id="ic-ql-games"></span> ألعاب الحصة</a>
                             <a href="mushaf.html" class="quick-link-btn" data-subj="quran"><span class="icon" id="ic-ql-mushaf"></span> المصحف</a>
@@ -259,6 +264,11 @@
         document.getElementById('ic-ql-games').innerHTML = icon('gamepad', { size: 19 });
         document.getElementById('ic-ql-mushaf').innerHTML = icon('star', { size: 19 });
         document.getElementById('ic-ql-learn').innerHTML = icon('play', { size: 19 });
+        document.getElementById('ic-ql-growth').innerHTML = icon('sparkles', { size: 19 });
+        // v129: «وقت لنفسك» في ملف لوحده (js/growth.js). لو وقع لأي سبب الرئيسية بتكمّل عادي
+        const growth = () => import('./js/growth.js?v=128');
+        const openGrowth = () => growth().then((g) => g.openGrowthSheet()).catch(() => ErrorHandler.showError('النت ضعيف. جرّب تاني بعد شوية.'));
+        document.getElementById('ql-growth').addEventListener('click', (e) => { e.preventDefault(); openGrowth(); });
         document.getElementById('ql-income').addEventListener('click', (e) => { e.preventDefault(); openIncomeModal(new Date().getDate() <= 5 ? -1 : 0); });
 
         // v36: بحث سريع عن طالب: بيفتح ملفه على طول
@@ -674,6 +684,11 @@
 
                 document.getElementById('loading').style.display = 'none';
                 document.getElementById('content').style.display = 'block';
+                // v129: كارت «وقت لنفسك» بعد ما حصص النهارده تظهر، ومن غير ما الصفحة تستناه
+                growth().then((g) => g.mountGrowthCard(document.getElementById('growth-root'), [
+                    ...(data.todayLessons || []).map((l) => ({ start: l.start_time, dur: Number(l.duration_minutes) || 45, state: getLessonState(l).state })),
+                    ...(data.todayGroups || []).map((g2) => ({ start: g2.start_time, dur: Number(g2.duration_minutes) || 60, state: groupState(g2) }))
+                ])).catch(() => { /* تجاهل */ });
                 await Promise.all([refreshOnboarding(), ...sideLoads]);
                 // v53.11: جاي من «اللي جديد» ← «جرّب المساعد الذكي»
                 try { if (new URLSearchParams(location.search).get('ai') === '1') { history.replaceState(null, '', 'dashboard.html'); openAssistant(); } } catch (e) { /* تجاهل */ }
@@ -681,6 +696,8 @@
                 // جاي من إشعار "فاضل حصص متسجلتش": نوديه على حصص النهارده على طول
                 // v45: جاي من البحث ← "ملخص فلوس الشهر"
                 if (new URLSearchParams(location.search).get('income') === '1') { try { document.getElementById('ql-income').click(); } catch (e) { /* تجاهل */ } }
+                // v129: جاي من البحث أو «اللي جديد» ← «وقت لنفسك»
+                if (new URLSearchParams(location.search).get('growth') === '1') { history.replaceState(null, '', 'dashboard.html'); openGrowth(); }
                 if (new URLSearchParams(location.search).get('pending') === '1') {
                     const list = document.getElementById('today-lessons-list');
                     if (list) {

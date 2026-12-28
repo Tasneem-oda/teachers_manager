@@ -28,7 +28,7 @@ n8n (jobs) ──▶ OneSignal / Telegram / OpenAI (المفاتيح في n8n Cr
 ## 3) الحماية لكل نوع endpoint
 | النوع | أمثلة | التحقق | لو فشل |
 |---|---|---|---|
-| مدرس | get-students، save-lesson، export-data… | JWT من Supabase (`/auth/v1/user`، كاش 15 دقيقة) — TM-AUTH v30 | 401 UNAUTHORIZED |
+| مدرس | get-students، save-lesson، export-data، growth… | JWT من Supabase (`/auth/v1/user`، كاش 15 دقيقة) — TM-AUTH v30 | 401 UNAUTHORIZED |
 | مقيّد بالباقة | create-student، ai-chat، prepare-lesson، ask-sources، create-book-source، monthly-income، teacher_assistant، group-ai-chat | لازم ييجي من `plan-gate` بهيدر `X-TM-Gate` (مفتاح مشترك داخلي) + JWT | 403 USE_PLAN_GATE |
 | أدمن (المونيتور) | owner-ops، owner-dashboard، owner-billing، owner-admin، owner-metrics، owner-nudges، owner-reminders | JWT + `tm_is_admin(uid)` جوه دالة قاعدة البيانات | 401 / 403 FORBIDDEN |
 | طالب (رابط) | student-public، student-portal، student-test-answer، game-public | token الرابط (`/s/<token>`) — بيتلغي من المدرس | 404/خطأ |
