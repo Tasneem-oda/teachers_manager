@@ -215,7 +215,7 @@ export function openPaySheet(o) {
         planId: o.planId, period: o.period === 'annual' ? 'annual' : 'monthly',
         method: methods.some((m) => m.id === o.method) ? o.method : methods[0].id,
         step: o.step === 2 ? 2 : 1, file: null, preview: '', sender: String(o.sender || ''), reference: String(o.reference || ''), hint: String(o.hint || ''), busy: false, err: '', done: null, progress: 0,
-        paidEnd: null, askPaid: false, okPaidEnd: null   // «أنت مشترك فعلًا»: آخر يوم، الشاشة مفتوحة؟، والتاريخ اللي أكّد إنه بيدفع زيادة عليه
+        sub: o.sub || null, paidEnd: null, askPaid: false, okPaidEnd: null   // «أنت مشترك فعلًا»: آخر يوم، الشاشة مفتوحة؟، والتاريخ اللي أكّد إنه بيدفع زيادة عليه
     };
     s.paidEnd = paidThrough(o.sub, s.planId);
     const pr0 = priceFor(s.planId, s.period);
@@ -287,7 +287,7 @@ export function openPaySheet(o) {
         } else if (s.askPaid) {   // مشترك فعلًا: نتأكد إنه تحويل جديد قبل ما الطلب يوصل للإدارة
             box.innerHTML = `${head('أنت مشترك فعلًا')}
                 <div class="pay-done"><div class="pay-done-ic">${icon('checkCircle', { size: 44 })}</div>
-                    <h3>اشتراكك شغال لحد ${esc(dateLabel(s.paidEnd))} ✓</h3>
+                    <h3>اشتراكك شغال لحد ${esc(dateLabel(s.paidEnd))}</h3>
                     <p>لو ده نفس التحويل اللي دفعته قبل كده، فهو وصلنا واشتراكك اتفعّل بيه، ومش محتاج تبعت حاجة تاني.</p>
                     <p class="pay-muted">ابعت الطلب بس لو حوّلت مبلغ جديد عشان تزوّد مدة بعد اشتراكك الحالي.</p>
                     <button type="button" class="btn btn-primary pay-main" data-paid-ok>تمام، مش هبعت حاجة</button>
@@ -341,7 +341,7 @@ export function openPaySheet(o) {
         box.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => { saveInputs(); if (s.askPaid) s.askPaid = false; else s.step = 1; s.err = ''; render(); }));
         const pOk = box.querySelector('[data-paid-ok]');
         if (pOk) pOk.addEventListener('click', () => {   // الصفحة ممكن تكون لسه عارضة الحالة القديمة، فبنحمّلها من جديد
-            writeDraft(null); try { sessionStorage.removeItem(SUB_CACHE_KEY); } catch (e) { /* تجاهل */ }
+            writeDraft(null); try { sessionStorage.setItem(SUB_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: s.sub })); } catch (e) { /* تجاهل */ }
             close(true); setTimeout(() => location.replace(location.pathname), 200);
         });
         const pNew = box.querySelector('[data-paid-new]');
@@ -386,7 +386,7 @@ export function openPaySheet(o) {
         if (navigator.onLine === false) { s.err = 'مفيش نت دلوقتي. اتأكد من النت وجرّب تاني.'; render(); return; }
         s.busy = true; s.err = ''; s.progress = 0.05; render();
         const sub = await freshSub();
-        if (sub) s.paidEnd = paidThrough(sub, s.planId);
+        if (sub) { s.sub = sub; s.paidEnd = paidThrough(sub, s.planId); }
         if (s.paidEnd && s.paidEnd !== s.okPaidEnd) { s.busy = false; s.askPaid = true; render(); box.scrollTop = 0; const n = box.querySelector('[data-paid-ok]'); if (n) n.focus({ preventScroll: true }); return; }
         try {
             const { data } = await window.supabaseClient.auth.getSession();

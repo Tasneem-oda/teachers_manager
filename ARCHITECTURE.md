@@ -26,7 +26,7 @@
 | `js/offline-store.js` | IndexedDB `tm-offline` (data/outbox/meta) مشترك مع `sw.js` — نفس الاسم مكتوب في الملفين |
 | `js/auth.js` · `js/session.js` | تسجيل الدخول وتجديد JWT |
 | `js/sidebar.js` | `enforceSubscriptionLock` · `computeSubscriptionState` (لازم يطابق `tm_sub_locked`) |
-| `js/plan.js` · `js/pricing.js` · `js/pay-manual.js` | الباقات + طلب الدفع ورفع الإيصال (`payment-proofs`) |
+| `js/plan.js` · `js/pricing.js` · `js/pay-manual.js` | الباقات + طلب الدفع ورفع الإيصال (`payment-proofs`) · قبل الإرسال بيراجع `/check-subscription`: المشترك فعلًا بيأكّد إنه تحويل جديد |
 | `js/realtime-sync.js` | Supabase realtime على `public.tm_sync` |
 | `js/notifications.js` · `js/push-health.js` · `OneSignalSDKWorker.js` | الإشعارات (OneSignal مدموج في `sw.js`) + إصلاح الربط |
 | `js/track.js` | `track()` و `window.__tmTrackEvent` ← `/track-events` |
