@@ -46,7 +46,7 @@
 .stt-answer { border: 1px solid var(--border); border-radius: 12px; padding: .7rem .85rem; line-height: 1.85; background: #FAF8FB; white-space: normal; }
 .stt-grade, .stt-edit { display: grid; gap: .6rem; margin-top: .8rem; }
 .stt-grade label, .stt-lbl { display: grid; gap: .3rem; font-weight: 600; font-size: .9rem; }
-.stt-grade input, .stt-grade textarea, .stt-edit input, .stt-edit textarea { width: 100%; border: 1px solid var(--border); border-radius: 10px; padding: .5rem .7rem; font: inherit; background: #fff; }
+.stt-grade input, .stt-grade textarea, .stt-edit input, .stt-edit textarea { width: 100%; border: 1px solid var(--border); border-radius: 10px; padding: .5rem .7rem; font: inherit; font-size: 1rem; background: #fff; }
 .stt-grade .btn, .stt-edit > .btn { justify-self: start; }
 .stt-eqs { display: grid; gap: .7rem; }
 .stt-eq { border: 1px solid var(--border); border-radius: 12px; padding: .6rem .75rem; display: grid; gap: .4rem; margin: 0; min-width: 0; }
