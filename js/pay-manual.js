@@ -12,7 +12,7 @@ import { api, uploadResilient } from './api.js?v=126';
 import { icon } from './icons.js?v=126';
 import { toLatinDigits } from './utils.js?v=126';
 import { priceFor, planById, money, waUrl, currentUserInfo, offerTitle, setPriceLock } from './pricing.js?v=126';
-import { dateLabel, dayWord } from './sub-hero.js?v=126';
+import { dateLabel, dayWord, subPhase } from './sub-hero.js?v=126';
 
 const PAY = CONFIG.PRICING.PAY || {};
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -123,6 +123,20 @@ export function approvedPeriodText(req, sub) {
     const extra = left > 0 ? ` المدة دي = ${left > 2 ? `${left} ` : ''}${dayWord(left)} ${left === 1 ? 'باقي' : 'باقيين'} من اشتراكك الحالي + ${req.period === 'annual' ? 'سنة جديدة' : 'شهر جديد'} بيبدأ ${dateLabel(start)}.` : '';
     return `شغال لحد ${dateLabel(end)}.${extra}`;
 }
+/**
+ * اشتراك شغال بيغطي الباقة المطلوبة وفاضل فيه أكتر من أسبوع ← آخر يوم فيه (وإلا null).
+ * التجديد في آخر أسبوع والترقية من البداية للاحترافية مش داخلين: دول دفع جديد متوقع.
+ */
+function paidThrough(sub, planId) {
+    const ph = subPhase(sub, null);
+    if (!['active', 'reserved'].includes(ph.key)) return null;
+    if (ph.plan && ph.plan.id === 'starter' && planId === 'pro') return null;
+    return (ph.key === 'reserved' ? ph.paidEnd : ph.end) || null;
+}
+/** حالة الاشتراك من السيرفر دلوقتي (مش المحفوظة): ممكن يكون اتفعّل من دقيقة. لو ماردّش بنكمّل عادي */
+async function freshSub() {
+    try { return await Promise.race([api.checkSubscription(), new Promise((r) => setTimeout(() => r(null), 6000))]); } catch (e) { return null; }
+}
 const pending = () => (state.requests || []).find((x) => x.status === 'pending') || null;
 
 /** كارت حالة آخر طلب (بيتراجع / اتفعّل / محتاج يتبعت تاني) + «كمّل طلبك» لو حوّل ومابعتش الطلب */
@@ -131,7 +145,11 @@ export function renderPayStatus(el, { onChange, sub } = {}) {
     const list = state.requests || [];
     const last = list[0];
     const p = pending();
-    const draft = readDraft();
+    const saved = readDraft();
+    // اتفعّل بعد ما بدأ الدفع (دفع على واتساب مثلًا): «كمّل التأكيد» مالهاش لازمة وبتبعت طلب مكرر
+    const covered = saved ? paidThrough(sub, saved.plan) : null;
+    const draft = covered && covered !== saved.until ? null : saved;
+    const lastCovered = last ? paidThrough(sub, last.plan) : null;
     let html = '';
     if (p) {
         const plan = planById(p.plan);
@@ -147,6 +165,7 @@ export function renderPayStatus(el, { onChange, sub } = {}) {
             <div class="pay-st-ic">${icon('warning', { size: 20 })}</div>
             <div class="pay-st-b"><b>محتاجين نراجع تحويلك تاني</b>
                 <span>${esc(last.reject_reason || 'مالقيناش التحويل ده عندنا.')}</span>
+                ${lastCovered ? `<span><b>اشتراكك الحالي شغال عادي لحد ${esc(dateLabel(lastCovered))}.</b> ابعت تاني بس لو حوّلت مبلغ جديد.</span>` : ''}
                 <div class="pay-st-row"><button type="button" class="btn btn-primary pay-st-btn" data-pay-retry="${esc(last.plan)}|${esc(last.period)}">ابعت تاني</button>
                 <a class="pay-link" href="${waUrl('أهلًا، طلب الدفع بتاعي اترفض ومحتاج مساعدة')}" target="_blank" rel="noopener">كلّمنا على واتساب</a></div></div></div>`;
     } else if (last && last === recentApproval()) {
@@ -171,9 +190,9 @@ export function renderPayStatus(el, { onChange, sub } = {}) {
         renderPayStatus(el, { onChange, sub }); if (onChange) onChange();
     });
     const rt = el.querySelector('[data-pay-retry]');
-    if (rt) rt.addEventListener('click', () => { const [planId, period] = rt.dataset.payRetry.split('|'); openPaySheet({ planId, period, step: 2, method: last.method, sender: last.sender, reference: last.reference, hint: last.reject_reason, onDone: () => { renderPayStatus(el, { onChange, sub }); if (onChange) onChange(); } }); });
+    if (rt) rt.addEventListener('click', () => { const [planId, period] = rt.dataset.payRetry.split('|'); openPaySheet({ planId, period, step: 2, method: last.method, sender: last.sender, reference: last.reference, hint: last.reject_reason, sub, onDone: () => { renderPayStatus(el, { onChange, sub }); if (onChange) onChange(); } }); });
     const rs = el.querySelector('[data-pay-resume]');
-    if (rs) rs.addEventListener('click', () => openPaySheet({ planId: draft.plan, period: draft.period, method: draft.method, step: 2, onDone: () => { renderPayStatus(el, { onChange, sub }); if (onChange) onChange(); } }));
+    if (rs) rs.addEventListener('click', () => openPaySheet({ planId: draft.plan, period: draft.period, method: draft.method, step: 2, sub, onDone: () => { renderPayStatus(el, { onChange, sub }); if (onChange) onChange(); } }));
     const fg = el.querySelector('[data-pay-forget]');
     if (fg) fg.addEventListener('click', () => { writeDraft(null); renderPayStatus(el, { onChange, sub }); });
 }
@@ -186,7 +205,7 @@ export const hasPending = () => !!pending();
 // ------------------------------------------------------------------ نافذة الدفع
 let sheet = null;
 /**
- * @param {{planId:string, period?:string, method?:string, step?:1|2, onDone?:Function}} o
+ * @param {{planId:string, period?:string, method?:string, step?:1|2, sub?:object|null, onDone?:Function}} o
  */
 export function openPaySheet(o) {
     const methods = availableMethods();
@@ -195,8 +214,10 @@ export function openPaySheet(o) {
     const s = {
         planId: o.planId, period: o.period === 'annual' ? 'annual' : 'monthly',
         method: methods.some((m) => m.id === o.method) ? o.method : methods[0].id,
-        step: o.step === 2 ? 2 : 1, file: null, preview: '', sender: String(o.sender || ''), reference: String(o.reference || ''), hint: String(o.hint || ''), busy: false, err: '', done: null, progress: 0
+        step: o.step === 2 ? 2 : 1, file: null, preview: '', sender: String(o.sender || ''), reference: String(o.reference || ''), hint: String(o.hint || ''), busy: false, err: '', done: null, progress: 0,
+        paidEnd: null, askPaid: false, okPaidEnd: null   // «أنت مشترك فعلًا»: آخر يوم، الشاشة مفتوحة؟، والتاريخ اللي أكّد إنه بيدفع زيادة عليه
     };
+    s.paidEnd = paidThrough(o.sub, s.planId);
     const pr0 = priceFor(s.planId, s.period);
     if (!pr0.available) s.period = 'monthly';
     try { const prof = JSON.parse(localStorage.getItem('user_profile') || 'null'); if (prof && prof.phone) s.defaultPhone = toLatinDigits(String(prof.phone)).replace(/[^\d+]/g, ''); } catch (e) { /* تجاهل */ }
@@ -263,6 +284,14 @@ export function openPaySheet(o) {
                     <p>بنراجع التحويل بنفسنا ونفعّل اشتراكك في <b>${esc(plan ? plan.name : '')}</b> في أسرع وقت، وبيوصلك إشعار أول ما يتفعّل.</p>
                     <p class="pay-muted">لو عندك أي سؤال إحنا موجودين على واتساب.</p>
                     <button type="button" class="btn btn-primary pay-main" data-close>تمام</button></div>`;
+        } else if (s.askPaid) {   // مشترك فعلًا: نتأكد إنه تحويل جديد قبل ما الطلب يوصل للإدارة
+            box.innerHTML = `${head('أنت مشترك فعلًا')}
+                <div class="pay-done"><div class="pay-done-ic">${icon('checkCircle', { size: 44 })}</div>
+                    <h3>اشتراكك شغال لحد ${esc(dateLabel(s.paidEnd))} ✓</h3>
+                    <p>لو ده نفس التحويل اللي دفعته قبل كده، فهو وصلنا واشتراكك اتفعّل بيه، ومش محتاج تبعت حاجة تاني.</p>
+                    <p class="pay-muted">ابعت الطلب بس لو حوّلت مبلغ جديد عشان تزوّد مدة بعد اشتراكك الحالي.</p>
+                    <button type="button" class="btn btn-primary pay-main" data-paid-ok>تمام، مش هبعت حاجة</button>
+                    <button type="button" class="pay-link" data-paid-new>حوّلت مبلغ جديد، ابعت الطلب</button></div>`;
         } else if (s.step === 1) {
             const vNum = PAY.VODAFONE_CASH; const iAddr = PAY.INSTAPAY_ADDRESS; const iPhone = PAY.INSTAPAY_PHONE;
             const target = s.method === 'vodafone_cash'
@@ -271,6 +300,7 @@ export function openPaySheet(o) {
                    ${iAddr ? `<div class="pay-field"><span class="pay-lbl">أو حوّل على العنوان</span><div class="pay-copy"><b dir="ltr">${esc(iAddr)}</b><button type="button" class="pay-cp" data-copy="${esc(iAddr)}">${icon('copy', { size: 15 })} انسخ</button></div></div>` : ''}
                    ${iPhone ? `<div class="pay-field"><span class="pay-lbl">أو على الرقم</span><div class="pay-copy"><b dir="ltr">${esc(iPhone)}</b><button type="button" class="pay-cp" data-copy="${esc(iPhone)}">${icon('copy', { size: 15 })} انسخ</button></div></div>` : ''}`;
             box.innerHTML = `${head('ادفع واشترك')}${stepper()}
+                ${s.paidEnd ? `<p class="pay-hint" role="note">${icon('info', { size: 16 })}<span>اشتراكك شغال لحد ${esc(dateLabel(s.paidEnd))}. ادفع بس لو عايز تزوّد مدة جديدة بعده.</span></p>` : ''}
                 <div class="pay-sum"><div><span class="pay-lbl">${esc(plan ? plan.name : '')} · ${s.period === 'annual' ? 'سنة كاملة' : 'شهر'}</span>
                     <div class="pay-amount"><b>${pr.price.toLocaleString('en-US')}</b> جنيه</div>${pr.offer ? `<span class="pay-offer">🎁 ${esc(offerTitle())}</span>` : ''}</div>
                     <button type="button" class="pay-cp" data-copy="${pr.price}">${icon('copy', { size: 15 })} انسخ المبلغ</button></div>
@@ -308,11 +338,18 @@ export function openPaySheet(o) {
 
     function bind() {
         box.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => close()));
-        box.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => { saveInputs(); s.step = 1; s.err = ''; render(); }));
+        box.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => { saveInputs(); if (s.askPaid) s.askPaid = false; else s.step = 1; s.err = ''; render(); }));
+        const pOk = box.querySelector('[data-paid-ok]');
+        if (pOk) pOk.addEventListener('click', () => {   // الصفحة ممكن تكون لسه عارضة الحالة القديمة، فبنحمّلها من جديد
+            writeDraft(null); try { sessionStorage.removeItem(SUB_CACHE_KEY); } catch (e) { /* تجاهل */ }
+            close(true); setTimeout(() => location.replace(location.pathname), 200);
+        });
+        const pNew = box.querySelector('[data-paid-new]');
+        if (pNew) pNew.addEventListener('click', () => { s.okPaidEnd = s.paidEnd; s.askPaid = false; submit(); });
         box.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => flashCopied(b, await copyText(b.dataset.copy))));
         box.querySelectorAll('[data-method]').forEach((b) => b.addEventListener('click', () => { s.method = b.dataset.method; s.sender = ''; render(); const n = box.querySelector(`[data-method="${s.method}"]`); if (n) n.focus(); }));
         const nx = box.querySelector('[data-next]');
-        if (nx) nx.addEventListener('click', () => { writeDraft({ plan: s.planId, period: s.period, method: s.method }); s.step = 2; render(); box.scrollTop = 0; });
+        if (nx) nx.addEventListener('click', () => { writeDraft({ plan: s.planId, period: s.period, method: s.method, until: s.paidEnd }); s.step = 2; render(); box.scrollTop = 0; });
         const fi = box.querySelector('#pay-file');
         if (fi) fi.addEventListener('change', () => {
             const f = fi.files && fi.files[0]; if (!f) return;
@@ -348,6 +385,9 @@ export function openPaySheet(o) {
         if (sender.length < 3) { s.err = 'اكتب اسمك زي ما هو في إنستاباي عشان نلاقي التحويل.'; render(); const n = box.querySelector('#pay-sender'); if (n) n.focus(); return; }
         if (navigator.onLine === false) { s.err = 'مفيش نت دلوقتي. اتأكد من النت وجرّب تاني.'; render(); return; }
         s.busy = true; s.err = ''; s.progress = 0.05; render();
+        const sub = await freshSub();
+        if (sub) s.paidEnd = paidThrough(sub, s.planId);
+        if (s.paidEnd && s.paidEnd !== s.okPaidEnd) { s.busy = false; s.askPaid = true; render(); box.scrollTop = 0; const n = box.querySelector('[data-paid-ok]'); if (n) n.focus({ preventScroll: true }); return; }
         try {
             const { data } = await window.supabaseClient.auth.getSession();
             const uid = data && data.session && data.session.user && data.session.user.id;

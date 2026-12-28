@@ -328,7 +328,7 @@
                 payStatusEl.classList.add('pay-pulse'); setTimeout(() => payStatusEl.classList.remove('pay-pulse'), 1200);
                 return;
             }
-            openPaySheet({ planId, period: per, onDone: refreshPayStatus });
+            openPaySheet({ planId, period: per, sub: mySub, onDone: refreshPayStatus });
         }
 
         // ---------------------------------------------------------------- ملخص الأسعار
