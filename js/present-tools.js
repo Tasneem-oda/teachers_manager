@@ -6,11 +6,11 @@
  * • "صفحة بيضا" (السبورة) في أي وقت، وقص جزء من الكتاب للسبورة
  * • أزرار الكيبورد لكل ده (بتشتغل والكيبورد عربي برضه)
  */
-import { icon } from './icons.js?v=126';
-import { cleanMsg } from './utils.js?v=126';
-import { W, InkLayer, InkController, ToolDock, handleInkKey, LaserPointer, confirmIn } from './annotate.js?v=126';
-import { openWhiteboard, isWhiteboardOpen } from './whiteboard.js?v=126';
-import { isStarterCached, proOnly } from './plan.js?v=126';
+import { icon } from './icons.js?v=127';
+import { cleanMsg } from './utils.js?v=127';
+import { W, InkLayer, InkController, ToolDock, handleInkKey, LaserPointer, confirmIn } from './annotate.js?v=127';
+import { openWhiteboard, isWhiteboardOpen } from './whiteboard.js?v=127';
+import { isStarterCached, proOnly } from './plan.js?v=127';
 
 // v44: أدوات الشرح والسبورة = الباقة الاحترافية (العرض والتكبير وملء الشاشة والوضع الليلي للكل)
 const PRO_TOOLS_NAME = 'أدوات الشرح والسبورة';
@@ -28,7 +28,7 @@ const SHORTCUTS = [
 ];
 
 export class PresentTools {
-    /** @param {import('./book-viewer.js?v=126').BookViewer} viewer */
+    /** @param {import('./book-viewer.js?v=127').BookViewer} viewer */
     constructor(viewer) {
         this.v = viewer;
         this.layers = new Map();       // page → InkLayer
