@@ -639,6 +639,8 @@ textarea[readonly]#f-homework { background: var(--bg-secondary, #F5F2F8); color:
 .bill-modal .ls-check input[type="checkbox"] { flex: none; width: 18px; height: 18px; min-height: 0; padding: 0; margin: .15rem 0 0; }
 .rpi-wait { align-self: center; margin: auto; padding: 2rem 1rem; color: var(--text-secondary); font-weight: 600; text-align: center; }
 .rpi-acts { flex: none; }
+/* v130: الموبايل بالعرض: المعاينة تصغر عشان الزراير تفضل باينة */
+@media (max-height: 520px) { .rpi-box .bm-title { margin-bottom: .4rem; } .rpi-box .rpi-prev { flex: 1 1 0; height: auto; min-height: 90px; } .rpi-box .rpi-full { display: none; } .rpi-box .rpi-acts { margin-top: .5rem; } }
 .rpi-acts .btn[hidden] { display: none; }
 @media (max-width: 420px) { .bm-buttons .btn.bm-img { flex-basis: 100%; } }
 

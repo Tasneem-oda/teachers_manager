@@ -30,6 +30,7 @@
 | `js/realtime-sync.js` | Supabase realtime على `public.tm_sync` |
 | `js/notifications.js` · `js/push-health.js` · `OneSignalSDKWorker.js` | الإشعارات (OneSignal مدموج في `sw.js`) + إصلاح الربط |
 | `js/growth.js` · `css/growth.css` | «وقت لنفسك» ([ADR-005](docs/ADR/005-growth-and-event-reminders.md)): كارت على الرئيسية ونافذة الإضافة. لو وقع الرئيسية بتكمّل عادي |
+| `js/schedule-image.js` | «صورة الجدول» (v130): الأسبوع المعروض (حصص + مواعيد شخصية + «وقت لنفسك») صورة على الجهاز، من غير سيرفر. نافذة المعاينة والمشاركة مشتركة مع `js/report-image.js` |
 | `js/local-reminders.js` | تذكير الحصص والمواعيد الشخصية من على الجهاز (`dueEventReminders` لازم يطابق `event_reminders_fire`) |
 | `js/track.js` | `track()` و `window.__tmTrackEvent` ← `/track-events` |
 | `js/book-libs.js` | pdf.js بـ `enableScripting:false` و `isEvalSupported:false` (شرط استثناء الثغرة في `scripts/ci/audit-allowlist.json`) |

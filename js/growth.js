@@ -98,6 +98,14 @@ async function mark(goal, day, kind) {
     return d;
 }
 
+/** «وقت لنفسك» الشغال دلوقتي لصورة الجدول (js/schedule-image.js) ← [{ emoji, title, when }]. النت واقع أو بطيء: آخر نسخة محفوظة */
+export async function growthPlan(timeout = 6000) {
+    let d = null;
+    try { d = await Promise.race([call({ action: 'growth_get' }), new Promise((r) => setTimeout(r, timeout))]); } catch (e) { /* آخر نسخة محفوظة */ }
+    d = d || cached();
+    return ((d && d.goals) || []).filter((g) => g.status === 'active').map((g) => ({ emoji: catOf(g).ic, title: g.title, when: whenText(g) }));
+}
+
 // ------------------------------------------------------------------ الكارت
 let card = null;   // { root, slots }
 let refreshing = null;
