@@ -6,12 +6,12 @@
  *  - مدرس تبع أكاديمية: حالة اشتراكه مع الأكاديمية وزرار الخروج.
  * كل الصلاحيات بتتأكد في السيرفر (tm_academy_api) — الواجهة بتخبّي بس اللي مش مسموح.
  */
-import { api } from './api.js?v=129';
-import { Formatters, ErrorHandler, tmConfirm, cleanMsg } from './utils.js?v=129';
-import { icon } from './icons.js?v=129';
-import { waUrl } from './pricing.js?v=129';
-import { linkUrl } from './student-link.js?v=129';
-import { writeAcademy, refreshAcademy, isManagerRole } from './academy-nav.js?v=129';
+import { api } from './api.js?v=130';
+import { Formatters, ErrorHandler, tmConfirm, cleanMsg } from './utils.js?v=130';
+import { icon } from './icons.js?v=130';
+import { waUrl } from './pricing.js?v=130';
+import { linkUrl } from './student-link.js?v=130';
+import { writeAcademy, refreshAcademy, isManagerRole } from './academy-nav.js?v=130';
 
 const esc = Formatters.escapeHtml;
 const JOIN_KEY = 'tm_acad_join';

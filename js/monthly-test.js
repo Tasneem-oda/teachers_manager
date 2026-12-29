@@ -6,11 +6,11 @@
  *  - مدرس مادة تانية: لازم يرفع محتوى مادته (كتاب) الأول، وبعدها المساعد الذكي بيعمل الاختبار من الكتاب
  *  - التذكير: المدرس بيختار أيام في الشهر (لحد 4 مرات) ← كارت على الرئيسية + إشعار من الخادم
  */
-import { Formatters, ErrorHandler, firstName } from './utils.js?v=129';
-import { toWhatsApp } from './phone.js?v=129';
+import { Formatters, ErrorHandler, firstName } from './utils.js?v=130';
+import { toWhatsApp } from './phone.js?v=130';
 const whatsappUrl = (phone, text) => { const n = toWhatsApp(phone); const q = text ? `?text=${encodeURIComponent(text)}` : ''; return `https://wa.me/${n || ''}${q}`; };
-import { cachedPrefs } from './prefs.js?v=129';
-import { isQuranTeacher, hasSubject, subjectsLine } from './subjects.js?v=129';
+import { cachedPrefs } from './prefs.js?v=130';
+import { isQuranTeacher, hasSubject, subjectsLine } from './subjects.js?v=130';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 
@@ -201,13 +201,13 @@ export function mountTestCard(root) {
  */
 export async function openMonthlyTest(o = {}) {
     css();
-    const ui = await import('./games/ui.js?v=129');
-    const { api } = await import('./api.js?v=129');
+    const ui = await import('./games/ui.js?v=130');
+    const { api } = await import('./api.js?v=130');
     ui.setupGamesUi({ api });
     ui.ensureUiCss();
     // المدرس عنده اختبار جاهز من برّه (لينك أو أسئلة) للطالب ده
     if (o.student) {
-        const { openExternalTest } = await import('./student-tests-ui.js?v=129');
+        const { openExternalTest } = await import('./student-tests-ui.js?v=130');
         o = { ...o, extra: '<p class="mt-help">عندك اختبار جاهز؟ <button type="button" class="btn btn-sm btn-ghost" data-mt-ext>ابعت لينك أو أسئلتك</button></p>',
             wireExtra: (m, close) => { m.querySelector('[data-mt-ext]').onclick = () => { close(); openExternalTest(o.student); }; } };
     }
@@ -231,7 +231,7 @@ export async function openMonthlyTest(o = {}) {
     </div>`, async (m, close) => {
         if (o.wireExtra) o.wireExtra(m, close);
         const $ = (id) => m.querySelector(`#${id}`);
-        const q = await import('./games/quran.js?v=129');
+        const q = await import('./games/quran.js?v=130');
         let list = [];
         let chosen = [];
         let students = o.students || null;

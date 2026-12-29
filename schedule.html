@@ -17,8 +17,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap"></noscript>
-    <link rel="stylesheet" href="css/style.css?v=129">
-    <link rel="stylesheet" href="css/lessons.css?v=129">
+    <link rel="stylesheet" href="css/style.css?v=130">
+    <link rel="stylesheet" href="css/lessons.css?v=130">
     <!-- PWA: أيقونات التطبيق والبيانات الوصفية اللازمة للتثبيت على الشاشة الرئيسية والدومين -->
     <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
@@ -201,8 +201,8 @@
         .wk-block.is-conflict { border-style: dashed !important; border-width: 2px !important; background-image: repeating-linear-gradient(135deg, rgba(192,57,43,0.16) 0 6px, transparent 6px 12px) !important; box-shadow: 0 0 0 1px rgba(192,57,43,0.45); }
         .wk-block.is-conflict b { color: var(--cf-text); }
     </style>
-    <link rel="stylesheet" href="css/v29.css?v=129">
-    <link rel="stylesheet" href="css/ui.css?v=129">
+    <link rel="stylesheet" href="css/v29.css?v=130">
+    <link rel="stylesheet" href="css/ui.css?v=130">
 </head>
 <body>
     <!-- Google Tag Manager (noscript) -->
@@ -384,20 +384,20 @@
     <div id="success-toast" style="display:none;"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-    <script type="module" src="js/config.js?v=129"></script>
+    <script type="module" src="js/config.js?v=130"></script>
     <script type="module">
-        import { Auth } from './js/auth.js?v=129';
-        import { api } from './js/api.js?v=129';
-        import { ErrorHandler, Formatters, uuidv4, askChoice } from './js/utils.js?v=129';
-        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=129';
-        import { icon } from './js/icons.js?v=129';
-        import { mountTimePicker, refreshTimePicker, mountDayChips } from './js/form-widgets.js?v=129';
+        import { Auth } from './js/auth.js?v=130';
+        import { api } from './js/api.js?v=130';
+        import { ErrorHandler, Formatters, uuidv4, askChoice } from './js/utils.js?v=130';
+        import { renderSidebar, renderTopHeader } from './js/sidebar.js?v=130';
+        import { icon } from './js/icons.js?v=130';
+        import { mountTimePicker, refreshTimePicker, mountDayChips } from './js/form-widgets.js?v=130';
         import {
             DAY_NAMES, DAY_SHORT, EVENT_COLORS, isoDate, parseDate, weekStart, addDays, sameDay, weekDays,
             minutesToTime, formatClock12, formatRange, durationText, formatDayDate, occursOn,
             lessonItem, eventItem, itemsOn, layoutLanes, findConflicts, dayConflicts
-        } from './js/calendar-utils.js?v=129';
-        import { groupTitle, membersText } from './js/groups-utils.js?v=129';
+        } from './js/calendar-utils.js?v=130';
+        import { groupTitle, membersText } from './js/groups-utils.js?v=130';
 
         renderSidebar('schedule');
         renderTopHeader({ title: 'جدول الحصص', subtitle: 'حصصك ومواعيدك في مكان واحد' });
@@ -408,7 +408,7 @@
         document.getElementById('nav-prev').innerHTML = icon('chevronRight', { size: 18 });
         document.getElementById('nav-next').innerHTML = icon('chevronLeft', { size: 18 });
 
-        import { storeEventReminders } from './js/local-reminders.js?v=129';
+        import { storeEventReminders } from './js/local-reminders.js?v=130';
 
         const $ = (id) => document.getElementById(id);
         const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
@@ -716,7 +716,7 @@
         });
         // v47: اقترح ميعاد فاضي (من مواعيد الشغل والجدول الحالي) — "احجزه" بيفتح حصة جديدة بالميعاد
         $('btn-free').addEventListener('click', async () => {
-            const m = await import('./js/free-slots.js?v=129');
+            const m = await import('./js/free-slots.js?v=130');
             m.openFreeSlots({ items, onUse: (slot) => openItemModal({ type: 'lesson', date: slot.date, start: slot.start }) });
         });
         // v130: الأسبوع المعروض (حصص + مواعيد + «وقت لنفسك») صورة يحتفظ بيها المدرس
@@ -728,7 +728,7 @@
             try {
                 if (eventsMissing) await reloadItems().catch(() => { /* التنبيه تحت */ });
                 if (eventsMissing) ErrorHandler.showError('مواعيدك الشخصية ماتحمّلتش، فمش هتظهر في الصورة. جرّب تاني لما النت يتحسن.', 7000);
-                const m = await import('./js/schedule-image.js?v=129');
+                const m = await import('./js/schedule-image.js?v=130');
                 await m.openScheduleImage({ days: weekDays(wStart), items, colorsOf: itemColors });
             } catch (e) {
                 ErrorHandler.showError('مقدرناش نجهّز الصورة. اتأكد من النت وجرّب تاني.');
@@ -1104,7 +1104,7 @@
             if (!authInfo) return;
             await loadData();
             // v29.8: لو اتسجّل موعد من جهاز تاني (أو المدرس رجع للبرنامج) الجدول يتحدّث لوحده
-            import('./js/auto-refresh.js?v=129').then((m) => m.onAppResume(refreshSilently)).catch(() => { /* تجاهل */ });
+            import('./js/auto-refresh.js?v=130').then((m) => m.onAppResume(refreshSilently)).catch(() => { /* تجاهل */ });
             const addStudent = new URLSearchParams(location.search).get('add_student');
             if (addStudent) openItemModal({ type: 'lesson', date: selected });
             if (new URLSearchParams(location.search).get('image') === '1') $('btn-image').click();
@@ -1113,6 +1113,6 @@
             setInterval(() => { if (!document.querySelector('.modal.active')) render(); }, 60000);
         })();
     </script>
-    <script src="js/pwa-install.js?v=129" defer></script>
+    <script src="js/pwa-install.js?v=130" defer></script>
 </body>
 </html>
