@@ -1,0 +1,33 @@
+name: devices-ios-tmp
+on:
+  push:
+    branches: ['claude/project-thread-8cgtrs']
+permissions:
+  contents: read
+concurrency: { group: devices-ios-tmp, cancel-in-progress: true }
+jobs:
+  ios:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy: { fail-fast: false, matrix: { include: [ { os: macos-15, dev: iPhone } ] } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo systemsetup -settimezone Africa/Cairo >/dev/null 2>&1 || true
+          xcrun simctl list devices available | grep -E "^--|iPhone|iPad" | head -50
+          mkdir /tmp/w && cd /tmp/w && npm init -y >/dev/null && npm i @supabase/supabase-js@2.45.4 >/dev/null
+          sudo safaridriver --enable
+      - run: |
+          safaridriver --version; date
+          D=$(xcrun simctl list devices available | grep -E "${{ matrix.dev }}" | head -1 | sed -E 's/^ *(.*) \([0-9A-F-]{36}\).*/\1/'); echo "DEVICE $D"
+          xcrun simctl boot "$D" || true; xcrun simctl bootstatus "$D" -b | tail -1; date; xcrun simctl openurl "$D" https://example.com; sleep 15
+          SB_UMD=/tmp/w/node_modules/@supabase/supabase-js/dist/umd/supabase.js node tests/devices-tmp/safari.js "$D"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "shots-${{ matrix.dev }}", path: tests/devices-tmp/out }
+      - name: iPad
+        if: always()
+        run: |
+          D=$(xcrun simctl list devices available | grep -E "iPad" | head -1 | sed -E 's/^ *(.*) \([0-9A-F-]{36}\).*/\1/'); echo "DEVICE $D"
+          xcrun simctl shutdown all; xcrun simctl boot "$D" || true; xcrun simctl bootstatus "$D" -b | tail -1
+          SB_UMD=/tmp/w/node_modules/@supabase/supabase-js/dist/umd/supabase.js node tests/devices-tmp/safari.js "$D"
