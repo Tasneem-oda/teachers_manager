@@ -432,6 +432,7 @@ input:focus, textarea:focus, select:focus {
 
     /* لوحة التحكم: تكديس عمودي بدل عمودين جنبًا إلى جنب على الشاشات الصغيرة */
     .dashboard-grid { grid-template-columns: 1fr; }
+    .dashboard-grid > * { min-width: 0; }   /* اسم طالب طويل كان بيوسّع الصفحة عن شاشة 320px */
 
     /* عنصر "حصص اليوم" (v25): الوقت جنب الاسم بخط واضح، والزرارين في صف واحد بنفس الارتفاع */
     .lesson-item { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0.6rem; }

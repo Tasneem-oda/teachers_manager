@@ -4,13 +4,13 @@
  *  - مستقل عن الحصص والجدول: لو التحميل فشل الكارت بيستخبى والرئيسية بتكمّل عادي.
  *  - «خلّصتها» بتشتغل من غير نت (طابور js/api.js) وبتتحسب مرة واحدة في اليوم.
  */
-import { api, Outbox } from './api.js?v=129';
-import { CONFIG } from './config.js?v=129';
-import { icon } from './icons.js?v=129';
-import { Formatters, ErrorHandler, uuidv4, tmConfirm } from './utils.js?v=129';
-import { mountDayChips, mountTimePicker } from './form-widgets.js?v=129';
-import { DAY_NAMES, durationText as durText, formatClock12 } from './calendar-utils.js?v=129';
-import { appParts } from './server-time.js?v=129';
+import { api, Outbox } from './api.js?v=130';
+import { CONFIG } from './config.js?v=130';
+import { icon } from './icons.js?v=130';
+import { Formatters, ErrorHandler, uuidv4, tmConfirm } from './utils.js?v=130';
+import { mountDayChips, mountTimePicker } from './form-widgets.js?v=130';
+import { DAY_NAMES, durationText as durText, formatClock12 } from './calendar-utils.js?v=130';
+import { appParts } from './server-time.js?v=130';
 
 const esc = (s) => Formatters.escapeHtml(s == null ? '' : String(s));
 const CACHE_KEY = 'tm_growth_v1';
@@ -96,6 +96,14 @@ async function mark(goal, day, kind) {
     if (!r.queued) return withQueue(store(r));
     const d = cached() || { goals: [goal] };
     return d;
+}
+
+/** «وقت لنفسك» الشغال دلوقتي لصورة الجدول (js/schedule-image.js) ← [{ emoji, title, when }]. النت واقع أو بطيء: آخر نسخة محفوظة */
+export async function growthPlan(timeout = 6000) {
+    let d = null;
+    try { d = await Promise.race([call({ action: 'growth_get' }), new Promise((r) => setTimeout(r, timeout))]); } catch (e) { /* آخر نسخة محفوظة */ }
+    d = d || cached();
+    return ((d && d.goals) || []).filter((g) => g.status === 'active').map((g) => ({ emoji: catOf(g).ic, title: g.title, when: whenText(g) }));
 }
 
 // ------------------------------------------------------------------ الكارت
