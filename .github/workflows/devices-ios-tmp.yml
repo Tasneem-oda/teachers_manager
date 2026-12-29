@@ -9,7 +9,7 @@ jobs:
   ios:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
-    strategy: { fail-fast: false, matrix: { include: [ { os: macos-15, dev: iPhone } ] } }
+    strategy: { fail-fast: false, matrix: { include: [ { os: macos-15-intel, dev: iPhone } ] } }
     steps:
       - uses: actions/checkout@v4
       - run: |
