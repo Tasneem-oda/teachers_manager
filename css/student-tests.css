@@ -39,10 +39,14 @@
 .stt-opt em.pick { color: var(--primary); }
 .stt-let { width: 24px; height: 24px; border-radius: 50%; background: #F1EEF3; display: inline-flex; align-items: center; justify-content: center; font-size: .78rem; font-weight: 700; flex-shrink: 0; }
 .stt-text-q { margin: .6rem 0; } .stt-text-q div { line-height: 1.8; padding: .5rem 0; }
+.stt-link { display: flex; align-items: center; gap: .6rem; min-height: 48px; border: 1px solid var(--primary); border-radius: 12px; padding: .55rem .8rem; margin: .6rem 0; color: var(--primary); text-decoration: none; }
+.stt-link:hover { background: #F4EFF8; }
+.stt-link span { display: grid; min-width: 0; }
+.stt-link small { color: var(--text-secondary); text-align: right; overflow-wrap: anywhere; }
 .stt-answer { border: 1px solid var(--border); border-radius: 12px; padding: .7rem .85rem; line-height: 1.85; background: #FAF8FB; white-space: normal; }
 .stt-grade, .stt-edit { display: grid; gap: .6rem; margin-top: .8rem; }
 .stt-grade label, .stt-lbl { display: grid; gap: .3rem; font-weight: 600; font-size: .9rem; }
-.stt-grade input, .stt-grade textarea, .stt-edit input, .stt-edit textarea { width: 100%; border: 1px solid var(--border); border-radius: 10px; padding: .5rem .7rem; font: inherit; background: #fff; }
+.stt-grade input, .stt-grade textarea, .stt-edit input, .stt-edit textarea { width: 100%; border: 1px solid var(--border); border-radius: 10px; padding: .5rem .7rem; font: inherit; font-size: 1rem; background: #fff; }
 .stt-grade .btn, .stt-edit > .btn { justify-self: start; }
 .stt-eqs { display: grid; gap: .7rem; }
 .stt-eq { border: 1px solid var(--border); border-radius: 12px; padding: .6rem .75rem; display: grid; gap: .4rem; margin: 0; min-width: 0; }

@@ -1,0 +1,59 @@
+/* growth.css — v129: «وقت لنفسك» (js/growth.js) */
+#growth-root:empty { display: none; }
+.gr-card { border-inline-start: 4px solid var(--success); }
+.gr-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .6rem; }
+.gr-head h3 { margin: 0; font-size: 1rem; display: flex; align-items: center; gap: .45rem; color: var(--primary); }
+.gr-row, .gr-item { display: flex; align-items: center; gap: .8rem; }
+.gr-ic { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 12px; display: grid; place-items: center; font-size: 1.25rem; background: rgba(111, 143, 114, .15); color: var(--success-text); }
+.gr-ic.is-done { background: var(--success-text); color: #fff; }
+.gr-txt { flex: 1 1 0; min-width: 0; display: grid; gap: .2rem; }
+.gr-txt b { font-size: 1rem; overflow-wrap: anywhere; line-height: 1.5; }
+.gr-txt > span { font-size: .85rem; color: var(--text-secondary); line-height: 1.6; }
+.gr-week { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.gr-dots { display: inline-flex; gap: 4px; }
+.gr-dots i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--success-text); box-sizing: border-box; }
+.gr-dots i.on { background: var(--success-text); }
+.gr-acts { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .9rem; }
+.gr-acts .btn { margin: 0; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: .35rem; }
+.gr-link { background: none; border: 0; padding: .3rem .55rem; min-height: 44px; display: inline-flex; align-items: center; font: inherit; font-size: .85rem; font-weight: 700; color: var(--primary); cursor: pointer; text-decoration: none; border-radius: 8px; }
+.gr-link:hover { background: var(--bg-muted); }
+.gr-link:disabled { opacity: .5; cursor: default; }
+.gr-link.is-danger { color: #9A3B3B; }
+
+/* النافذة */
+.gr-modal .modal-content:focus { outline: none; }
+.gr-intro { color: var(--text-secondary); line-height: 1.8; margin: 0 0 1rem; }
+.gr-note { font-size: .83rem; color: var(--text-secondary); line-height: 1.7; margin: 1rem 0 0; }
+.gr-cats { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.gr-cats button { min-height: 76px; display: grid; justify-items: center; align-content: center; gap: .25rem; border: 1px solid var(--border); border-radius: 14px; background: var(--card-bg); font: inherit; font-size: .9rem; font-weight: 600; color: var(--text-primary); cursor: pointer; }
+.gr-cats button span { font-size: 1.4rem; }
+.gr-cats button:hover { border-color: var(--primary); }
+.gr-sum { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-bottom: 1rem; }
+.gr-sum > div { background: var(--bg-secondary); border-radius: 12px; padding: .7rem; text-align: center; display: grid; gap: .1rem; }
+.gr-sum b { font-size: 1.35rem; color: var(--primary); }
+.gr-sum span { font-size: .8rem; color: var(--text-secondary); }
+.gr-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.gr-item { flex-wrap: wrap; border: 1px solid var(--border); border-radius: 14px; padding: .8rem .8rem .3rem; }
+.gr-item-acts { flex: 1 0 100%; display: flex; justify-content: flex-end; border-top: 1px solid var(--border); }
+.gr-list.is-paused .gr-ic { opacity: .6; }
+.gr-sub { font-size: .9rem; margin: 1.1rem 0 .5rem; color: var(--text-secondary); }
+.gr-wide { width: 100%; margin-top: 1rem; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 46px; }
+.gr-form .form-group { margin-bottom: 1rem; }
+.gr-form .form-group > label { display: block; margin-bottom: .4rem; font-weight: 600; }
+.gr-form .form-group > label small { font-weight: 400; color: var(--text-secondary); }
+.gr-form input, .gr-form select { font-size: 16px; }
+.gr-form [hidden] { display: none; }
+.gr-chips { display: flex; flex-wrap: wrap; gap: .45rem; margin-bottom: 1rem; }
+.gr-chips button, .gr-seg button { border: 1px solid var(--border); background: var(--card-bg); color: var(--text-primary); font: inherit; cursor: pointer; min-height: 44px; }
+.gr-chips button { border-radius: 999px; padding: .3rem .8rem; font-size: .85rem; }
+.gr-seg { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.gr-seg button { border-radius: 12px; padding: .55rem .4rem; font-weight: 700; font-size: .9rem; }
+.gr-seg small { display: block; font-weight: 400; font-size: .78rem; color: var(--text-secondary); }
+.gr-chips button[aria-pressed=true], .gr-seg button[aria-pressed=true] { border-color: var(--primary); background: rgba(75, 58, 90, .08); box-shadow: inset 0 0 0 1px var(--primary); }
+.gr-two { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
+.gr-two [hidden] + .form-group { grid-column: 1 / -1; }
+.gr-err { color: #9A3B3B; font-size: .88rem; margin: 0 0 .8rem; }
+.gr-card :focus-visible, .gr-modal button:focus-visible, .gr-modal a:focus-visible { outline: 3px solid rgba(75, 58, 90, .45); outline-offset: 2px; }
+@media (max-width: 600px) {
+    .gr-acts .btn { flex: 1 1 130px; }
+}

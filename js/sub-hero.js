@@ -5,15 +5,15 @@
  * بيرجّع قرار الصفحة: الباقات تتقفل ولا تفضل مفتوحة، والعرض يظهر ولا لأ.
  * مابيكلمش السيرفر: بياخد الاشتراك اللي الصفحة جابته.
  */
-import { icon } from './icons.js?v=125';
-import { planById } from './pricing.js?v=125';
+import { icon } from './icons.js?v=131';
+import { planById, priceFor, money } from './pricing.js?v=131';
 
 const DAY = 86400000;
 const SOON_DAYS = 7;   // قبلها بأسبوع بنقول «جدّد»
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const tz = () => { try { const t = localStorage.getItem('tm_tz'); if (t) { new Intl.DateTimeFormat('en', { timeZone: t }); return t; } } catch (e) { /* تجاهل */ } return 'Africa/Cairo'; };
-const dateLabel = (d) => new Date(d).toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', timeZone: tz() });
-const dayWord = (n) => (n === 1 ? 'يوم' : n === 2 ? 'يومين' : n <= 10 ? 'أيام' : 'يوم');
+export const dateLabel = (d) => new Date(d).toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', timeZone: tz() });
+export const dayWord = (n) => (n === 1 ? 'يوم' : n === 2 ? 'يومين' : n <= 10 ? 'أيام' : 'يوم');
 const pad = (n) => String(n).padStart(2, '0');
 
 let timer = null;
@@ -74,6 +74,8 @@ export function renderSubHero(el, o) {
     const planName = ph.plan ? ph.plan.name : '';
     const isPro = ph.plan && ph.plan.id === 'pro';
     const btn = (attrs, label, cls = 'btn-primary') => `<button type="button" class="btn ${cls} sh-btn" ${attrs}>${label}</button>`;
+    // الترقية بالسعر مكتوب عليها (99 طول ما العرض شغال) عشان المشترك في البداية يشوفها على طول
+    const upgrade = () => `<button type="button" class="sh-link" data-sh-pay="pro">${icon('crown', { size: 15 })} رقّي للاحترافية بـ ${money(priceFor('pro').price)} في الشهر</button>`;
     let tone = 'ok'; let html = ''; let collapsePlans = false; let hideOffer = false;
 
     switch (ph.key) {
@@ -100,7 +102,7 @@ export function renderSubHero(el, o) {
             <div class="sh-row">${countdownHtml(ph.end)}<p class="sh-side">فاضل على بداية اشتراكك<br><span>بيبدأ ${esc(dateLabel(ph.end))}${ph.paidEnd ? ` ولحد ${esc(dateLabel(ph.paidEnd))}` : ''}</span></p></div>
             ${progressHtml(ph.start, ph.end)}
             <p class="sh-note">لحد كده عندك الاحترافية كاملة مجانًا.</p>
-            ${!isPro ? `<button type="button" class="sh-link" data-sh-pay="pro">${icon('crown', { size: 15 })} رقّي للاحترافية</button>` : ''}`;
+            ${!isPro ? upgrade() : ''}`;
         collapsePlans = true; hideOffer = isPro;
         break;
     }
@@ -112,7 +114,8 @@ export function renderSubHero(el, o) {
         html = `<div class="sh-top">${icon(soon ? 'clock' : 'checkCircle', { size: 18 })}<b>${soon ? 'اشتراكك قرّب يخلص' : `أنت مشترك في «${esc(planName || 'الباقة')}»`}</b></div>
             ${ph.end ? `<div class="sh-row">${countdownHtml(ph.end)}<p class="sh-side">${soon ? `فاضل في «${esc(planName || 'باقتك')}»` : 'فاضل في اشتراكك'}<br><span>لحد ${esc(dateLabel(ph.end))}</span></p></div>` : ''}
             ${soon ? `<p class="sh-note">جدّد دلوقتي والمدة الجديدة بتتضاف بعد آخر يوم، فمش هتخسر ولا يوم.</p>${btn(`data-sh-pay="${esc(ph.plan ? ph.plan.id : 'starter')}" data-sh-period="${period}"`, `${icon('refresh', { size: 17 })} جدّد «${esc(planName || 'باقتك')}»`)}`
-                : `<div class="sh-links">${ph.plan ? `<button type="button" class="sh-link" data-sh-pay="${esc(ph.plan.id)}" data-sh-period="${period}">${icon('refresh', { size: 15 })} جدّد بدري</button>` : ''}${!isPro ? `<button type="button" class="sh-link" data-sh-pay="pro">${icon('crown', { size: 15 })} رقّي للاحترافية</button>` : ''}</div>`}`;
+                : `<div class="sh-links">${ph.plan ? `<button type="button" class="sh-link" data-sh-pay="${esc(ph.plan.id)}" data-sh-period="${period}">${icon('refresh', { size: 15 })} جدّد بدري</button>` : ''}${!isPro ? upgrade() : ''}</div>`}
+            ${soon && !isPro ? `<div class="sh-links">${upgrade()}</div>` : ''}`;
         collapsePlans = !soon; hideOffer = isPro;
         break;
     }

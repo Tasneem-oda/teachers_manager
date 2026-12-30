@@ -3,10 +3,10 @@
  * - الرسم على canvas يدوي (من غير مكتبات): عربي من اليمين للشمال مع لف السطور
  * - مشاركة الصورة (واتساب أو غيره) من الموبايل، أو تحميل/نسخ على الكمبيوتر
  */
-import { icon } from './icons.js?v=125';
-import { APP_TZ } from './server-time.js?v=125';
-import { ErrorHandler } from './utils.js?v=125';
-import { isStarterCached, proOnly } from './plan.js?v=125';
+import { icon } from './icons.js?v=131';
+import { APP_TZ } from './server-time.js?v=131';
+import { ErrorHandler } from './utils.js?v=131';
+import { isStarterCached, proOnly } from './plan.js?v=131';
 
 const W = 1080;
 const PAD = 64;
@@ -50,7 +50,7 @@ function drawLogo(ctx, img, box, x, y, maxW, maxH) {
     ctx.drawImage(img, box.sx, box.sy, box.sw, box.sh, x + (maxW - w) / 2, y + (maxH - h) / 2, w, h);
     return w;
 }
-function roundRect(ctx, x, y, w, h, r) {
+export function roundRect(ctx, x, y, w, h, r) {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
     ctx.arcTo(x + w, y, x + w, y + h, r);
@@ -60,8 +60,18 @@ function roundRect(ctx, x, y, w, h, r) {
     ctx.closePath();
 }
 
+/** يستنى خط البرنامج يتحمّل (وإلا الصورة بتترسم بخط الجهاز) ← قائمة الخطوط للرسم */
+export async function imageFonts() {
+    const FAM = "'IBM Plex Sans Arabic'";
+    try {
+        if (document.fonts && document.fonts.load) await Promise.all(['400', '500', '600', '700', '800'].map((w) => document.fonts.load(`${w} 32px ${FAM}`, 'تقرير الحصة 123')));
+        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    } catch (e) { /* تجاهل */ }
+    return `${FAM}, ${fontFamily()}`;
+}
+
 /** لف السطر على عرض معيّن (كلمة كلمة، والكلمة الطويلة جدًا (رابط) بتتقسم حروف) */
-function wrap(ctx, text, maxW) {
+export function wrap(ctx, text, maxW) {
     const out = [];
     const words = String(text).split(/\s+/).filter(Boolean);
     let line = '';
@@ -124,12 +134,7 @@ export function parseReport(text) {
  * @param {{title?:string}} o
  */
 export async function renderReportImage(text, { title = 'تقرير' } = {}) {
-    const FAM = "'IBM Plex Sans Arabic'";
-    try {
-        if (document.fonts && document.fonts.load) await Promise.all(['400', '500', '600', '700', '800'].map((w) => document.fonts.load(`${w} 32px ${FAM}`, 'تقرير الحصة 123')));
-        if (document.fonts && document.fonts.ready) await document.fonts.ready;
-    } catch (e) { /* تجاهل */ }
-    const ff = `${FAM}, ${fontFamily()}`;
+    const ff = await imageFonts();
     const EF = "'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji'";
     const F = (w, sz) => `${w} ${sz}px ${ff}`;
     const FE = (sz) => `${sz}px ${EF}, ${ff}`;
@@ -355,19 +360,31 @@ function canShareFiles(file) {
 }
 
 /**
- * نافذة معاينة الصورة: مشاركة (واتساب وغيره) / تحميل / نسخ
+ * التقرير كصورة (الباقة الاحترافية)
  * @param {string} text
- * @param {{title?:string, fileName?:string, waHref?:string, event?:string}} o
+ * @param {{title?:string, fileName?:string, waHref?:string, event?:string, caption?:string}} o
  */
-export async function openReportImage(text, { title = 'تقرير', fileName = 'تقرير', waHref = '', event = 'report_image', caption = '' } = {}) {
+export async function openReportImage(text, { title = 'تقرير', fileName = 'تقرير', ...o } = {}) {
     // v44: التقرير كصورة في الباقة الاحترافية (التقرير النص متاح للكل)
     if (isStarterCached()) { proOnly('التقرير كصورة'); return; }
     if (!String(text || '').trim()) { ErrorHandler.showError('مفيش نص في التقرير لسه.'); return; }
+    await openImagePreview({ title, fileName, ...o, render: () => renderReportImage(text, { title }) });
+}
+
+/**
+ * نافذة معاينة أي صورة: مشاركة (واتساب وغيره) / تحميل / نسخ
+ * @param {{render:() => Promise<Blob>, heading?:string, title?:string, fileName?:string, waHref?:string, event?:string, caption?:string, failText?:string, shareLabel?:string, shareHint?:string, copyHint?:string}} o
+ */
+export async function openImagePreview({
+    render, heading = 'التقرير كصورة', title = '', fileName = 'صورة', waHref = '', event = 'report_image', caption = '',
+    failText = 'مقدرناش نجهّز الصورة. ابعت التقرير نص عادي.', shareLabel = 'ابعت الصورة',
+    shareHint = 'اضغط "ابعت الصورة" واختار واتساب وبعدين ولي الأمر أو الجروب.', copyHint = ''
+}) {
     const ov = document.createElement('div');
     ov.className = 'modal active rpi-modal';
-    ov.innerHTML = `<div class="modal-content rpi-box" role="dialog" aria-modal="true" aria-label="التقرير كصورة">
+    ov.innerHTML = `<div class="modal-content rpi-box" role="dialog" aria-modal="true" aria-label="${heading}">
         <button type="button" class="bm-close" aria-label="إغلاق">${icon('x', { size: 18 })}</button>
-        <h2 class="bm-title">التقرير كصورة</h2>
+        <h2 class="bm-title">${heading}</h2>
         <div class="rpi-prev"><div class="rpi-wait">بنجهّز الصورة...</div></div>
         <p class="rpi-full" hidden>${icon('search', { size: 13 })} دي الصورة كاملة زي ما هتتبعت — اضغط عليها تكبّرها</p>
         <p class="bm-hint rpi-hint"></p>
@@ -375,7 +392,7 @@ export async function openReportImage(text, { title = 'تقرير', fileName = '
             <code dir="ltr">${String(caption.split('\n').pop()).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))}</code>
             <button type="button" class="btn btn-sm btn-ghost" data-rpi="caplink">${icon('copy', { size: 14 })} انسخ الرابط</button></div>` : ''}
         <div class="bm-buttons rpi-acts" hidden>
-            <button type="button" class="btn bm-wa" data-rpi="share" hidden>${icon('share', { size: 16 })} ابعت الصورة</button>
+            <button type="button" class="btn bm-wa" data-rpi="share" hidden>${icon('share', { size: 16 })} ${shareLabel}</button>
             <button type="button" class="btn btn-ghost" data-rpi="copy" hidden>${icon('copy', { size: 15 })} انسخ الصورة</button>
             <button type="button" class="btn btn-ghost" data-rpi="dl">${icon('download', { size: 15 })} حمّل الصورة</button>
             ${waHref ? `<a class="btn btn-ghost" data-rpi="wa" target="_blank" rel="noopener" href="${waHref.replace(/"/g, '&quot;')}">${icon('messageCircle', { size: 15 })} <span>افتح واتساب</span></a>` : ''}
@@ -390,17 +407,17 @@ export async function openReportImage(text, { title = 'تقرير', fileName = '
 
     let url = '';
     let blob;
-    try { blob = await renderReportImage(text, { title }); } catch (e) {
-        ov.querySelector('.rpi-prev').innerHTML = '<div class="rpi-wait">مقدرناش نجهّز الصورة. ابعت التقرير نص عادي.</div>';
+    try { blob = await render(); } catch (e) {
+        ov.querySelector('.rpi-prev').innerHTML = `<div class="rpi-wait">${failText}</div>`;
         return;
     }
     if (!ov.isConnected) return;
-    const safe = String(fileName).replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 60) || 'تقرير';
+    const safe = String(fileName).replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 60) || 'صورة';
     const file = new File([blob], `${safe}.png`, { type: 'image/png' });
     url = URL.createObjectURL(blob);
     // v94: المعاينة بتعرض التقرير كله (مش جزء منه): الصورة بتتصغّر لحد ما تبان كاملة، والضغط عليها يكبّرها
     const prev = ov.querySelector('.rpi-prev');
-    prev.innerHTML = `<img src="${url}" alt="معاينة التقرير كصورة (كاملة)" title="اضغط للتكبير">`;
+    prev.innerHTML = `<img src="${url}" alt="معاينة ${heading} (كاملة)" title="اضغط للتكبير">`;
     prev.querySelector('img').addEventListener('click', () => prev.classList.toggle('zoom'));
     ov.querySelector('.rpi-full').hidden = false;
     const share = canShareFiles(file);
@@ -417,8 +434,8 @@ export async function openReportImage(text, { title = 'تقرير', fileName = '
     ov.querySelector('[data-rpi="copy"]').hidden = share || !copy;   // الموبايل: المشاركة أسهل
     ov.querySelector('.rpi-acts').hidden = false;
     ov.querySelector('.rpi-hint').textContent = share
-        ? 'اضغط "ابعت الصورة" واختار واتساب وبعدين ولي الأمر أو الجروب.'
-        : (copy ? (caption ? 'انسخ الصورة والصقها في المحادثة (Ctrl+V). زرار "افتح واتساب" بيفتح المحادثة ومعاه رابط متابعة الطالب.' : 'انسخ الصورة وافتح واتساب والصقها في المحادثة (Ctrl+V)، أو حمّلها وابعتها.') : (caption ? 'حمّل الصورة وابعتها في واتساب، وزرار "افتح واتساب" بيبعت رابط المتابعة.' : 'حمّل الصورة وابعتها في واتساب.'));
+        ? shareHint
+        : copyHint || (copy ? (caption ? 'انسخ الصورة والصقها في المحادثة (Ctrl+V). زرار "افتح واتساب" بيفتح المحادثة ومعاه رابط متابعة الطالب.' : 'انسخ الصورة وافتح واتساب والصقها في المحادثة (Ctrl+V)، أو حمّلها وابعتها.') : (caption ? 'حمّل الصورة وابعتها في واتساب، وزرار "افتح واتساب" بيبعت رابط المتابعة.' : 'حمّل الصورة وابعتها في واتساب.'));
     const t = (how) => { try { window.tmTrack && window.tmTrack(event, { how }); } catch (e) { /* تجاهل */ } };
     const capBtn = ov.querySelector('[data-rpi="caplink"]');
     if (capBtn) capBtn.addEventListener('click', async () => {

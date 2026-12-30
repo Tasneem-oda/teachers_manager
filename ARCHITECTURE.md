@@ -26,12 +26,16 @@
 | `js/offline-store.js` | IndexedDB `tm-offline` (data/outbox/meta) مشترك مع `sw.js` — نفس الاسم مكتوب في الملفين |
 | `js/auth.js` · `js/session.js` | تسجيل الدخول وتجديد JWT |
 | `js/sidebar.js` | `enforceSubscriptionLock` · `computeSubscriptionState` (لازم يطابق `tm_sub_locked`) |
-| `js/plan.js` · `js/pricing.js` · `js/pay-manual.js` | الباقات + طلب الدفع ورفع الإيصال (`payment-proofs`) |
+| `js/plan.js` · `js/pricing.js` · `js/pay-manual.js` | الباقات + طلب الدفع ورفع الإيصال (`payment-proofs`) · قبل الإرسال بيراجع `/check-subscription`: المشترك فعلًا بيأكّد إنه تحويل جديد |
 | `js/realtime-sync.js` | Supabase realtime على `public.tm_sync` |
 | `js/notifications.js` · `js/push-health.js` · `OneSignalSDKWorker.js` | الإشعارات (OneSignal مدموج في `sw.js`) + إصلاح الربط |
+| `js/growth.js` · `css/growth.css` | «وقت لنفسك» ([ADR-005](docs/ADR/005-growth-and-event-reminders.md)): كارت على الرئيسية ونافذة الإضافة. لو وقع الرئيسية بتكمّل عادي |
+| `js/schedule-image.js` | «صورة الجدول» (v130): الأسبوع المعروض (حصص + مواعيد شخصية + «وقت لنفسك») صورة على الجهاز، من غير سيرفر. نافذة المعاينة والمشاركة مشتركة مع `js/report-image.js` |
+| `js/local-reminders.js` | تذكير الحصص والمواعيد الشخصية من على الجهاز (`dueEventReminders` لازم يطابق `event_reminders_fire`) |
 | `js/track.js` | `track()` و `window.__tmTrackEvent` ← `/track-events` |
 | `js/book-libs.js` | pdf.js بـ `enableScripting:false` و `isEvalSupported:false` (شرط استثناء الثغرة في `scripts/ci/audit-allowlist.json`) |
 | `worker.js` · `404.html` · `s/index.html` · `js/student-portal.js` | رابط الطالب `/s/<32 hex>`: المعاينة بـ `worker.js`، الإنتاج بـ `404.html` ← `/s/?t=` |
+| `js/external-test.js` | شكل الاختبار الخارجي: `student_tests` بـ `kind=text` وأول سطر «🔗 لينك الاختبار: …» (من غير تغيير في السيرفر). تغيير السطر ده بيخلّي الاختبارات القديمة تظهر كنص عادي |
 | `sw.js` | `APP_VERSION` = رقم `?v=N` على كل js/css (كاش immutable) · الصفحات من الجهاز أولًا · `sync`/`periodicsync` ← إرسال الطابور في الخلفية · `tm:warm` بيخزّن الصفحات وملفاتها |
 | `tests/e2e/` | اختبار Chrome حقيقي للأوفلاين (`bash tests/e2e/run.sh`) |
 | `robots.txt` · `sitemap.xml` · `CNAME` · canonical في الصفحات | أرشفة جوجل — ممنوع تتكسر |
@@ -46,6 +50,7 @@
 | الجلسة والحساب | `/bootstrap-session` `/initialize-teacher` `/onboarding-status` `/check-subscription` `/update-profile` `/teacher-settings` `/teacher-prefs` `/teacher-tz` `/export-data` `/delete-account` `/app-hub` |
 | الطلاب | `/get-students` `/get-student` `/update-student` `/update-student-info` `/delete-student` `/student-overview` `/student-billing` `/student-tests` |
 | الجدول والحصص | `/get-schedules` `/create-schedule` `/update-schedule` `/delete-schedule` `/get-today-lessons` `/start-lesson` `/save-lesson` `/finalize-lesson` `/cancel-lesson` `/postpone-lesson` `/get-lesson` `/get-lesson-history` `/lesson-summary` `/lesson-tools` `/get-personal-events` `/save-personal-event` |
+| وقت لنفسك + تذكير المواعيد الشخصية | `/growth` (actions: growth_get، growth_save، growth_status، growth_mark، event_rem_list، event_rem_save) |
 | المجموعات | `/groups` `/group-session` `/group-billing` |
 | الفلوس | `/monthly-income` `/billing-due` `/payment-request` |
 | الكتب | `/list-books` `/book-uploaded` `/process-book` `/book-index` `/book-ocr` `/get-book-content` `/finish-book` `/delete-book` `/update-book-access` |
@@ -54,16 +59,21 @@
 | الأكاديمية | `/academy` |
 | عامة (token مش JWT) | `/student-public` `/student-portal` `/student-test-answer` `/game-public` |
 
-> **إشعارات الموبايل (داخلي في n8n، البرنامج مابيكلموش):** كل workflows الإشعارات (الصبح، قبل الحصة، 9 بالليل، الحصة خلصت/الدفع، اختبار الشهر، التجديد، owner-nudges، step-nudges، تذكير الطلاب) بتبعت لـ `http://n8n:5678/webhook/tm-push-send` (workflow `jfMJjEibDhL9ejHy`، محمي بمفتاح OneSignal) اللي بيجيب اشتراكات المدرس الشغالة ويبعت لها بالـ subscription id. ممنوع الرجوع لـ `include_aliases` مباشرة — [ADR-003](docs/ADR/003-push-delivery.md).
+> **إشعارات الموبايل (داخلي في n8n، البرنامج مابيكلموش):** كل workflows الإشعارات (الصبح، قبل الحصة، 9 بالليل، الحصة خلصت/الدفع، اختبار الشهر، التجديد، owner-nudges، step-nudges، تذكير الطلاب، تذكير المواعيد الشخصية `send-event-reminders`) بتبعت لـ `http://n8n:5678/webhook/tm-push-send` (workflow `jfMJjEibDhL9ejHy`، محمي بمفتاح OneSignal) اللي بيجيب اشتراكات المدرس الشغالة ويبعت لها بالـ subscription id. ممنوع الرجوع لـ `include_aliases` مباشرة — [ADR-003](docs/ADR/003-push-delivery.md).
 
 ## 5) قاعدة البيانات (اللي البرنامج معتمد عليه)
 | العنصر | ملاحظة |
 |---|---|
-| `tm_sub_locked(uid)` + trigger `trg_tm_sub_lock` على 16 جدول | الاشتراك المنتهي ← `TM_SUB_LOCKED` (ماعدا `student_tests`) · bypass: `tm.sub_bypass` |
+| `tm_sub_locked(uid)` + trigger `trg_tm_sub_lock` على 19 جدول | الاشتراك المنتهي ← `TM_SUB_LOCKED` (ماعدا `student_tests`) · bypass: `tm.sub_bypass` |
 | `academy_student_private` + `trg_tm_acad_hide_phones` | أرقام طلاب الأكاديمية مابتتخزنش في `students` |
 | `audit_log` + `tm_audit_row()` | subscriptions، app_admins، payment_requests.status، account_deletions.status — مابيوقفش العملية أبدًا |
 | `ops_health` | نتايج TM Health Watch |
 | `owner_ops_api(uid, req)` | قراءة المونيتور (أدمن بس): errors، jobs، plan_denials، push، ai، books، deletions، **deletion_requests**، outbox، links، health، audit · آخر نسخة: `ops/sql/07_deletion_requests.sql` (الرجوع: `02_owner_ops_api.sql`) |
+| `pro_lock_until(uid)` · `payreq_price_for(uid, plan, period)` | سعر 99 ثابت 12 شهر لمشتركي ديسمبر 2026 في `payment_request_api` · `ops/sql/08_dec_price_lock.sql` · [ADR-004](docs/ADR/004-december-price-lock.md) |
+| `wallet_sms_parse(text)` · `wallet_sms_ingest(…)` | قراءة رسايل المحفظة للتفعيل التلقائي (الصيغتين: «من رقم 01…» و«من 01…») · رسالة استلام مش مفهومة = إشعار للأدمن مش تجاهل · `ops/sql/09_wallet_sms_wording.sql` |
+| `growth_goals` · `growth_log` · `growth_api(uid, req)` | «وقت لنفسك»: بيانات خاصة بالمدرس (لا الأكاديمية ولا المونيتور بيقروها) · عليهم `trg_tm_sub_lock` · `ops/sql/10_growth_and_event_reminders.sql` · ADR-005 |
+| `event_reminders` · `event_reminders_log` · `event_reminders_fire(now)` | «فكّرني» للمواعيد الشخصية: كل 5 دقايق من `send-event-reminders`، مرة واحدة لكل ميعاد · نفس ملف الـ SQL |
+| `wallet_name_match(typed, sms)` | مطابقة إنستاباي بالاسم (عربي أو إنجليزي): أول اسم هو هو + كلمتين مشتركين على الأقل · `ops/sql/11_instapay_arabic_name.sql` |
 | `account_deletions` | طلبات حذف الحساب (reason بنفس أكواد `DELETE_REASONS` في `js/account-delete.js`) · المسح: purge-deleted-accounts 3:30 الفجر |
 
 <!-- CONTRACT:BEGIN — الجدول ده لازم يفضل متطابق حرفيًا في ARCHITECTURE.md في الفرعين (check-docs بينبّه لو اختلف) -->

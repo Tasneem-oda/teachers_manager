@@ -4,9 +4,9 @@
  *  - searchFeatures(q): بحث في فهرس المزايا (عربي من غير تشكيل/همزات، وكلمات مرادفة)
  *  - openSearch(q): نافذة بحث سريعة (من زرار 🔍 في الهيدر، أو Ctrl+K، أو "/")
  */
-import { icon } from './icons.js?v=125';
-import { CONFIG } from './config.js?v=125';
-import { hasSubject } from './subjects.js?v=125';
+import { icon } from './icons.js?v=131';
+import { CONFIG } from './config.js?v=131';
+import { hasSubject } from './subjects.js?v=131';
 
 export const normAr = (t) => String(t || '').toLowerCase()
     .replace(/[ً-ْـٰ]/g, '')
@@ -26,7 +26,9 @@ export const FEATURES = [
     { t: 'الطلاب', d: 'كل طلابك وملف كل طالب وحصصه وحسابه', k: 'طلابي قائمه ملف طالب ارشيف', h: 'students.html', ic: 'users' },
     { t: 'حصص النهارده وتسجيل الحصة', d: 'ابدأ الحصة بالمؤقت وسجّل الحضور والتقييم والواجب', k: 'حصه النهارده سجل حصه ابدأ مؤقت حضور تقييم واجب', h: 'dashboard.html?pending=1', ic: 'clock' },
     { t: 'جدولي والمواعيد', d: 'المواعيد الثابتة كل أسبوع والتعارضات', k: 'جدول مواعيد ميعاد اسبوع تعارض متكرر', h: 'schedule.html', ic: 'calendar' },
+    { t: 'صورة الجدول', d: 'الأسبوع كله في صورة تحفظها أو تبعتها', k: 'صوره تصدير حفظ تحميل طباعه جدول اسبوع مواعيد', h: 'schedule.html?image=1', ic: 'calendar' },
     { t: 'ميعاد شخصي أو مناسبة', d: 'حط مواعيدك الشخصية في نفس الجدول', k: 'شخصي مناسبه حدث مشوار تذكير', h: 'schedule.html?add=event', ic: 'calendar' },
+    { t: 'وقت لنفسك', d: 'حاجات تطوّر بيها نفسك وتظهرلك في وقتك الفاضي', k: 'تطوير الذات طور نفسي اهداف هدف عاده قرايه كورس رياضه ورد مراجعه وقت لنفسي', h: 'dashboard.html?growth=1', ic: 'sparkles' },
     { t: 'اقترح ميعاد فاضي', d: 'مواعيد فاضية من مواعيد شغلك، تنسخها وتبعتها للطالب يختار', k: 'ميعاد فاضي متاح اقترح مواعيد حجز طالب جديد وقت فاضي', h: 'schedule.html?free=1', ic: 'sparkles' },
     { t: 'مواعيد شغلي', d: 'الأيام والساعات اللي بتشتغل فيها', k: 'مواعيد شغل ساعات عمل ايام الشغل', h: 'settings.html#sec-work', ic: 'clock' },
     { t: 'اختبار الشهر', d: 'اختبار تلقائي للطلاب كل شهر وتذكير في المواعيد اللي تختارها', k: 'اختبار امتحان شهري تقييم تسميع مراجعه تذكير', h: 'settings.html#sec-test', ic: 'fileText' },
@@ -112,7 +114,7 @@ export function featureHtml(f, i, sel) {
 /** تنفيذ ضغطة على نتيجة ميزة ليها action (مش لينك) */
 export function runFeatureAction(act) {
     if (act === 'contact') {
-        import('./hub.js?v=125').then((m) => m.openContact()).catch(() => { window.open(`https://wa.me/${CONFIG.SUPPORT_WHATSAPP}`, '_blank', 'noopener'); });
+        import('./hub.js?v=131').then((m) => m.openContact()).catch(() => { window.open(`https://wa.me/${CONFIG.SUPPORT_WHATSAPP}`, '_blank', 'noopener'); });
     }
 }
 
@@ -153,7 +155,7 @@ export function ensureSearchCss() {
 let students = null; let studentsLoading = null;
 function loadStudents() {
     if (students || studentsLoading) return studentsLoading || Promise.resolve();
-    studentsLoading = import('./api.js?v=125').then(({ api }) => api.getStudents(1, 500))
+    studentsLoading = import('./api.js?v=131').then(({ api }) => api.getStudents(1, 500))
         .then((d) => { students = ((d && d.students) || []).map((s) => ({ ...s, _n: normAr(s.name) })); })
         .catch(() => { students = []; }).finally(() => { studentsLoading = null; });
     return studentsLoading;
@@ -161,7 +163,7 @@ function loadStudents() {
 let videos = null;
 function loadVideos() {
     if (videos) return Promise.resolve();
-    return import('./tutorials.js?v=125').then((m) => m.getVideos().then((items) => { videos = (items || []).filter((v) => m.fitsDevice(v)).map((v) => ({ ...v, _n: normAr(`${v.title} ${v.description || ''}`), _yt: m.youtubeId(v.youtube_id || v.url) })); }))
+    return import('./tutorials.js?v=131').then((m) => m.getVideos().then((items) => { videos = (items || []).filter((v) => m.fitsDevice(v)).map((v) => ({ ...v, _n: normAr(`${v.title} ${v.description || ''}`), _yt: m.youtubeId(v.youtube_id || v.url) })); }))
         .catch(() => { videos = []; });
 }
 
@@ -188,7 +190,7 @@ export function openSearch(initial = '') {
         const act = a.getAttribute('data-fs-act');
         try { window.tmTrack && window.tmTrack('feature_search_go', { q: inp.value.trim().slice(0, 40), to: act || a.getAttribute('href') }); } catch (e) { /* تجاهل */ }
         if (act) { close(); runFeatureAction(act); return; }
-        if (a.dataset.fsVideo) { close(); import('./tutorials.js?v=125').then((m) => m.openPlayer(videos.filter((v) => v.id === a.dataset.fsVideo || v._yt === a.dataset.fsVideo), a.dataset.fsVideo)).catch(() => { location.href = 'learn.html'; }); return; }
+        if (a.dataset.fsVideo) { close(); import('./tutorials.js?v=131').then((m) => m.openPlayer(videos.filter((v) => v.id === a.dataset.fsVideo || v._yt === a.dataset.fsVideo), a.dataset.fsVideo)).catch(() => { location.href = 'learn.html'; }); return; }
         if (a.target === '_blank') { window.open(a.href, '_blank', 'noopener'); close(); return; }
         location.href = a.href;
     };

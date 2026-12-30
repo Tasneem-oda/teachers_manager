@@ -120,6 +120,7 @@ a { color: inherit; }
 @media print { .kt-toggle { display: none; } }
 /* v54: tajweed books (English · v104 French) */
 .tj-root .kt-bar { background: #0F5E7A; }
+@media (max-width: 300px) { .tj-root .kt-bar { gap: 3px; padding-inline: 6px; } .tj-root .kt-ib { min-width: 34px; padding: 0 5px; } }
 .tj-lang { text-decoration: none; font-size: .9rem; letter-spacing: .02em; }
 .tj-hero { background: linear-gradient(135deg, #D7EEF7, #FFE7B3 60%, #E3F6EE); }
 .tj-hero h1 { color: #0F4C63; }

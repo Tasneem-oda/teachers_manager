@@ -7,11 +7,12 @@
  * الحماية من الغش (في قاعدة البيانات، مش هنا بس): السعر بيتحسب في السيرفر، نفس الصورة أو نفس رقم العملية
  * مايتقبلوش مرتين، طلب واحد بيتراجع في نفس الوقت، 5 طلبات في اليوم بالكتير، والصور في مكان خاص مايشوفهوش غير صاحبها والإدارة.
  */
-import { CONFIG } from './config.js?v=125';
-import { api, uploadResilient } from './api.js?v=125';
-import { icon } from './icons.js?v=125';
-import { toLatinDigits } from './utils.js?v=125';
-import { priceFor, planById, money, waUrl, currentUserInfo, offerTitle } from './pricing.js?v=125';
+import { CONFIG } from './config.js?v=131';
+import { api, uploadResilient } from './api.js?v=131';
+import { icon } from './icons.js?v=131';
+import { toLatinDigits } from './utils.js?v=131';
+import { priceFor, planById, money, waUrl, currentUserInfo, offerTitle, setPriceLock } from './pricing.js?v=131';
+import { dateLabel, dayWord, subPhase } from './sub-hero.js?v=131';
 
 const PAY = CONFIG.PRICING.PAY || {};
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24,9 +25,10 @@ export const METHODS = {
         steps: ['افتح تطبيق «أنا فودافون» أو اطلب <b dir="ltr">*9#</b>', 'اختار «تحويل فلوس» وحط الرقم والمبلغ اللي فوق', 'ارجع هنا واكتب الرقم اللي حوّلت منه، وخلاص'],
         senderLabel: 'رقم المحفظة اللي حوّلت منها', senderPh: '01xxxxxxxxx', senderMode: 'tel' },
     instapay: { id: 'instapay', name: 'إنستاباي', short: 'إنستاباي', color: '#4B2A82',
-        steps: ['اضغط «افتح إنستاباي» أو انسخ العنوان أو الرقم', 'حوّل المبلغ اللي فوق بالظبط', 'ارجع هنا واكتب اسمك زي ما هو في إنستاباي، وخلاص'],
-        // رسالة البنك بتوصل باسم صاحب حساب إنستاباي (بالإنجليزي) ورقم مرجعي، فده اللي بنطابق بيه
-        senderLabel: 'اسمك زي ما هو مكتوب في إنستاباي (بالإنجليزي)', senderPh: 'Ahmed Mohamed Ali', senderMode: 'text' }
+        steps: ['اضغط «افتح إنستاباي» أو انسخ العنوان أو الرقم', 'حوّل المبلغ اللي فوق بالظبط', 'ارجع هنا واكتب رقم العملية واسم صاحب الحساب، وخلاص'],
+        // رسالة البنك بتوصل باسم صاحب حساب إنستاباي (بالعربي) ورقم مرجعي، فده اللي بنطابق بيه
+        senderLabel: 'اسم صاحب حساب إنستاباي بالعربي (زي البطاقة)', senderPh: 'مثلًا: أحمد محمد علي', senderMode: 'text',
+        refNote: 'أسرع طريقة نلاقي بيها تحويلك', refPh: 'من تفاصيل التحويل في إنستاباي' }
 };
 export function availableMethods() {
     const out = [];
@@ -99,21 +101,56 @@ let state = { requests: null };
 export async function loadMyRequests() {
     const r = await api.paymentRequest('mine');
     state.requests = (r && r.requests) || [];
+    if (r && 'pro_lock_until' in r) setPriceLock(r.pro_lock_until);   // ADR-004
     // اتفعّل من شوية: نحدّث حالة الاشتراك المحفوظة عشان البرنامج يتفتح على طول
     const ok = state.requests.find((x) => x.status === 'approved' && x.reviewed_at && Date.now() - new Date(x.reviewed_at).getTime() < 3 * 864e5);
     if (ok) { try { sessionStorage.removeItem(SUB_CACHE_KEY); } catch (e) { /* تجاهل */ } }
     if (state.requests.some((x) => x.status === 'pending' || x.status === 'approved')) writeDraft(null);
     return state.requests;
 }
+/** آخر طلب اتفعّل في آخر 3 أيام (أو null) */
+export function recentApproval() {
+    const r = (state.requests || []).find((x) => x.status === 'approved');
+    return r && Date.now() - new Date(r.reviewed_at || r.created_at).getTime() < 3 * 864e5 ? r : null;
+}
+/** المدة بالكلام: اللي جدّد بدري بنوضّح له إن الأيام = باقي مدته الحالية + المدة الجديدة (مش أيام زيادة) */
+export function approvedPeriodText(req, sub) {
+    const end = sub && sub.status === 'active' ? new Date(sub.paid_until || NaN) : null;
+    if (!end || Number.isNaN(end.getTime()) || end.getTime() <= Date.now()) return '';
+    const start = new Date(end); const day = start.getDate();
+    start.setMonth(start.getMonth() - (req.period === 'annual' ? 12 : 1));
+    if (start.getDate() !== day) start.setDate(0);   // 31 مارس − شهر = آخر فبراير
+    const left = Math.ceil((start.getTime() - Date.now()) / 864e5);
+    const extra = left > 0 ? ` المدة دي = ${left > 2 ? `${left} ` : ''}${dayWord(left)} ${left === 1 ? 'باقي' : 'باقيين'} من اشتراكك الحالي + ${req.period === 'annual' ? 'سنة جديدة' : 'شهر جديد'} بيبدأ ${dateLabel(start)}.` : '';
+    return `شغال لحد ${dateLabel(end)}.${extra}`;
+}
+/**
+ * اشتراك شغال بيغطي الباقة المطلوبة وفاضل فيه أكتر من أسبوع ← آخر يوم فيه (وإلا null).
+ * التجديد في آخر أسبوع والترقية من البداية للاحترافية مش داخلين: دول دفع جديد متوقع.
+ */
+function paidThrough(sub, planId) {
+    const ph = subPhase(sub, null);
+    if (!['active', 'reserved'].includes(ph.key)) return null;
+    if (ph.plan && ph.plan.id === 'starter' && planId === 'pro') return null;
+    return (ph.key === 'reserved' ? ph.paidEnd : ph.end) || null;
+}
+/** حالة الاشتراك من السيرفر دلوقتي (مش المحفوظة): ممكن يكون اتفعّل من دقيقة. لو ماردّش بنكمّل عادي */
+async function freshSub() {
+    try { return await Promise.race([api.checkSubscription(), new Promise((r) => setTimeout(() => r(null), 6000))]); } catch (e) { return null; }
+}
 const pending = () => (state.requests || []).find((x) => x.status === 'pending') || null;
 
 /** كارت حالة آخر طلب (بيتراجع / اتفعّل / محتاج يتبعت تاني) + «كمّل طلبك» لو حوّل ومابعتش الطلب */
-export function renderPayStatus(el, { onChange } = {}) {
+export function renderPayStatus(el, { onChange, sub } = {}) {
     if (!el) return;
     const list = state.requests || [];
     const last = list[0];
     const p = pending();
-    const draft = readDraft();
+    const saved = readDraft();
+    // اتفعّل بعد ما بدأ الدفع (دفع على واتساب مثلًا): «كمّل التأكيد» مالهاش لازمة وبتبعت طلب مكرر
+    const covered = saved ? paidThrough(sub, saved.plan) : null;
+    const draft = covered && covered !== saved.until ? null : saved;
+    const lastCovered = last ? paidThrough(sub, last.plan) : null;
     let html = '';
     if (p) {
         const plan = planById(p.plan);
@@ -129,11 +166,12 @@ export function renderPayStatus(el, { onChange } = {}) {
             <div class="pay-st-ic">${icon('warning', { size: 20 })}</div>
             <div class="pay-st-b"><b>محتاجين نراجع تحويلك تاني</b>
                 <span>${esc(last.reject_reason || 'مالقيناش التحويل ده عندنا.')}</span>
+                ${lastCovered ? `<span><b>اشتراكك الحالي شغال عادي لحد ${esc(dateLabel(lastCovered))}.</b> ابعت تاني بس لو حوّلت مبلغ جديد.</span>` : ''}
                 <div class="pay-st-row"><button type="button" class="btn btn-primary pay-st-btn" data-pay-retry="${esc(last.plan)}|${esc(last.period)}">ابعت تاني</button>
                 <a class="pay-link" href="${waUrl('أهلًا، طلب الدفع بتاعي اترفض ومحتاج مساعدة')}" target="_blank" rel="noopener">كلّمنا على واتساب</a></div></div></div>`;
-    } else if (last && last.status === 'approved' && Date.now() - new Date(last.reviewed_at || last.created_at).getTime() < 3 * 864e5) {
+    } else if (last && last === recentApproval()) {
         html = `<div class="pay-st pay-st-ok" role="status"><div class="pay-st-ic">${icon('checkCircle', { size: 20 })}</div>
-            <div class="pay-st-b"><b>اشتراكك اتفعّل ✓</b><span>وصلنا تحويلك، شكرًا لثقتك 🌷</span></div></div>`;
+            <div class="pay-st-b"><b>وصلنا تحويلك واشتراكك اتفعّل ✓</b><span>${esc(approvedPeriodText(last, sub) || 'شكرًا لثقتك 🌷')}</span></div></div>`;
     } else if (draft) {
         const plan = planById(draft.plan);
         html = `<div class="pay-st pay-st-wait" role="status"><div class="pay-st-ic">${icon('upload', { size: 20 })}</div>
@@ -150,14 +188,14 @@ export function renderPayStatus(el, { onChange } = {}) {
         c.disabled = true; c.textContent = 'جاري الإلغاء…';
         try { await api.paymentRequest('cancel', { id: c.dataset.payCancel }); await loadMyRequests(); }
         catch (e) { c.disabled = false; c.textContent = 'إلغاء الطلب'; alertIn(el, errMsg(e, 'ماقدرناش نلغي الطلب دلوقتي. جرّب تاني.')); return; }
-        renderPayStatus(el, { onChange }); if (onChange) onChange();
+        renderPayStatus(el, { onChange, sub }); if (onChange) onChange();
     });
     const rt = el.querySelector('[data-pay-retry]');
-    if (rt) rt.addEventListener('click', () => { const [planId, period] = rt.dataset.payRetry.split('|'); openPaySheet({ planId, period, step: 2, method: last.method, sender: last.sender, reference: last.reference, hint: last.reject_reason, onDone: () => { renderPayStatus(el, { onChange }); if (onChange) onChange(); } }); });
+    if (rt) rt.addEventListener('click', () => { const [planId, period] = rt.dataset.payRetry.split('|'); openPaySheet({ planId, period, step: 2, method: last.method, sender: last.sender, reference: last.reference, hint: last.reject_reason, sub, onDone: () => { renderPayStatus(el, { onChange, sub }); if (onChange) onChange(); } }); });
     const rs = el.querySelector('[data-pay-resume]');
-    if (rs) rs.addEventListener('click', () => openPaySheet({ planId: draft.plan, period: draft.period, method: draft.method, step: 2, onDone: () => { renderPayStatus(el, { onChange }); if (onChange) onChange(); } }));
+    if (rs) rs.addEventListener('click', () => openPaySheet({ planId: draft.plan, period: draft.period, method: draft.method, step: 2, sub, onDone: () => { renderPayStatus(el, { onChange, sub }); if (onChange) onChange(); } }));
     const fg = el.querySelector('[data-pay-forget]');
-    if (fg) fg.addEventListener('click', () => { writeDraft(null); renderPayStatus(el, { onChange }); });
+    if (fg) fg.addEventListener('click', () => { writeDraft(null); renderPayStatus(el, { onChange, sub }); });
 }
 function alertIn(el, msg) {
     let n = el.querySelector('.pay-err'); if (!n) { n = document.createElement('p'); n.className = 'pay-err'; n.setAttribute('role', 'alert'); el.appendChild(n); }
@@ -168,7 +206,7 @@ export const hasPending = () => !!pending();
 // ------------------------------------------------------------------ نافذة الدفع
 let sheet = null;
 /**
- * @param {{planId:string, period?:string, method?:string, step?:1|2, onDone?:Function}} o
+ * @param {{planId:string, period?:string, method?:string, step?:1|2, sub?:object|null, onDone?:Function}} o
  */
 export function openPaySheet(o) {
     const methods = availableMethods();
@@ -177,8 +215,10 @@ export function openPaySheet(o) {
     const s = {
         planId: o.planId, period: o.period === 'annual' ? 'annual' : 'monthly',
         method: methods.some((m) => m.id === o.method) ? o.method : methods[0].id,
-        step: o.step === 2 ? 2 : 1, file: null, preview: '', sender: String(o.sender || ''), reference: String(o.reference || ''), hint: String(o.hint || ''), busy: false, err: '', done: null, progress: 0
+        step: o.step === 2 ? 2 : 1, file: null, preview: '', sender: String(o.sender || ''), reference: String(o.reference || ''), hint: String(o.hint || ''), busy: false, err: '', done: null, progress: 0,
+        sub: o.sub || null, paidEnd: null, askPaid: false, okPaidEnd: null   // «أنت مشترك فعلًا»: آخر يوم، الشاشة مفتوحة؟، والتاريخ اللي أكّد إنه بيدفع زيادة عليه
     };
+    s.paidEnd = paidThrough(o.sub, s.planId);
     const pr0 = priceFor(s.planId, s.period);
     if (!pr0.available) s.period = 'monthly';
     try { const prof = JSON.parse(localStorage.getItem('user_profile') || 'null'); if (prof && prof.phone) s.defaultPhone = toLatinDigits(String(prof.phone)).replace(/[^\d+]/g, ''); } catch (e) { /* تجاهل */ }
@@ -245,6 +285,14 @@ export function openPaySheet(o) {
                     <p>بنراجع التحويل بنفسنا ونفعّل اشتراكك في <b>${esc(plan ? plan.name : '')}</b> في أسرع وقت، وبيوصلك إشعار أول ما يتفعّل.</p>
                     <p class="pay-muted">لو عندك أي سؤال إحنا موجودين على واتساب.</p>
                     <button type="button" class="btn btn-primary pay-main" data-close>تمام</button></div>`;
+        } else if (s.askPaid) {   // مشترك فعلًا: نتأكد إنه تحويل جديد قبل ما الطلب يوصل للإدارة
+            box.innerHTML = `${head('أنت مشترك فعلًا')}
+                <div class="pay-done"><div class="pay-done-ic">${icon('checkCircle', { size: 44 })}</div>
+                    <h3>اشتراكك شغال لحد ${esc(dateLabel(s.paidEnd))}</h3>
+                    <p>لو ده نفس التحويل اللي دفعته قبل كده، فهو وصلنا واشتراكك اتفعّل بيه، ومش محتاج تبعت حاجة تاني.</p>
+                    <p class="pay-muted">ابعت الطلب بس لو حوّلت مبلغ جديد عشان تزوّد مدة بعد اشتراكك الحالي.</p>
+                    <button type="button" class="btn btn-primary pay-main" data-paid-ok>تمام، مش هبعت حاجة</button>
+                    <button type="button" class="pay-link" data-paid-new>حوّلت مبلغ جديد، ابعت الطلب</button></div>`;
         } else if (s.step === 1) {
             const vNum = PAY.VODAFONE_CASH; const iAddr = PAY.INSTAPAY_ADDRESS; const iPhone = PAY.INSTAPAY_PHONE;
             const target = s.method === 'vodafone_cash'
@@ -253,6 +301,7 @@ export function openPaySheet(o) {
                    ${iAddr ? `<div class="pay-field"><span class="pay-lbl">أو حوّل على العنوان</span><div class="pay-copy"><b dir="ltr">${esc(iAddr)}</b><button type="button" class="pay-cp" data-copy="${esc(iAddr)}">${icon('copy', { size: 15 })} انسخ</button></div></div>` : ''}
                    ${iPhone ? `<div class="pay-field"><span class="pay-lbl">أو على الرقم</span><div class="pay-copy"><b dir="ltr">${esc(iPhone)}</b><button type="button" class="pay-cp" data-copy="${esc(iPhone)}">${icon('copy', { size: 15 })} انسخ</button></div></div>` : ''}`;
             box.innerHTML = `${head('ادفع واشترك')}${stepper()}
+                ${s.paidEnd ? `<p class="pay-hint" role="note">${icon('info', { size: 16 })}<span>اشتراكك شغال لحد ${esc(dateLabel(s.paidEnd))}. ادفع بس لو عايز تزوّد مدة جديدة بعده.</span></p>` : ''}
                 <div class="pay-sum"><div><span class="pay-lbl">${esc(plan ? plan.name : '')} · ${s.period === 'annual' ? 'سنة كاملة' : 'شهر'}</span>
                     <div class="pay-amount"><b>${pr.price.toLocaleString('en-US')}</b> جنيه</div>${pr.offer ? `<span class="pay-offer">🎁 ${esc(offerTitle())}</span>` : ''}</div>
                     <button type="button" class="pay-cp" data-copy="${pr.price}">${icon('copy', { size: 15 })} انسخ المبلغ</button></div>
@@ -271,9 +320,9 @@ export function openPaySheet(o) {
                 <p class="pay-muted" style="margin-top:0">${esc(plan ? plan.name : '')} · ${money(pr.price)} بـ${esc(m.name)}${methods.length > 1 ? ` · <button type="button" class="pay-link" data-back>غيّر</button>` : ''}</p>
                 ${s.hint ? `<p class="pay-hint" role="note">${icon('info', { size: 16 })}<span>${esc(s.hint)}</span></p>` : ''}
                 <label class="pay-field"><span class="pay-lbl">${esc(m.senderLabel)}</span>
-                    <input class="pay-in" id="pay-sender" type="${m.senderMode === 'tel' ? 'tel' : 'text'}" inputmode="${m.senderMode === 'tel' ? 'tel' : 'text'}" autocomplete="${m.senderMode === 'tel' ? 'tel' : 'off'}" dir="ltr" maxlength="60" placeholder="${esc(m.senderPh)}" value="${esc(sender)}"></label>
-                <label class="pay-field"><span class="pay-lbl">رقم العملية <small>(اختياري، بيسرّع التفعيل)</small></span>
-                    <input class="pay-in" id="pay-ref" type="text" inputmode="text" autocomplete="off" dir="ltr" maxlength="40" placeholder="موجود في رسالة التحويل" value="${esc(s.reference)}"></label>
+                    <input class="pay-in" id="pay-sender" type="${m.senderMode === 'tel' ? 'tel' : 'text'}" inputmode="${m.senderMode === 'tel' ? 'tel' : 'text'}" autocomplete="${m.senderMode === 'tel' ? 'tel' : 'off'}" dir="${m.senderMode === 'tel' ? 'ltr' : 'auto'}" maxlength="60" placeholder="${esc(m.senderPh)}" value="${esc(sender)}"></label>
+                <label class="pay-field"><span class="pay-lbl">رقم العملية <small>(${esc(m.refNote || 'اختياري، بيسرّع التفعيل')})</small></span>
+                    <input class="pay-in" id="pay-ref" type="text" inputmode="text" autocomplete="off" dir="ltr" maxlength="40" placeholder="${esc(m.refPh || 'موجود في رسالة التحويل')}" value="${esc(s.reference)}"></label>
                 <span class="pay-lbl">صورة التحويل <small>(اختياري)</small></span>
                 <label class="pay-drop pay-drop-sm ${s.file ? 'has' : ''}" for="pay-file">
                     ${s.preview ? `<img src="${s.preview}" alt="صورة التحويل">` : `${icon('image', { size: 24 })}<b>ضيف سكرين شوت التحويل</b><span>مش لازم، بس بتساعدنا لو التحويل ماظهرش على طول</span>`}
@@ -290,11 +339,18 @@ export function openPaySheet(o) {
 
     function bind() {
         box.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => close()));
-        box.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => { saveInputs(); s.step = 1; s.err = ''; render(); }));
+        box.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => { saveInputs(); if (s.askPaid) s.askPaid = false; else s.step = 1; s.err = ''; render(); }));
+        const pOk = box.querySelector('[data-paid-ok]');
+        if (pOk) pOk.addEventListener('click', () => {   // الصفحة ممكن تكون لسه عارضة الحالة القديمة، فبنحمّلها من جديد
+            writeDraft(null); try { sessionStorage.setItem(SUB_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: s.sub })); } catch (e) { /* تجاهل */ }
+            close(true); setTimeout(() => location.replace(location.pathname), 200);
+        });
+        const pNew = box.querySelector('[data-paid-new]');
+        if (pNew) pNew.addEventListener('click', () => { s.okPaidEnd = s.paidEnd; s.askPaid = false; submit(); });
         box.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => flashCopied(b, await copyText(b.dataset.copy))));
         box.querySelectorAll('[data-method]').forEach((b) => b.addEventListener('click', () => { s.method = b.dataset.method; s.sender = ''; render(); const n = box.querySelector(`[data-method="${s.method}"]`); if (n) n.focus(); }));
         const nx = box.querySelector('[data-next]');
-        if (nx) nx.addEventListener('click', () => { writeDraft({ plan: s.planId, period: s.period, method: s.method }); s.step = 2; render(); box.scrollTop = 0; });
+        if (nx) nx.addEventListener('click', () => { writeDraft({ plan: s.planId, period: s.period, method: s.method, until: s.paidEnd }); s.step = 2; render(); box.scrollTop = 0; });
         const fi = box.querySelector('#pay-file');
         if (fi) fi.addEventListener('change', () => {
             const f = fi.files && fi.files[0]; if (!f) return;
@@ -327,9 +383,17 @@ export function openPaySheet(o) {
         const sender = toLatinDigits(String(s.sender || '')).trim();
         const reference = toLatinDigits(String(s.reference || '')).replace(/\s+/g, '');
         if (s.method === 'vodafone_cash' && !/^(\+?20|0)?1[0125]\d{8}$/.test(sender.replace(/[\s-]/g, ''))) { s.err = 'اكتب رقم المحفظة اللي حوّلت منها صح (11 رقم بيبدأ بـ 01).'; render(); const n = box.querySelector('#pay-sender'); if (n) n.focus(); return; }
-        if (sender.length < 3) { s.err = 'اكتب اسمك زي ما هو في إنستاباي عشان نلاقي التحويل.'; render(); const n = box.querySelector('#pay-sender'); if (n) n.focus(); return; }
+        // إنستاباي بيتطابق برقم العملية أو باسم عربي من كلمتين على الأقل. واحد منهم كفاية
+        if (s.method === 'instapay' && !/\d{6,}/.test(reference) && (sender.match(/[\u0621-\u064a]{2,}/g) || []).length < 2) {
+            s.err = 'اكتب رقم العملية من تفاصيل التحويل، أو اسم صاحب الحساب بالعربي (اسمين على الأقل) عشان نلاقي التحويل.';
+            render(); const n = box.querySelector(sender.length < 3 ? '#pay-sender' : '#pay-ref'); if (n) n.focus(); return;
+        }
+        if (sender.length < 3) { s.err = 'اكتب اسم صاحب حساب إنستاباي عشان نلاقي التحويل.'; render(); const n = box.querySelector('#pay-sender'); if (n) n.focus(); return; }
         if (navigator.onLine === false) { s.err = 'مفيش نت دلوقتي. اتأكد من النت وجرّب تاني.'; render(); return; }
         s.busy = true; s.err = ''; s.progress = 0.05; render();
+        const sub = await freshSub();
+        if (sub) { s.sub = sub; s.paidEnd = paidThrough(sub, s.planId); }
+        if (s.paidEnd && s.paidEnd !== s.okPaidEnd) { s.busy = false; s.askPaid = true; render(); box.scrollTop = 0; const n = box.querySelector('[data-paid-ok]'); if (n) n.focus({ preventScroll: true }); return; }
         try {
             const { data } = await window.supabaseClient.auth.getSession();
             const uid = data && data.session && data.session.user && data.session.user.id;
