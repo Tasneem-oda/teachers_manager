@@ -177,7 +177,7 @@ async def main():
         await page.evaluate("navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage({ type: 'tm:warm', pages: ['students.html'] })")
         await page.wait_for_timeout(2500)
         cached = await page.evaluate("""async () => { const keys = []; for (const n of await caches.keys()) { const c = await caches.open(n); for (const r of await c.keys()) keys.push(r.url); } return keys; }""")
-        page_js = [k for k in cached if '/js/' in k and 'v=130' in k]
+        page_js = [k for k in cached if '/js/' in k and 'v=131' in k]
         ok('تحضير صفحة الطلاب خزّن الصفحة وملفاتها', any(k.rstrip('/').endswith('/students.html') or k.endswith('/students') for k in cached) and len(page_js) >= 3, f"ملفات js={len(page_js)}")
         await ctx.set_offline(True)
         await page.goto(SITE + '/students.html')
