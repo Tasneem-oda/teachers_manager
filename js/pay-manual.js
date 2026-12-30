@@ -25,9 +25,10 @@ export const METHODS = {
         steps: ['افتح تطبيق «أنا فودافون» أو اطلب <b dir="ltr">*9#</b>', 'اختار «تحويل فلوس» وحط الرقم والمبلغ اللي فوق', 'ارجع هنا واكتب الرقم اللي حوّلت منه، وخلاص'],
         senderLabel: 'رقم المحفظة اللي حوّلت منها', senderPh: '01xxxxxxxxx', senderMode: 'tel' },
     instapay: { id: 'instapay', name: 'إنستاباي', short: 'إنستاباي', color: '#4B2A82',
-        steps: ['اضغط «افتح إنستاباي» أو انسخ العنوان أو الرقم', 'حوّل المبلغ اللي فوق بالظبط', 'ارجع هنا واكتب اسمك زي ما هو في إنستاباي، وخلاص'],
-        // رسالة البنك بتوصل باسم صاحب حساب إنستاباي (بالإنجليزي) ورقم مرجعي، فده اللي بنطابق بيه
-        senderLabel: 'اسمك زي ما هو مكتوب في إنستاباي (بالإنجليزي)', senderPh: 'Ahmed Mohamed Ali', senderMode: 'text' }
+        steps: ['اضغط «افتح إنستاباي» أو انسخ العنوان أو الرقم', 'حوّل المبلغ اللي فوق بالظبط', 'ارجع هنا واكتب رقم العملية واسم صاحب الحساب، وخلاص'],
+        // رسالة البنك بتوصل باسم صاحب حساب إنستاباي (بالعربي) ورقم مرجعي، فده اللي بنطابق بيه
+        senderLabel: 'اسم صاحب حساب إنستاباي بالعربي (زي البطاقة)', senderPh: 'مثلًا: أحمد محمد علي', senderMode: 'text',
+        refNote: 'أسرع طريقة نلاقي بيها تحويلك', refPh: 'من تفاصيل التحويل في إنستاباي' }
 };
 export function availableMethods() {
     const out = [];
@@ -319,9 +320,9 @@ export function openPaySheet(o) {
                 <p class="pay-muted" style="margin-top:0">${esc(plan ? plan.name : '')} · ${money(pr.price)} بـ${esc(m.name)}${methods.length > 1 ? ` · <button type="button" class="pay-link" data-back>غيّر</button>` : ''}</p>
                 ${s.hint ? `<p class="pay-hint" role="note">${icon('info', { size: 16 })}<span>${esc(s.hint)}</span></p>` : ''}
                 <label class="pay-field"><span class="pay-lbl">${esc(m.senderLabel)}</span>
-                    <input class="pay-in" id="pay-sender" type="${m.senderMode === 'tel' ? 'tel' : 'text'}" inputmode="${m.senderMode === 'tel' ? 'tel' : 'text'}" autocomplete="${m.senderMode === 'tel' ? 'tel' : 'off'}" dir="ltr" maxlength="60" placeholder="${esc(m.senderPh)}" value="${esc(sender)}"></label>
-                <label class="pay-field"><span class="pay-lbl">رقم العملية <small>(اختياري، بيسرّع التفعيل)</small></span>
-                    <input class="pay-in" id="pay-ref" type="text" inputmode="text" autocomplete="off" dir="ltr" maxlength="40" placeholder="موجود في رسالة التحويل" value="${esc(s.reference)}"></label>
+                    <input class="pay-in" id="pay-sender" type="${m.senderMode === 'tel' ? 'tel' : 'text'}" inputmode="${m.senderMode === 'tel' ? 'tel' : 'text'}" autocomplete="${m.senderMode === 'tel' ? 'tel' : 'off'}" dir="${m.senderMode === 'tel' ? 'ltr' : 'auto'}" maxlength="60" placeholder="${esc(m.senderPh)}" value="${esc(sender)}"></label>
+                <label class="pay-field"><span class="pay-lbl">رقم العملية <small>(${esc(m.refNote || 'اختياري، بيسرّع التفعيل')})</small></span>
+                    <input class="pay-in" id="pay-ref" type="text" inputmode="text" autocomplete="off" dir="ltr" maxlength="40" placeholder="${esc(m.refPh || 'موجود في رسالة التحويل')}" value="${esc(s.reference)}"></label>
                 <span class="pay-lbl">صورة التحويل <small>(اختياري)</small></span>
                 <label class="pay-drop pay-drop-sm ${s.file ? 'has' : ''}" for="pay-file">
                     ${s.preview ? `<img src="${s.preview}" alt="صورة التحويل">` : `${icon('image', { size: 24 })}<b>ضيف سكرين شوت التحويل</b><span>مش لازم، بس بتساعدنا لو التحويل ماظهرش على طول</span>`}
@@ -382,7 +383,12 @@ export function openPaySheet(o) {
         const sender = toLatinDigits(String(s.sender || '')).trim();
         const reference = toLatinDigits(String(s.reference || '')).replace(/\s+/g, '');
         if (s.method === 'vodafone_cash' && !/^(\+?20|0)?1[0125]\d{8}$/.test(sender.replace(/[\s-]/g, ''))) { s.err = 'اكتب رقم المحفظة اللي حوّلت منها صح (11 رقم بيبدأ بـ 01).'; render(); const n = box.querySelector('#pay-sender'); if (n) n.focus(); return; }
-        if (sender.length < 3) { s.err = 'اكتب اسمك زي ما هو في إنستاباي عشان نلاقي التحويل.'; render(); const n = box.querySelector('#pay-sender'); if (n) n.focus(); return; }
+        // إنستاباي بيتطابق برقم العملية أو باسم عربي من كلمتين على الأقل. واحد منهم كفاية
+        if (s.method === 'instapay' && !/\d{6,}/.test(reference) && (sender.match(/[\u0621-\u064a]{2,}/g) || []).length < 2) {
+            s.err = 'اكتب رقم العملية من تفاصيل التحويل، أو اسم صاحب الحساب بالعربي (اسمين على الأقل) عشان نلاقي التحويل.';
+            render(); const n = box.querySelector(sender.length < 3 ? '#pay-sender' : '#pay-ref'); if (n) n.focus(); return;
+        }
+        if (sender.length < 3) { s.err = 'اكتب اسم صاحب حساب إنستاباي عشان نلاقي التحويل.'; render(); const n = box.querySelector('#pay-sender'); if (n) n.focus(); return; }
         if (navigator.onLine === false) { s.err = 'مفيش نت دلوقتي. اتأكد من النت وجرّب تاني.'; render(); return; }
         s.busy = true; s.err = ''; s.progress = 0.05; render();
         const sub = await freshSub();
