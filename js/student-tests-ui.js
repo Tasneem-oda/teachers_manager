@@ -6,10 +6,10 @@
  *  - تصحيح الإجابة المكتوبة (درجة + ملاحظة بتوصل للطالب)
  *  - إضافة اختبار من برّه البرنامج: لينك (Google Forms وغيره) أو أسئلة المدرس مكتوبة
  */
-import { api } from './api.js?v=130';
-import { Formatters, ErrorHandler, tmConfirm, cleanMsg } from './utils.js?v=130';
-import { icon } from './icons.js?v=130';
-import { cleanTestLink, packTest, parseExternalTest } from './external-test.js?v=130';
+import { api } from './api.js?v=131';
+import { Formatters, ErrorHandler, tmConfirm, cleanMsg } from './utils.js?v=131';
+import { icon } from './icons.js?v=131';
+import { cleanTestLink, packTest, parseExternalTest } from './external-test.js?v=131';
 
 const esc = Formatters.escapeHtml;
 const LET = ['أ', 'ب', 'ج', 'د', 'هـ', 'و'];
