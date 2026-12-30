@@ -28,8 +28,8 @@ module.exports=(PORT)=>{
  const srv=http.createServer((q,r)=>{let body='';q.on('data',d=>body+=d);q.on('end',()=>{
   const u=new URL(q.url,O),p=decodeURIComponent(u.pathname); let B={};try{B=JSON.parse(body||'{}')}catch(e){}
   const send=(d,s=200)=>{r.writeHead(s,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'});r.end(JSON.stringify(d))}; const good=d=>send({success:true,data:d});
-  if(p==='/__seed'){r.writeHead(200,{'content-type':T['.html']});return r.end(seed(u.searchParams.get('to')))}
-  if(p==='/__logout'){r.writeHead(200,{'content-type':T['.html']});return r.end('<script>localStorage.clear();sessionStorage.clear();document.title="out"</script>')}
+  if(p.startsWith('/__seed')){r.writeHead(200,{'content-type':T['.html']});return r.end(seed(u.searchParams.get('to')))}
+  if(p.startsWith('/__logout')){r.writeHead(200,{'content-type':T['.html']});return r.end('<script>localStorage.clear();sessionStorage.clear();document.title="out"</script>')}
   if(p==='/__set'){Object.assign(st,B);return send({ok:1})}
   if(p==='/__reset'){reset();return send({ok:1})}
   if(p==='/__state')return send(st);

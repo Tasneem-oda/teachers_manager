@@ -4,10 +4,10 @@ const url=n=>n.includes('.html')?'/'+n:`/${n}.html`;
 module.exports=async(D,S,{name,full=true,only}={})=>{
  const R=[]; const ok=(n,c,x='')=>{R.push([!!c,n,x]);console.log(`${c?'PASS':'FAIL'} [${name}] ${n}${c?'':'  '+(typeof x==='string'?x:JSON.stringify(x)).slice(0,400)}`)};
  const want=k=>!only||only.includes(k);
- const seed=async(to)=>{await D.go('/__seed?to='+encodeURIComponent(to));await D.wait(`location.pathname!=='/__seed'&&document.readyState==='complete'`)};
+ const seed=async(to)=>{await D.go('/__seed/'+Date.now()+'?to='+encodeURIComponent(to));await D.wait(`location.pathname.indexOf('/__seed')!==0&&document.readyState==='complete'`)};
  const errs=async(l)=>{const e=await D.ev(`return JSON.parse(sessionStorage.getItem('__errs')||'[]')`);ok('من غير أخطاء جافاسكريبت: '+l,!e.length,[...new Set(e)].join(' | '));await D.ev(`sessionStorage.removeItem('__errs')`)};
  const fit=()=>D.ev(`var w=document.documentElement.clientWidth;var bad=[].filter.call(document.querySelectorAll('body *'),function(e){var r=e.getBoundingClientRect();if(!r.width||r.left>=-1&&r.right<=w+1)return false;for(var p=e.parentElement;p&&p!==document.body;p=p.parentElement){var o=getComputedStyle(p).overflowX;if(o!=='visible')return false;if(getComputedStyle(p).position==='fixed')break}return getComputedStyle(e).position!=='fixed'}).slice(0,3).map(function(e){return e.tagName+'.'+e.className});return document.documentElement.scrollWidth<=w+1?'':'sw='+document.documentElement.scrollWidth+'/'+w+' '+bad.join(',')`);
- const step=async(k,fn)=>{ if(!want(k))return; try{await fn()}catch(e){ok('خطوة '+k,false,e.message);try{await D.shot('ERR-'+k)}catch(x){}}};
+ const step=async(k,fn)=>{ if(!want(k))return; try{await fn()}catch(e){let d='';try{d=await D.ev(`return location.href+' | '+document.body.innerText.slice(0,200)+' | '+sessionStorage.getItem('__errs')`)}catch(x){d='ev:'+x.message}ok('خطوة '+k,false,e.message.slice(0,120)+' @ '+d.replace(/\s+/g,' '));try{await D.shot('ERR-'+k)}catch(x){}}};
  const img=()=>D.ev(`var i=document.querySelector('.rpi-prev img');return i&&i.naturalWidth?[i.naturalWidth,i.naturalHeight]:null`);
  const toast=()=>D.ev(`return ['error-toast','success-toast'].map(function(i){var e=document.getElementById(i);return e&&getComputedStyle(e).display!=='none'?e.textContent:''}).join('')`);
  const goals=[{id:'g1',title:'مراجعة جزء عم',category:'quran',minutes:20,per_week:7,mode:'flex',days:[],status:'active',since:'2026-12-20',log:[]},{id:'g2',title:'كورس <b>التجويد</b> المتقدم',category:'course',minutes:45,per_week:2,mode:'fixed',days:[0,3],at_time:'21:00',status:'active',since:'2026-12-20',log:[]},{id:'g3',title:'متوقفة',category:'sport',minutes:30,per_week:2,mode:'flex',days:[],status:'paused',since:'2026-12-20',log:[]}];
@@ -72,7 +72,7 @@ module.exports=async(D,S,{name,full=true,only}={})=>{
  });
 
  await step('pages',async()=>{ S.reset(); Object.assign(S.st,{goals:JSON.parse(JSON.stringify(goals)),events:evs}); await seed('/dashboard.html');
-  for(const n of (full?ALL:ALL.slice(0,15))){ if(/login|signup|index/.test(n))await D.go('/__logout'); await D.go(url(n)); await D.wait(`document.readyState==='complete'`,20000); await D.sleep(900); const o=await fit(); const e=await D.ev(`var e=JSON.parse(sessionStorage.getItem('__errs')||'[]');sessionStorage.removeItem('__errs');return e`); const t=await D.ev(`return document.body.innerText.trim().length`); const nm=n.split('.')[0]; ok(`صفحة ${nm}`,!o&&!e.length&&t>40,[o,...new Set(e),'len '+t].join(' | ')); if(D.pageShots)await D.shot('page-'+nm); if(/login|signup|index/.test(n))await seed('/dashboard.html'); }
+  for(const n of (full?ALL:ALL.slice(0,15))){ if(/login|signup|index/.test(n))await D.go('/__logout/'+Date.now()); await D.go(url(n)); await D.wait(`document.readyState==='complete'`,20000); await D.sleep(900); const o=await fit(); const e=await D.ev(`var e=JSON.parse(sessionStorage.getItem('__errs')||'[]');sessionStorage.removeItem('__errs');return e`); const t=await D.ev(`return document.body.innerText.trim().length`); const nm=n.split('.')[0]; ok(`صفحة ${nm}`,!o&&!e.length&&t>40,[o,...new Set(e),'len '+t].join(' | ')); if(D.pageShots)await D.shot('page-'+nm); if(/login|signup|index/.test(n))await seed('/dashboard.html'); }
  });
  return R;
 };
