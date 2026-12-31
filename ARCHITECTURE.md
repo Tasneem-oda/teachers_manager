@@ -74,6 +74,7 @@
 | `growth_goals` · `growth_log` · `growth_api(uid, req)` | «وقت لنفسك»: بيانات خاصة بالمدرس (لا الأكاديمية ولا المونيتور بيقروها) · عليهم `trg_tm_sub_lock` · `ops/sql/10_growth_and_event_reminders.sql` · ADR-005 |
 | `event_reminders` · `event_reminders_log` · `event_reminders_fire(now)` | «فكّرني» للمواعيد الشخصية: كل 5 دقايق من `send-event-reminders`، مرة واحدة لكل ميعاد · نفس ملف الـ SQL |
 | `wallet_name_match(typed, sms)` | مطابقة إنستاباي بالاسم (عربي أو إنجليزي): أول اسم هو هو + كلمتين مشتركين على الأقل · `ops/sql/11_instapay_arabic_name.sql` |
+| `wallet_amount_ok` · `wallet_pair_ok` · `payreq_settle` | إمتى التحويل يفعّل لوحده (المبلغ أو أزيد لحد 5 جنيه، وقبل الطلب لحد 14 يوم)، وأي تأكيد باليد بيقفل طلب المدرس وتحويله · `ops/sql/12_payment_settle.sql` · [ADR-006](docs/ADR/006-payment-settlement.md) |
 | `account_deletions` | طلبات حذف الحساب (reason بنفس أكواد `DELETE_REASONS` في `js/account-delete.js`) · المسح: purge-deleted-accounts 3:30 الفجر |
 
 <!-- CONTRACT:BEGIN — الجدول ده لازم يفضل متطابق حرفيًا في ARCHITECTURE.md في الفرعين (check-docs بينبّه لو اختلف) -->
