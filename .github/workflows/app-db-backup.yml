@@ -67,14 +67,22 @@ jobs:
           set -euo pipefail
           umask 077; mkdir -p out; TS=$(date -u +%Y%m%d-%H%M)
           export PGPASSWORD="$DB_PASSWORD"
-          /usr/lib/postgresql/17/bin/pg_dump "$PGCONN" -Fc --no-owner --no-privileges \
-            -n teachers_manager -t public.tm_sync -f "out/tm-$TS.dump"
-          N=$(/usr/lib/postgresql/17/bin/pg_restore --list "out/tm-$TS.dump" | grep -c 'TABLE DATA' || true)
-          echo "جداول فيها بيانات: $N"; [ "$N" -ge 20 ] || { echo "::error::النسخة ناقصة ($N جدول)"; exit 1; }
-          printf '%s' "$PASS" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 -o "out/tm-$TS.dump.gpg" "out/tm-$TS.dump"
-          printf '%s' "$PASS" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 -d "out/tm-$TS.dump.gpg" | /usr/lib/postgresql/17/bin/pg_restore --list >/dev/null
-          sha256sum "out/tm-$TS.dump.gpg" > "out/tm-$TS.sha256"
-          shred -u "out/tm-$TS.dump"
+          BIN=/usr/lib/postgresql/17/bin
+          # ملفين منفصلين عن قصد: pg_dump بيتجاهل -n لو معاه -t، فالاتنين في أمر واحد = جدول tm_sync بس من غير بيانات المدرسين
+          "$BIN/pg_dump" "$PGCONN" -Fc --no-owner --no-privileges -n teachers_manager -f "out/tm-$TS.dump"
+          "$BIN/pg_dump" "$PGCONN" -Fc --no-owner --no-privileges -t public.tm_sync -f "out/tm-sync-$TS.dump"
+          # العدد المطلوب من القاعدة نفسها، عشان أي جدول ناقص يوقف النسخة
+          WANT=$("$BIN/psql" "$PGCONN" -tAc "select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'teachers_manager' and c.relkind = 'r'")
+          N=$("$BIN/pg_restore" --list "out/tm-$TS.dump" | grep -c 'TABLE DATA' || true)
+          S=$("$BIN/pg_restore" --list "out/tm-sync-$TS.dump" | grep -c 'TABLE DATA' || true)
+          echo "جداول المدرسين: $N من $WANT · tm_sync: $S"
+          [ "$N" -ge 20 ] && [ "$N" -ge "$WANT" ] && [ "$S" -eq 1 ] || { echo "::error::النسخة ناقصة ($N من $WANT جدول · tm_sync: $S)"; exit 1; }
+          for f in "tm-$TS" "tm-sync-$TS"; do
+            printf '%s' "$PASS" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 -o "out/$f.dump.gpg" "out/$f.dump"
+            printf '%s' "$PASS" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 -d "out/$f.dump.gpg" | cmp - "out/$f.dump"   # المفكوك لازم يطابق الأصل بالحرف
+            (cd out && sha256sum "$f.dump.gpg" > "$f.sha256")
+            shred -u "out/$f.dump"
+          done
           ls -la out
       - name: نسخة من workflows الـ n8n (اختياري)
         if: steps.cfg.outputs.run == '1' && env.N8N_API_KEY != ''
