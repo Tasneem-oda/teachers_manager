@@ -59,7 +59,7 @@
 | الأكاديمية | `/academy` |
 | عامة (token مش JWT) | `/student-public` `/student-portal` `/student-test-answer` `/game-public` |
 
-> **إشعارات الموبايل (داخلي في n8n، البرنامج مابيكلموش):** كل workflows الإشعارات (الصبح، قبل الحصة، 9 بالليل، الحصة خلصت/الدفع، اختبار الشهر، التجديد، owner-nudges، step-nudges، تذكير الطلاب، تذكير المواعيد الشخصية `send-event-reminders`) بتبعت لـ `http://n8n:5678/webhook/tm-push-send` (workflow `jfMJjEibDhL9ejHy`، محمي بمفتاح OneSignal) اللي بيجيب اشتراكات المدرس الشغالة ويبعت لها بالـ subscription id. ممنوع الرجوع لـ `include_aliases` مباشرة — [ADR-003](docs/ADR/003-push-delivery.md).
+> **إشعارات الموبايل (داخلي في n8n، البرنامج مابيكلموش):** كل workflows الإشعارات (الصبح، قبل الحصة، 9 بالليل، الحصة خلصت/الدفع، اختبار الشهر، التجديد، owner-nudges، step-nudges، تذكير الطلاب، تذكير المواعيد الشخصية `send-event-reminders`) بتبعت لـ `http://n8n:5678/webhook/tm-push-send` (workflow `jfMJjEibDhL9ejHy`، محمي بمفتاح OneSignal) اللي بيجيب اشتراكات المدرس الشغالة ويبعت لها بالـ subscription id. ممنوع الرجوع لـ `include_aliases` مباشرة — [ADR-003](docs/ADR/003-push-delivery.md). إشعار الصبح و9 بالليل (200–300 مدرس في المرة) بيتبعتوا على دفعات: 5 كل ثانيتين (Batching في نود الإرسال)، لأن الإرسال كله في لحظة واحدة بيخلّص اتصالات قاعدة n8n وجزء من الإشعارات بيضيع — أي workflow جديد بيبعت لعدد كبير لازم يعمل كده.
 
 ## 5) قاعدة البيانات (اللي البرنامج معتمد عليه)
 | العنصر | ملاحظة |
